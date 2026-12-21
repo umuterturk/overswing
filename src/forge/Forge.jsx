@@ -1,3 +1,6 @@
+import { opponentForLevel } from '../external/overswingEnemies.js';
+import { royalRank } from '../external/overswingRoyals.js';
+import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
 import { label, signed, suit, applySwing } from '../external/engines.js';
@@ -152,17 +155,18 @@ export function Furnace({ position, limit = 10, guide = false }) {
 }
 
 function PlayingCard({ id, mini = false, style, hidden, kind = '', ...props }) {
-  const face = label(id),
+  const queen = royalRank(id) === 'Q';
+  const face = queen ? 'Q' : label(id),
     value = signed(id);
   const Tag = mini ? 'span' : 'button';
   return (
     <Tag
       {...props}
       style={style}
-      className={'paper ' + kind + (suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
+      className={'paper ' + kind + (!queen && suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
     >
       <span>{face}</span>
-      <b>{mini ? face.slice(-1) : sign(value)}</b>
+      <b>{mini ? face.slice(-1) : queen ? '±12' : sign(value)}</b>
       <span>{face}</span>
     </Tag>
   );
@@ -187,9 +191,20 @@ export function ForgeBoard({
   legal,
   idle,
   children,
+  impact,
+  bankedGold,
+  campaignControls,
+  rules,
+  carry,
+  help,
+  summoning,
 }) {
   const [detail, setDetail] = useState('');
-  const gate = run.encounterIndex + 1,
+  const gate = run.opening ? run.encounterIndex + 1 : 3,
+    limit = rules.snapLimit || 10,
+    level = run.levelNumber || 1,
+    relic = run.relicIds[0],
+    opponent = opponentForLevel(level),
     { engineState: s, effectiveTarget: goal } = run.encounter;
   const { deal: d, lastAction: last } = s;
   const factors = [
@@ -198,7 +213,7 @@ export function ForgeBoard({
     ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
   ];
   const crossing =
-    gate === 2 && d.S !== 0 && d.hand.some((id) => applySwing(d.S, d.W, signed(id), 10).swung);
+    gate === 2 && d.S !== 0 && d.hand.some((id) => applySwing(d.S, d.W, signed(id), limit).swung);
   const hint = discardPick
     ? 'REMOVE A CARD'
     : last?.snap
@@ -211,7 +226,7 @@ export function ForgeBoard({
             ? d.S > 0
               ? '← CROSS THE CENTER'
               : 'CROSS THE CENTER →'
-            : Math.abs(d.S) >= 8
+            : Math.abs(d.S) >= limit - 2
               ? '» NEAR THE LIMIT «'
               : last?.swung && gate > 1
                 ? 'SWING +' + last.gain
@@ -219,27 +234,57 @@ export function ForgeBoard({
                   ? 'DISCARDED'
                   : !d.plays
                     ? 'FLIP TO START'
-                    : 'STAY INSIDE ±10';
+                    : 'STAY INSIDE ±' + limit;
   const cards = d.pot.slice(-3);
   return (
-    <main className={'forge board gate' + gate} onClick={() => setDetail('')}>
+    <main
+      className={'forge board gate' + gate + (run.opening ? '' : ' campaign')}
+      onClick={() => setDetail('')}
+    >
       <header>
         <button aria-label="Back to map" onClick={onBack}>
           ‹
         </button>
         <div className="nameplate">
-          THE ASH BUTCHER<small>GATE {gate} / 3</small>
+          {opponent.name}
+          <small>
+            {!run.opening && 'LEVEL ' + level + ' · '}GATE {run.encounterIndex + 1} / 3
+          </small>
         </div>
         <Sound sound={sound} />
       </header>
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          <Coin /> {d.T} / {goal}
+          {bankedGold} / {goal}
         </span>
       </div>
+      {!run.opening && (
+        <div className="conditions">
+          <span>
+            {!rules.maxFlips && 'LIMIT '}±{limit}
+          </span>
+          {rules.bankTax > 0 && <span>TAX {rules.bankTax}%</span>}
+          {rules.maxFlips && <span>FLIPS {rules.maxFlips - d.flips}</span>}
+          {run.encounterIndex === 2 && <span>SNAP +200</span>}
+          {relic && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail(detail ? '' : LAST_FLAME_RELICS[relic].description);
+              }}
+            >
+              {LAST_FLAME_RELICS[relic].symbol} {run.encounter.relicUses[relic] ? 'USED' : 'RELIC'}
+            </button>
+          )}
+          <button onClick={help} aria-label="How to play">
+            HELP
+          </button>
+        </div>
+      )}
       <section className="instrument" ref={refs.meter}>
-        <Furnace position={d.S} guide={crossing} />
+        <Furnace position={d.S} guide={crossing} limit={limit} />
+        {!last?.snap && impact}
         {last?.snap && (
           <strong className="broken" key={d.pos + '-' + d.hand.length}>
             SNAP · {sign(last.to)}
@@ -256,7 +301,7 @@ export function ForgeBoard({
           <small>MULTIPLIER</small>
           {multiplier}
         </span>
-        =
+        {payout === pot * multiplier ? '=' : '→'}
         <span className={payout > 999 ? 'long' : ''}>
           <Coin />
           {payout}
@@ -296,13 +341,17 @@ export function ForgeBoard({
           {!cards.length && gate === 1 && <div className="backs" aria-label="Face-down deck" />}
         </div>
         <div className="prompt" role="status">
-          {gate === 1 && !last?.snap && last?.type !== 'bank'
-            ? d.plays
-              ? 'STAY INSIDE ±10'
-              : 'TAP FLIP'
-            : hint}
+          {run.wildShieldArmed
+            ? 'SHIELD ARMED'
+            : d.T >= goal && !run.opening
+              ? 'TARGET MET · FINISH DECK'
+              : gate === 1 && !last?.snap && last?.type !== 'bank'
+                ? d.plays
+                  ? 'STAY INSIDE ±10'
+                  : 'TAP FLIP'
+                : hint}
         </div>
-        <div className="stack" ref={refs.discard}>
+        <div className="stack" ref={run.opening ? refs.discard : null}>
           DECK
           <br />
           {d.deck.length - d.pos}
@@ -310,10 +359,23 @@ export function ForgeBoard({
       </section>
       {gate > 1 && (
         <section className="holding">
-          <div>{discardPick ? <button onClick={cancel}>REMOVE ONE · CANCEL</button> : 'YOUR HAND'}</div>
+          <div>
+            {discardPick ? (
+              <button onClick={cancel}>REMOVE ONE · CANCEL</button>
+            ) : run.opening ? (
+              'YOUR HAND'
+            ) : (
+              <>
+                HAND {d.hand.length}/{d.handCap} {d.crownBonus > 0 && ' · CROWN +' + d.crownBonus + '%'}
+              </>
+            )}
+          </div>
           <div className="fan" ref={refs.hand}>
             {d.hand.map((id, index) => {
-              const o = applySwing(d.S, d.W, signed(id), 10);
+              const mirror = royalRank(id) === 'Q';
+              const value = mirror ? (d.S > 0 ? -12 : 12) : signed(id);
+              const o = applySwing(d.S, d.W, value, limit);
+
               const kind = discardPick
                 ? 'pick'
                 : o.snap
@@ -330,12 +392,13 @@ export function ForgeBoard({
                 <PlayingCard
                   key={id}
                   id={id}
-                  kind={kind}
+                  kind={kind + (royalRank(id) ? ' royal' : '')}
+                  hidden={summoning === id}
                   data-hand-card={id}
                   aria-label={
                     label(id) +
                     ' ' +
-                    sign(signed(id)) +
+                    (mirror ? '±12' : sign(signed(id))) +
                     (discardPick ? ' remove' : o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
                   }
                   disabled={!enabled}
@@ -344,24 +407,42 @@ export function ForgeBoard({
               );
             })}
           </div>
+          {!discardPick && legal.some((a) => a.type === 'carry') && (
+            <div className="keep-royal">
+              {legal
+                .filter((a) => a.type === 'carry')
+                .map((a) => (
+                  <button key={a.index} onClick={() => carry(a.index)}>
+                    KEEP {label(d.hand[a.index])}
+                  </button>
+                ))}
+            </div>
+          )}
         </section>
       )}
-      <footer>
-        <button
-          className="metal flip"
-          aria-label="FLIP"
-          ref={refs.flip}
-          disabled={!canFlip || discardPick}
-          onClick={flip}
-        ></button>
-        <button className="metal bank" ref={refs.bank} disabled={!canBank || discardPick} onClick={bank}>
-          BANK
-          <span>
-            <Coin />+{payout}
-          </span>
-          {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
-        </button>
-      </footer>
+      {campaignControls || (
+        <footer>
+          <button
+            className="metal flip"
+            aria-label="FLIP"
+            ref={refs.flip}
+            disabled={!canFlip || discardPick}
+            onClick={flip}
+          ></button>
+          <button
+            className="metal bank"
+            ref={refs.bank}
+            disabled={!canBank || discardPick}
+            onClick={bank}
+          >
+            BANK
+            <span>
+              <Coin />+{payout}
+            </span>
+            {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
+          </button>
+        </footer>
+      )}
       {children}
     </main>
   );

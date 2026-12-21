@@ -1,4 +1,4 @@
-import {ForgeBoard,Furnace} from '../forge/Forge.jsx';
+import {ForgeBoard} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
@@ -6,9 +6,7 @@ import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
-import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 import {journeyRules,journeyActions} from './overswingJourney.js';
-import {campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
 import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
 import {journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
@@ -509,6 +507,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true">▰</span><b>BANK</b>
         <small><GoldAmount value={payout} prefix="+"/></small>
+        {isJourney&&nextCap<d.handCap&&<em>−1 HAND SLOT</em>}
       </button>
     </div>
     {isJourney&&<div className={'os8-abilities '+(isJourney?'os8-abilities-journey':'os8-abilities-quick')}
@@ -562,7 +561,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     <h3>FLIP · STEER · BANK</h3>
     <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. <b>SUMMON</b> calls a Royal into a free hand slot. <b>BANK</b> secures your points.</p>
     <h3>THE PENDULUM</h3>
-    <p>Red cards move right (+), black cards left (−). Keep the meter between −10 and +10. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
+    <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>
     <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). SNAP loses your Pot.</p>
     <h3>THE JOURNEY</h3>
@@ -573,12 +572,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       The fewer cards remain, the higher the Gold price.</p>
     <button type="button" className="os8-help-return" onClick={()=>setHelpOpen(false)}>BACK TO GAME</button>
   </section>;
-  if(journey?.opening)return <ForgeBoard run={journey} sound={sound} onBack={onBack}
-    refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
-      discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
-    canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
-    bank={bank} steer={doSteer} discardPick={discardPick} cancel={()=>setDiscardPick(false)}
-    pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
+  const effects=<>
     {flight&&<FlipFlight flight={flight} onFinish={serial=>
       setFlight(current=>current?.serial===serial?null:current)}/>}
     {summonFlight&&<SummonFlight flight={summonFlight} onFinish={serial=>
@@ -587,39 +581,73 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       setCoinBurst(current=>current?.serial===serial?null:current)}/>}
     {potCrack&&<PotCrack key={potCrack.serial} crack={potCrack} onFinish={serial=>
       setPotCrack(current=>current?.serial===serial?null:current)}/>}
-  </ForgeBoard>;
+    {historyOpen&&isJourney&&<RevealedCards deal={d} run={journey}
+      onPurchase={onReveal} pending={purchasePending} onClose={()=>setHistoryOpen(false)}/>}
+    {polarityPick&&isJourney&&<div className="os8-wild-overlay" role="presentation">
+      <div className="os8-wild-modal" role="dialog" aria-modal="true"
+        aria-labelledby="os8-polarity-title">
+        <div className="os8-wild-heading">
+          <h3 id="os8-polarity-title">POLARITY SWITCH</h3>
+          <button type="button" onClick={()=>setPolarityPick(false)}
+            aria-label="Cancel Polarity Switch">✕</button>
+        </div>
+        <p>Pick an ordinary card, Jack or King to reverse its sign and STEER immediately.</p>
+        <div className="os8-wild-polarity-cards">
+          {d.hand.map((id,index)=>(id<40||['J','K'].includes(royalRank(id)))&&
+            <button key={id} type="button" onClick={()=>triggerWild('polarity',index)}
+              aria-label={'Reverse and STEER '+name(id)}>
+              <strong>{name(id)}</strong>
+              <span>{val(signed(id))} → {val(-signed(id))}</span>
+              <small>{Math.abs(d.S-signed(id))>limit?'SNAP':
+                d.S-signed(id)===0&&d.S!==0?'ZERO BREAK':'STEER'}</small>
+            </button>)}
+        </div>
+        <button className="os8-wild-cancel" type="button" onClick={()=>setPolarityPick(false)}>
+          CANCEL
+        </button>
+      </div>
+    </div>}
+    {queenPick!==null&&<div className="os8-queen-overlay" role="presentation">
+      <div className="os8-queen-modal" role="dialog" aria-modal="true" aria-label="Choose Queen direction">
+        <h3>Q · THE MIRROR</h3><p>Choose the pendulum direction. A safe crossing adds 12 Pot points.</p>
+        <div className="os8-queen-choices">
+          <button type="button" onClick={()=>playQueen(-1)}>← −12 <small>{d.S-12<-limit?'SNAP':'SAFE'}</small></button>
+          <button type="button" onClick={()=>playQueen(1)}>+12 → <small>{d.S+12>limit?'SNAP':'SAFE'}</small></button>
+        </div>
+        <button type="button" className="os8-queen-cancel" onClick={()=>setQueenPick(null)}>CANCEL</button>
+      </div>
+    </div>}
+  </>;
+  if(isJourney)return <>
+    <ForgeBoard
+    bankedGold={<GoldAmount value={d.T}/>}
+    campaignControls={journey.opening?null:actionButtons}
+    impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
+    help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
+    summoning={summonFlight?.card} run={journey} sound={sound} onBack={onBack}
+    refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
+      discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
+    canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
+    bank={bank} steer={doSteer} discardPick={discardPick} cancel={()=>setDiscardPick(false)}
+    pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
+    <span className="os8-flip-a11y" role="status"><Outcome e={s.lastAction}/></span>
+  </ForgeBoard>
+    {effects}
+  </>;
+
   return <div className={'os8'+(fullView?' os8-full':'')+(idleHint?' os8-idle':'')}>
     <header className="os8-head">
       <div className="os8-brand"><span>{tutorial?'GUIDED TRAINING':isJourney?'THE LAST FLAME':'V13 · ARCADE MODE'}</span><h2>OVER<span>SWING</span></h2></div>
       <div className="os8-settings">
         <OverswingSoundControls sound={sound}/>
         {fullView&&<button type="button" aria-label="How to play" title="How to play" onClick={()=>setHelpOpen(true)}>?</button>}
-        {isJourney?<button type="button" title="Back to journey" onClick={onBack}>‹ MAP</button>:null}
-        {!isJourney&&!tutorial&&<button className="os8-tutorial-launch" type="button" onClick={()=>{setDiscardPick(false);setOpenFactor(null);restart('tutorial');}}>TRAIN</button>}
+            {!isJourney&&!tutorial&&<button className="os8-tutorial-launch" type="button" onClick={()=>{setDiscardPick(false);setOpenFactor(null);restart('tutorial');}}>TRAIN</button>}
         {!isJourney&&<select value={s.mode} aria-label="Game mode" onChange={e=>{setDiscardPick(false);setOpenFactor(null);restart(e.target.value);}}>
           <option value="short">QUICK</option><option value="match">3 DECKS</option><option value="tutorial">TRAIN</option>
         </select>}
         {!isJourney&&<button title="Restart" aria-label="Restart" onClick={()=>{setDiscardPick(false);restart(s.mode);}} type="button">↻</button>}
       </div>
     </header>
-    {isJourney&&<section className="os8-journey-strip" aria-label="Current journey objective">
-      <div className="os8-journey-top"><span>LEVEL {journey.levelNumber||1} · GATE {journey.encounterIndex+1}/3 · {LAST_FLAME.encounters[journey.encounterIndex].title}</span>
-        <strong><GoldAmount value={d.T}/> / <GoldAmount value={journey.encounter.effectiveTarget}/></strong></div>
-      <div className="os8-journey-track"><span style={{width:Math.min(100,d.T/journey.encounter.effectiveTarget*100)+'%'}}/></div>
-      <div className="os8-journey-bottom"><span>{journey.encounterIndex===2?'BOSS · SNAP +200 GOAL':'♨ REACH THE GATE TARGET'}</span>
-        <div>{journey.relicIds.map(id=><button key={id} type="button"
-          title={LAST_FLAME_RELICS[id].description}
-          className={'os8-relic-charge '+(journey.encounter.relicUses[id]?'os8-relic-spent':'')}
-          onClick={()=>setOpenFactor(openFactor===id?null:id)}>{LAST_FLAME_RELICS[id].symbol}</button>)}</div>
-      </div>
-      <div className="os8-campaign-rules">
-        <strong className="os8-campaign-snap">SNAP ±{limit}</strong>
-        {campaignRuleLabels(campaignLevel(journey.levelNumber||1))
-          .filter(x=>!x.startsWith('SNAP ')&&x!=='STANDARD RULES')
-          .map(x=><span key={x}>{x}</span>)}
-      </div>
-      {journey.relicIds.includes(openFactor)&&<p className="os8-journey-relic-help">{LAST_FLAME_RELICS[openFactor]?.title}: {LAST_FLAME_RELICS[openFactor]?.description} {journey.encounter.relicUses[openFactor]?'(Used this gate)':'(Ready)'}</p>}
-    </section>}
     <div className="os8-legend"><span className="os8-redtext">♥ ♦ POSITIVE</span><span>♠ ♣ NEGATIVE</span><span>0 = RESET</span><span>±{limit} = SNAP</span></div>
     <div className="os8-scoreline">
       <div ref={goldTargetRef}><small>{isJourney?'GATE GOLD':'GOLD'}</small><b><GoldAmount value={total}/></b></div>
@@ -627,14 +655,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       <div><small>× MULTIPLIER</small><b>×{multiplier.toLocaleString('en-US')}</b></div>
       <div><small>BANK NOW</small><b><GoldAmount value={payout} prefix="+"/></b></div>
     </div>
-    {isJourney&&journey.wildShieldArmed&&<div className="os8-wild-armed" role="status">
-      ◇ EMBER SHIELD ARMED · NEXT FLIP PROTECTED
-    </div>}
     <section className="os8-meter" ref={meterRef} aria-label={'Swing '+val(d.S)}>
-      {isJourney?<Furnace position={d.S} limit={limit}/>:<>
         <DoomFire className="os8-meter-fire" width={92} height={36}/>
         <FlameMeter position={d.S} limit={limit} action={s.lastAction}/>
-      </>}
       {impact&&<SwingImpact key={impact.serial} impact={impact}/>}
       <div className="os8-zero-warning">ZERO BREAK = RESET MULTIPLIERS · CROSS ZERO = SWING</div>
     </section>
@@ -719,50 +742,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <p>After your first ordinary hand refill, SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror whose ±12 moves both SNAP plays automatically.</p>
       </details>
     </footer>
-    {flight&&<FlipFlight flight={flight} onFinish={serial=>
-      setFlight(current=>current?.serial===serial?null:current)}/>}
-    {summonFlight&&<SummonFlight flight={summonFlight} onFinish={serial=>
-      setSummonFlight(current=>current?.serial===serial?null:current)}/>}
-    {coinBurst&&<BankCoinBurst burst={coinBurst} onFinish={serial=>
-      setCoinBurst(current=>current?.serial===serial?null:current)}/>}
-    {potCrack&&<PotCrack key={potCrack.serial} crack={potCrack} onFinish={serial=>
-      setPotCrack(current=>current?.serial===serial?null:current)}/>}
-    {historyOpen&&isJourney&&<RevealedCards deal={d} run={journey}
-      onPurchase={onReveal} pending={purchasePending} onClose={()=>setHistoryOpen(false)}/>}
-    {polarityPick&&isJourney&&<div className="os8-wild-overlay" role="presentation">
-      <div className="os8-wild-modal" role="dialog" aria-modal="true"
-        aria-labelledby="os8-polarity-title">
-        <div className="os8-wild-heading">
-          <h3 id="os8-polarity-title">POLARITY SWITCH</h3>
-          <button type="button" onClick={()=>setPolarityPick(false)}
-            aria-label="Cancel Polarity Switch">✕</button>
-        </div>
-        <p>Pick an ordinary card, Jack or King to reverse its sign and STEER immediately.</p>
-        <div className="os8-wild-polarity-cards">
-          {d.hand.map((id,index)=>(id<40||['J','K'].includes(royalRank(id)))&&
-            <button key={id} type="button" onClick={()=>triggerWild('polarity',index)}
-              aria-label={'Reverse and STEER '+name(id)}>
-              <strong>{name(id)}</strong>
-              <span>{val(signed(id))} → {val(-signed(id))}</span>
-              <small>{Math.abs(d.S-signed(id))>limit?'SNAP':
-                d.S-signed(id)===0&&d.S!==0?'ZERO BREAK':'STEER'}</small>
-            </button>)}
-        </div>
-        <button className="os8-wild-cancel" type="button" onClick={()=>setPolarityPick(false)}>
-          CANCEL
-        </button>
-      </div>
-    </div>}
-    {queenPick!==null&&<div className="os8-queen-overlay" role="presentation">
-      <div className="os8-queen-modal" role="dialog" aria-modal="true" aria-label="Choose Queen direction">
-        <h3>Q · THE MIRROR</h3><p>Choose the pendulum direction. A safe crossing adds 12 Pot points.</p>
-        <div className="os8-queen-choices">
-          <button type="button" onClick={()=>playQueen(-1)}>← −12 <small>{d.S-12<-limit?'SNAP':'SAFE'}</small></button>
-          <button type="button" onClick={()=>playQueen(1)}>+12 → <small>{d.S+12>limit?'SNAP':'SAFE'}</small></button>
-        </div>
-        <button type="button" className="os8-queen-cancel" onClick={()=>setQueenPick(null)}>CANCEL</button>
-      </div>
-    </div>}
+    {effects}
     {!isJourney&&s.status==='over'&&<div className="os8-complete"><h3>{tutorial?'TRAINING COMPLETE':'DEAL COMPLETE'}</h3><b><GoldAmount value={s.dealTotals.reduce((a,b)=>a+b,0)} size="lg" showLabel/></b><button type="button" onClick={()=>restart(s.mode)}>PLAY AGAIN</button></div>}
   </div>;
 }

@@ -32,6 +32,8 @@ import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
 import './overswingJourney.css';
 import './overswingVisualFix.css';
 
+// Replay the introduction on demand without replacing a player's campaign.
+const replayOpening=new URLSearchParams(globalThis.location?.search).get('opening')==='1';
 const RUN_KEY='card-game-lab.overswing.journey.v1';
 const PROFILE_KEY='card-game-lab.overswing.journey-profile.v1';
 const fmt=n=>Number(n).toLocaleString('en-US');
@@ -77,6 +79,7 @@ function RoyalReveal({id,onContinue}){
 }
 
 function readSaved(key){
+  if(replayOpening)return null;
   try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}
 }
 function Relic({id,selected=false,used=false,onClick,price=0,affordable=true}){
@@ -225,6 +228,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     return ()=>window.clearTimeout(timer);
   },[lossTransition,run?.encounter?.engineState?.lastAction]);
   useEffect(()=>{
+    if(replayOpening)return;
     try{
       if(run)localStorage.setItem(RUN_KEY,JSON.stringify(run));
       else localStorage.removeItem(RUN_KEY);
@@ -232,6 +236,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     }catch{setSaveFailure(true);}
   },[run]);
   useEffect(()=>{
+    if(replayOpening)return;
     try{localStorage.setItem(PROFILE_KEY,JSON.stringify(progress));}
     catch{setSaveFailure(true);}
   },[progress]);

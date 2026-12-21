@@ -204,7 +204,7 @@
   background: linear-gradient(#ffdf54, #ed7800);
   box-shadow: inset 0 0 0 2px #411500;
 }
-.goal span {
+.goal > span {
   position: relative;
   padding: 0 2cqw;
   background: #21050b;
@@ -909,5 +909,203 @@
     50% {
       filter: brightness(1.6) drop-shadow(0 0 7px #ff6400);
     }
+  }
+}
+
+/* The full campaign keeps space for the active rules and inventory. */
+.board.campaign {
+  grid-template-rows: 7.4% 4.2% 4.5% 27.4% 8% 6% 6.8% 15.7% 20%;
+}
+.campaign header .nameplate {
+  font-size: 6.7cqw;
+}
+.campaign header small {
+  font-size: 4.3cqw;
+}
+.conditions {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+  justify-content: space-evenly;
+  font-size: 3.9cqw;
+  color: #ffdda2;
+}
+.conditions button {
+  height: 95%;
+  padding: 0 1.6cqw;
+  border: 1px solid #aa633e;
+  background: #4c1514;
+}
+.campaign .instrument {
+  overflow: hidden;
+}
+.campaign .prompt {
+  font-size: 4cqw;
+}
+.campaign .holding {
+  position: relative;
+  grid-template-rows: 24% 76%;
+}
+.campaign .fan {
+  gap: 1cqw;
+}
+.campaign .fan .paper {
+  height: 94%;
+  min-width: 0;
+  padding: 1cqw 0.3cqw;
+  font-size: 4.3cqw;
+}
+.campaign .fan .paper.royal {
+  background: #f4c878;
+  border-color: #f7aa42;
+}
+.campaign .fan:has(:nth-child(7)) .paper {
+  font-size: 3.8cqw;
+}
+.campaign .fan:has(:nth-child(7)) b {
+  font-size: 6.35cqw;
+}
+.campaign .keep-royal {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  background: #230308;
+  gap: 4cqw;
+}
+.campaign .keep-royal button {
+  color: #ffdc83;
+  border: 1px solid #ffb356;
+  padding: 1cqw;
+}
+.campaign .os8-controls {
+  display: grid;
+  grid-template-rows: 55% 42%;
+  gap: 3%;
+  padding: 1% 2% 2%;
+  min-height: 0;
+}
+.campaign .os8-actions,
+.campaign .os8-abilities {
+  margin: 0;
+  min-height: 0;
+  gap: 1.4cqw;
+}
+.campaign .os8-actions button {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  height: 100%;
+  background: linear-gradient(#ac181d, #620508);
+  border: 0.8cqw ridge #ff8356;
+  border-radius: 1.7cqw;
+}
+.campaign .os8-actions .os8-bank {
+  background: linear-gradient(#b26316, #722e05);
+  border-color: #ffca63;
+}
+.campaign .os8-actions .os8-summon {
+  background: linear-gradient(#623260, #311635);
+  border-color: #e1a2dc;
+}
+.campaign .os8-actions button b {
+  font: 400 7.2cqw/0.84 Forge;
+}
+.campaign .os8-actions .os8-action-icon {
+  display: none;
+}
+.campaign .os8-actions button small,
+.campaign .os8-actions button em {
+  font: 400 3.7cqw/0.94 Forge;
+}
+.campaign .os8-bank .os-gold-amount {
+  font: 400 5.3cqw/0.88 Forge;
+}
+.campaign .os8-actions .os8-next-flip-card {
+  display: flex;
+  position: static;
+  gap: 1cqw;
+  height: auto;
+  min-height: 0;
+  padding: 0 1cqw;
+}
+.campaign .os8-flip:has(.os8-next-flip-card) small {
+  display: none;
+}
+.campaign .os8-abilities .os8-ability {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 33% 1fr;
+  grid-template-rows: 1fr 1fr;
+  padding: 1.2cqw 0.3cqw 0.4cqw;
+  min-height: 0;
+  gap: 0;
+  border: 1px solid #be8455;
+  background: linear-gradient(150deg, #602b26, #30121c);
+}
+.campaign .os8-ability .os8-ability-pixel-icon {
+  grid-row: span 2;
+  width: 6cqw;
+  height: 6cqw;
+  align-self: center;
+}
+.campaign .os8-ability > span:not(.os-gold-amount) {
+  font: 400 3.25cqw/1 Forge;
+  letter-spacing: 0;
+}
+.campaign .os8-ability b,
+.campaign .os8-ability .os-gold-amount {
+  font: 400 4cqw/0.9 Forge;
+}
+.campaign .os8-ability .os-gold-coin {
+  font-size: 3cqw;
+}
+.campaign .os8-ability:disabled {
+  filter: saturate(0.55) brightness(0.72);
+  opacity: 1;
+}
+.campaign .tiers aside {
+  max-width: 94%;
+  z-index: 8;
+}
+.campaign .conditions {
+  padding: 0 2cqw;
+  justify-content: flex-start;
+  gap: 2.4cqw;
+  background: #20080e;
+}
+.campaign .conditions button:last-child {
+  margin-left: auto;
+}
+.campaign .conditions > span:first-child {
+  color: var(--cream);
+}
+.campaign .os8-actions button small,
+.campaign .os8-actions button em {
+  font-family: Forge;
+}
+.campaign .os8-ability.os8-ability > span:not(.os-gold-amount) {
+  font: 400 3.8cqw/1 Forge;
+  letter-spacing: 0;
+}
+.campaign .os8-abilities .os8-ability:before {
+  height: 1px;
+}
+.campaign .fan .royal b {
+  font-size: 6cqw;
+}
+@media (min-aspect-ratio: 3/5) {
+  .campaign .conditions {
+    gap: 1.6cqw;
+  }
+  .campaign .os8-actions button b {
+    font-size: 6.6cqw;
+  }
+  .campaign .os8-actions button em {
+    font-size: 3.25cqw;
   }
 }

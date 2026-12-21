@@ -1,3 +1,4 @@
+import Discovery from '../forge/Discovery.jsx';
 import Victory from '../forge/Victory.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
@@ -29,7 +30,7 @@ import {
   journeyCanRetry,RETRY_PRICE_RATES,restoreJourneyProgress,restoreJourneyRun,
   journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,MARKET_WILD_PRICES,resetJourneyAtLevel
 } from './overswingJourney.js';
-import {ROYAL_RULES,ROYAL_NAMES,ROYAL_PRICES} from './overswingRoyals.js';
+import {ROYAL_PRICES} from './overswingRoyals.js';
 import {WILD_RULES} from './overswingWilds.js';
 import './overswingJourney.css';
 import './overswingVisualFix.css';
@@ -45,7 +46,7 @@ function GoldProgress({progress,compact=false}){
   </section>;
 }
 function WildReward({run,onPick}){
-  const options=starterOptions(run.levelNumber);
+  const options=starterOptions(run.levelNumber,run.mastered);
   if(options.length===1){
     const id=options[0],card=WILD_RULES[id];
     return <main className="forge spoils">
@@ -72,23 +73,6 @@ function WildReward({run,onPick}){
       </button>)}</div>
   </section></main>;
 }
-function RoyalReveal({id,onContinue}){
-  const royal=ROYAL_RULES[id];
-  return createPortal(<div className="oj-royal-overlay" role="presentation">
-    <section className="oj-royal-modal" role="dialog" aria-modal="true" aria-labelledby="oj-royal-name">
-      <p className="oj-eyebrow">ROYAL UNLOCKED</p>
-      <div className={'oj-royal-card oj-royal-card-'+id.toLowerCase()} aria-hidden="true">
-          <span className="oj-royal-large-insignia">♛</span>
-          <span>{id}</span><strong>{royal.value}</strong><small>ROYAL</small>
-        </div>
-      <h2 id="oj-royal-name">{royal.title}</h2>
-      <p>{royal.description}</p>
-      <p className="oj-royal-note">After your first hand refill, SUMMON into an empty slot.</p>
-      <button type="button" className="oj-primary" onClick={onContinue} autoFocus>CONTINUE</button>
-    </section>
-  </div>,document.body);
-}
-
 function readSaved(key){
   try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}
 }
@@ -292,8 +276,10 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     launchPurchase(target,offer.price,'DECK REVEALED','reveal',
       ()=>setRun(current=>current?stepJourney(current,{type:'BUY_REVEAL'}):current));
   };
-  const claimWild=wildId=>setRun(current=>current?
-    stepJourney(current,{type:'CHOOSE_WILD',wildId}):current);
+  const claimWild=wildId=>{
+    sound.unlock();
+    setRun(current=>current?stepJourney(current,{type:'CHOOSE_WILD',wildId}):current);
+  };
   const buy=(relicId,target)=>{
     if(run?.phase!=='choosing_relic'||!run.offeredRelicIds.includes(relicId))return;
     const price=journeyRelicPrice(run);
@@ -331,11 +317,15 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
   const frontier=campaignNextLevel(progress.clearedChapterIds);
   const starting=view==='journey'&&run?.phase==='choosing_relic'&&run.shopForGate===0;
-  const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber).length>0;
-  const newRoyal=((view==='market'&&frontier>=6)||(starting&&!starter&&run.levelNumber>=6))&&(progress.ownedRoyalIds||[]).find(id=>!(progress.seenRoyalIds||[]).includes(id));
-  const reveal=newRoyal?<RoyalReveal id={newRoyal} onContinue={()=>setProgress(old=>({
+  const gate=run?(run.shopForGate??run.encounterIndex+1)+1:1;
+  const direct=run?.phase==='choosing_relic'&&!run.offeredRelicIds.length;
+  const trial=starting&&run.trialRelic;
+  const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber,run.mastered).length>0;
+  const newRoyal=starting&&!starter&&!trial&&run.equippedRoyals.find(id=>
+    !(progress.seenRoyalIds||[]).includes(id));
+  const reveal=newRoyal?<Discovery id={newRoyal} royal sound={sound} onTake={()=>{sound.unlock();setProgress(old=>({
     ...old,seenRoyalIds:[...(old.seenRoyalIds||[]),newRoyal]
-  }))}/>:null;
+  }));}}/>:null;
   const screen=(()=>{
   if(view==='quick')return <div className="oj-shell oj-quick">
     <button type="button" className="oj-back" onClick={()=>setView('journey')}>‹ JOURNEY MENU</button>
@@ -359,7 +349,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
       <h1>OVER<span>SWING</span></h1>
       <p className="oj-subtitle">THE LAST FLAME</p></header>
     <div className="oj-home-purse"><GoldProgress progress={progress} compact/>
-      {frontier>=3&&<button type="button" className="oj-market-button" onClick={()=>{
+      {frontier>=7&&<button type="button" className="oj-market-button" onClick={()=>{
         sound.unlock();setView('market');
       }} aria-label="Open Market">
         <svg className="oj-market-emblem" viewBox="0 0 32 30" shapeRendering="crispEdges" aria-hidden="true">
@@ -371,7 +361,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
           <path d="M8 2H24V5H8Z" fill="#ffdc88"/>
           <path d="M9 10H13V14H9ZM19 10H23V14H19Z" fill="#ffd68c"/>
         </svg>
-        <span className="oj-market-copy"><strong>MARKET</strong><small>{frontier>=6?'CARDS · WILDS':'WILDS'}</small></span>
+        <span className="oj-market-copy"><strong>MARKET</strong><small>CARDS · WILDS</small></span>
       </button>}</div>
     <OverswingCampaignMap progress={progress} selected={selectedLevel}
       onSelect={setSelectedLevel} onStart={()=>enterLevel(selectedLevel)}
@@ -392,6 +382,10 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   </div>;
   // The cinematic briefing is rendered in a body portal, never inside the
   // transformed FullscreenFit surface (which has zero flow-height here).
+  if(trial)return <Discovery id={trial} sound={sound} onTake={()=>{
+    sound.unlock();
+    setRun(current=>stepJourney(current,{type:'EQUIP_TRIAL'}));
+  }}/>;
   if(starter)return <WildReward run={run} onPick={claimWild}/>;
   if(run.phase==='choosing_relic')return null;
   if(run.phase==='won')return <Victory run={run} sound={sound} onNew={enterLevel} onMenu={()=>setView('map')}/>;
@@ -401,13 +395,15 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   </main>;
   return null;
   })();
-  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
+  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
-        level={run.levelNumber} gate={(run.shopForGate??run.encounterIndex+1)+1} prepared={!introVisible||briefingReady}
-        onContinue={()=>{sound.setAtmosphere('menu');setBriefingReady(true);}}
+        level={run.levelNumber} gate={gate} prepared={!direct&&(!introVisible||briefingReady)}
+        direct={direct&&<>{run.relicIds.length>0&&<>{LAST_FLAME_RELICS[run.relicIds[0]].title} EQUIPPED<br/></>}
+          {campaignRuleLabels(campaignLevel(run.levelNumber)).join(' · ')} · TARGET <GoldAmount value={Math.round(LAST_FLAME.encounters[gate-1].target*campaignLevel(run.levelNumber).targetScale)}/></>}
+        onContinue={()=>{sound.unlock();if(direct){skip();return;}sound.setAtmosphere('menu');setBriefingReady(true);}}
         onBack={()=>{if(!purchaseLock.current){setIntroVisible(false);setView('map');}}}>
-        <OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}
+        {!direct&&<OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}
           pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip}
-          onBack={()=>{if(!purchaseLock.current){setIntroVisible(false);setView('map');}}}/>
+          onBack={()=>{if(!purchaseLock.current){setIntroVisible(false);setView('map');}}}/>}
       </OverswingEnemyIntro>,document.body)}</>;
 }

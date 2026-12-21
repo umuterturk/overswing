@@ -35,7 +35,7 @@ function PortraitImage({enemy,style}){
   </div>;
 }
 
-export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,prepared=false,children=null}){
+export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,direct=null,prepared=false,children=null}){
   const enemy=opponentForLevel(level);
   const panel=React.useRef(null);
   React.useEffect(()=>{
@@ -59,14 +59,14 @@ export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,prep
       </header>
       <div className="oe-intro-words">
         <h2>{enemy.name}</h2>
-        <p aria-hidden={prepared}>{enemy.line}</p>
+        <p aria-hidden={prepared}>{direct||enemy.line}</p>
       </div>
       {children&&<div className="oe-intro-preparation" ref={panel} aria-hidden={!prepared} inert={!prepared}>
         {children}
       </div>}
       <button type="button" className="oe-intro-continue"
         onClick={onContinue} disabled={prepared} autoFocus={!prepared}>
-        PREPARE FOR GATE {gate} <span aria-hidden="true">›</span>
+        {direct?'ENTER':'PREPARE FOR'} GATE {gate} <span aria-hidden="true">›</span>
       </button>
     </div>
   </div>;

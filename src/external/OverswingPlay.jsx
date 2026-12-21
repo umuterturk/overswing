@@ -1,3 +1,4 @@
+import {Finger} from '../forge/Effects.jsx';
 import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
@@ -410,6 +411,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const canSummon=legal.some(a=>a.type==='summon');
   const canCarry=legal.some(a=>a.type==='carry');
   const royalRemaining=(d.royalQueue||[]).length;
+  const guideScout=isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
+    canSummon&&!discardPick&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
   const wildCounts=isJourney?journeyWildBalance(journey):null;
@@ -501,7 +504,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <b>FLIP</b>
         <small>{scoutedFlip!=null?'SCOUTED · NEXT CARD':rules.maxFlips?'USED '+d.flips+'/'+rules.maxFlips:'RANDOM CARD'}</small>
       </button>
-      {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon"
+      {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
         disabled={!canSummon||discardPick}
         title={!royalRemaining?'No Royals left':!(d.ordinaryRefills>0)?
           'Unlocks after your first ordinary hand refill':d.hand.length>=d.handCap?'Hand full':
@@ -509,8 +512,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         onClick={()=>dispatch({type:'summon'})}>
         <span className="os8-action-icon" aria-hidden="true">♛</span>
         <b>SUMMON</b>
-        <small>{!royalRemaining?'NONE LEFT':!(d.ordinaryRefills>0)?'AFTER REFILL':
-          'ROYALS '+royalRemaining+' · '+(d.consecutiveSummons||0)+'/'+journeyRules(journey).maxConsecutiveSummons}</small>
+        {guideScout&&<Finger/>}
+        <small>{guideScout?'THE SCOUT':!royalRemaining?'NONE LEFT':!(d.ordinaryRefills>0)?'AFTER REFILL':
+          d.hand.length>=d.handCap?'HAND FULL':'ROYALS '+royalRemaining+' · '+(d.consecutiveSummons||0)+'/'+journeyRules(journey).maxConsecutiveSummons}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank||discardPick}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
@@ -574,7 +578,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     <h3>MULTIPLIERS</h3>
     <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). SNAP loses your Pot.</p>
     <h3>THE JOURNEY</h3>
-    <p>Follow the level map. Each level changes visible rules: hand size, SNAP limit, FLIP cap or BANK tax. Buy relics between gates or skip. Boss SNAPs increase the target.</p>
+    <p>Follow the level map. Each level changes visible rules: hand size, SNAP limit, FLIP cap or BANK tax. {journey?.levelNumber>=3&&'Buy one relic per gate or skip.'} Boss SNAPs increase the target.</p>
     {wilds.length>0&&<><h3>WILD CARDS</h3>
       {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
       <p>{wilds.length===1?'Once per gate.':'Use two different cards per gate.'}</p></>}

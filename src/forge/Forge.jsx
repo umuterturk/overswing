@@ -351,6 +351,17 @@ export function ForgeBoard({
   }
   function prompt() {
     if (discardPick) return 'CHOOSE A CARD TO DISCARD';
+    if (last?.modifiersApplied?.includes('vault_seal')) return 'HAND SLOT SAVED';
+    if (last?.modifiersApplied?.includes('swing_coil')) return 'COIL · +1 SWING';
+    if (last?.modifiersApplied?.includes('steady_hand')) return 'SWING SAVED';
+    if (level === 6 && run.encounterIndex === 0 && run.equippedRoyals.includes('J')) {
+      if (last?.scouted != null) return 'NEXT FLIP REVEALED';
+      if (last?.type === 'summon') return 'JACK · PLAY SAFELY';
+      if (legal.some(a => a.type === 'summon') && !last?.snap) return 'SUMMON THE SCOUT';
+      if (!d.plays && !d.ordinaryRefills) return 'EMPTY HAND TO REFILL';
+      if (d.ordinaryRefills && !d.summonedRoyals?.length && d.hand.length === d.handCap && !last?.snap)
+        return 'FREE A SLOT TO SUMMON';
+    }
     if (run.wildShieldArmed) return 'SHIELD ARMED';
     if (ready) return 'BANK TO WIN';
     if (d.T >= goal && !run.opening) return 'TARGET MET · FINISH DECK';

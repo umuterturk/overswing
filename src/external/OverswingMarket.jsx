@@ -19,7 +19,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
     {disabled&&<p className="om-lock">PURCHASES LOCKED DURING A FIGHT</p>}
     {level>=6&&<section className="om-section" aria-label="Permanent Royal cards">
       <div className="om-section-heading"><strong>ROYALS</strong><small>PERMANENT · TAP OWNED TO EQUIP</small></div>
-      <div className="om-items">{ROYAL_NAMES.map(id=>{
+      <div className="om-items">{ROYAL_NAMES.filter(id=>owned.includes(id)||level>=({J:6,Q:9,K:12})[id]).map(id=>{
         const has=owned.includes(id),isEquipped=equipped.includes(id),price=ROYAL_PRICES[id],info=ROYAL_RULES[id];
         return <button key={id} type="button" className={'om-item'+(has?' om-owned':'')+(pendingPurchase==='royal:'+id?' om-buying':'')}
           disabled={disabled||!!pendingPurchase||(!has&&balance<price)} onClick={e=>has?onToggle?.(id):onRoyal(id,e.currentTarget)}
@@ -31,7 +31,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
       })}</div>
     </section>}
     <section className="om-section" aria-label="Consumable Wild cards">
-      <div className="om-section-heading"><strong>TACTICS</strong><small>{level===3?'ONCE PER GATE':'TWO DIFFERENT PER GATE'}</small></div>
+      <div className="om-section-heading"><strong>TACTICS</strong><small>{level<10?'ONCE PER GATE':'TWO DIFFERENT PER GATE'}</small></div>
       <div className="om-items">{unlockedWilds(level).map(id=>{
         const info=WILD_RULES[id],price=MARKET_WILD_PRICES[id];
         return <button key={id} type="button" className={'om-item'+(pendingPurchase==='wild:'+id?' om-buying':'')}

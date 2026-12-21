@@ -99,7 +99,7 @@ test('cinematic UI keeps the same character when rules appear',()=>{
   const css=read('overswingEnemy.css');
   assert.match(jsx,/sound\.setAtmosphere\('cinematic'\)/);
   assert.match(jsx,/sound\.setAtmosphere\('menu'\)/);
-  assert.ok(jsx.includes("prepared={!introVisible||briefingReady}"));
+  assert.ok(jsx.includes("prepared={!direct&&(!introVisible||briefingReady)}"));
   assert.match(jsx,/setBriefingReady\(true\)/);
   assert.doesNotMatch(jsx,/setIntroClosing\(true\)|1850/);
   assert.match(intro,/oe-intro-image-shell/);

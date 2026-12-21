@@ -19,7 +19,8 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
   const gateIndex=run.shopForGate??run.encounterIndex+1;
   const gate=LAST_FLAME.encounters[gateIndex],price=journeyRelicPrice(run);
   const balance=journeyGoldBalance(run),canAfford=balance>=price;
-  const panel=<div className={'og-panel'+(ready?' og-panel-visible':'')} aria-label="Rules and relics">
+  const shopping=run.levelNumber>=3&&run.offeredRelicIds.length>0;
+  const panel=<div className={'og-panel'+(ready?' og-panel-visible':'')} aria-label={shopping?'Rules and relics':'Gate rules'}>
 
       <div className="og-top">
         <strong>{gate.title}</strong>
@@ -27,11 +28,12 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
       </div>
       <div className="og-rules">{campaignRuleLabels(level).map(label=>
         <span key={label}>{label}</span>)}</div>
+      {shopping&&<>
       <div className="og-wallet">
         <span>RELIC PRICE · <GoldAmount value={price}/></span>
         <strong data-oj-treasury><GoldAmount value={balance}/></strong>
       </div>
-      <div className="og-relics">{run.offeredRelicIds.map(id=>{
+      <div className="og-relics" style={{gridTemplateColumns:`repeat(${run.offeredRelicIds.length},minmax(0,1fr))`}}>{run.offeredRelicIds.map(id=>{
         const relic=LAST_FLAME_RELICS[id];
         return <button key={id} type="button" className={'og-relic'+(pendingPurchase==='relic:'+id?' og-relic-buying':'')}
           disabled={!canAfford||!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
@@ -41,9 +43,9 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
           <small>{SHORT_RELICS[id]}</small>
           <span>{pendingPurchase==='relic:'+id?'PURCHASING':canAfford?'BUY & FIGHT':'LOCKED'}</span>
         </button>;
-      })}</div>
+      })}</div></>}
       <button type="button" className="oj-primary og-fight" onClick={onSkip} disabled={!!pendingPurchase}>
-        FIGHT WITHOUT RELIC ›
+        {shopping?'FIGHT WITHOUT RELIC ›':'ENTER GATE '+(gateIndex+1)+' ›'}
       </button>
     </div>;
   if(embedded)return panel;

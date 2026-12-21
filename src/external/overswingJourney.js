@@ -43,10 +43,27 @@ function dealFor(runSeed,index,equippedRoyals=[],levelNumber=1,royalSeed=journey
   }),effectiveTarget:Math.round(config.target*level.targetScale),
   snapCount:0,relicUses:{}};
 }
+// One new lesson per level. Keep 5 free for practice before the Scout.
+const relicLevels={vault_seal:3,swing_coil:4,steady_hand:8};
+const wildLevels={shield:7,shuffle:10,polarity:11};
+export const unlockedWilds=level=>WILD_IDS.filter(id=>level>=wildLevels[id]);
+const starterId=(level,mastered=false)=>(mastered?'wild-choice:':'wild-intro:')+level;
+export function starterOptions(level,mastered=false){
+  if(mastered&&level>=11)return WILD_IDS;
+  return WILD_IDS.filter(id=>wildLevels[id]===level);
+}
+function availableRelics(run){
+  const ids=LAST_FLAME.relics.filter(r=>r.id!=='herald'||run.equippedRoyals?.length>=2).map(r=>r.id);
+  if(run.campaign===false&&!run.opening)return ids;
+  return ids.filter(id=>run.levelNumber>=relicLevels[id]||
+    (run.mastered&&run.levelNumber>=8&&id==='jackpot_spark')||
+    (run.mastered&&run.levelNumber>=9&&run.learnedSpark&&id==='herald'));
+}
 export function offerJourneyRelics(run){
   // Each gate is a fresh purchase: a relic used in an earlier gate can appear
   // again, and the offer RNG is independent of card draw RNG.
-  const choices=LAST_FLAME.relics.filter(r=>r.id!=='herald'||run.equippedRoyals?.length>=2).map(r=>r.id);
+  const choices=availableRelics(run);
+  if(choices.length<=LAST_FLAME.rewards.offerCount)return choices;
   const gateIndex=run.shopForGate??run.encounterIndex+1;
   const random=drawRandom(journeySeed(run.runSeed,gateIndex,'rewards'));
   for(let i=choices.length-1;i>0;i--){
@@ -66,7 +83,8 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
   const seed=runSeed,royalSeed=journeySeed(seed,0,'royals'),loadout=equippedRoyals.slice();
   const inventory=wildInventory(options.wildInventory);
   const initialShop=options.shopBeforeFirstGate===true;
-  const draft={schemaVersion:JOURNEY_SCHEMA,contentPackId:LAST_FLAME.id,
+  const draft={campaign:!!options.campaign,mastered:!!options.mastered,
+    learnedSpark:!!options.learnedSpark,schemaVersion:JOURNEY_SCHEMA,contentPackId:LAST_FLAME.id,
     contentVersion:LAST_FLAME.version,runId:'last-flame-'+seed.toString(36),
     runSeed:seed,royalSeed,equippedRoyals:loadout,levelNumber,goldSpent:0,retryGoldSpent:0,
     goldStart:goldBalance,treasuryEvents:[],retryCount:0,
@@ -201,10 +219,10 @@ export function stepJourney(run,command){
     if(run.phase==='won'||run.phase==='lost'||run.phase==='abandoned')return run;
     return {...run,phase:'abandoned',offeredRelicIds:[]};
   }
-  if(run.wildRewardAvailable&&starterOptions(run.levelNumber).length&&run.phase==='choosing_relic'&&run.shopForGate===0){
-    if(command.type!=='CHOOSE_WILD'||!starterOptions(run.levelNumber).includes(command.wildId))return run;
+  if(run.wildRewardAvailable&&starterOptions(run.levelNumber,run.mastered).length&&run.phase==='choosing_relic'&&run.shopForGate===0){
+    if(command.type!=='CHOOSE_WILD'||!starterOptions(run.levelNumber,run.mastered).includes(command.wildId))return run;
     return {...run,wildRewardAvailable:false,wildRewardId:command.wildId,
-      wildEvents:[...run.wildEvents,{id:starterId(run.levelNumber),wildId:command.wildId,amount:1}]};
+      wildEvents:[...run.wildEvents,{id:starterId(run.levelNumber,run.mastered),wildId:command.wildId,amount:1}]};
   }
   if(run.phase==='retry_offer'){
     if(command.type==='ACCEPT_DEFEAT')return {...run,phase:'lost'};
@@ -231,13 +249,18 @@ export function stepJourney(run,command){
       // Same deck, Royal order, Relic and reveal entitlement each attempt.
       encounter};
   }
+  if(run.phase==='choosing_relic'&&run.trialRelic){
+    if(command.type!=='EQUIP_TRIAL'||run.shopForGate!==0||
+      relicLevels[run.trialRelic]!==run.levelNumber)return run;
+    return {...run,trialRelic:null,relicIds:[run.trialRelic],offeredRelicIds:[]};
+  }
   if(run.phase==='choosing_relic'&&
      (command.type==='BUY_RELIC'||command.type==='SKIP_RELIC')){
     const nextIndex=run.shopForGate??run.encounterIndex+1;
     if(nextIndex>=LAST_FLAME.encounters.length)return run;
     const buying=command.type==='BUY_RELIC';
     const price=journeyRelicPrice(run);
-    if(buying&&(!run.offeredRelicIds.includes(command.relicId)||
+    if(buying&&(!availableRelics(run).includes(command.relicId)||!run.offeredRelicIds.includes(command.relicId)||
        !LAST_FLAME_RELICS[command.relicId]||
        journeyGoldBalance(run)<price))return run;
     const encounter=dealFor(run.runSeed,nextIndex,run.equippedRoyals,run.levelNumber||1,run.royalSeed);
@@ -247,7 +270,7 @@ export function stepJourney(run,command){
       goldSpent:run.goldSpent+(buying?price:0),
       treasuryEvents:buying?treasuryEvent(run,'relic:'+nextIndex,-price):run.treasuryEvents,
       // One purchased relic is usable only in this gate, never the next one.
-      relicIds:buying?[command.relicId]:[],
+      relicIds:buying?[command.relicId]:nextIndex===0?run.relicIds:[],
       purchasedRelicIds:buying?[...(run.purchasedRelicIds||run.relicIds),command.relicId]:
         (run.purchasedRelicIds||run.relicIds),
       shopForGate:null,offeredRelicIds:[],
@@ -406,6 +429,10 @@ export function restoreJourneyRun(value,progress=EMPTY_JOURNEY_PROGRESS){
     const saved=restoreGateRelicState(value);
     // Settle a victory left on the former post-boss selection screen.
     if(saved.phase==='choosing_wild')return {...saved,phase:'won',wildRewardAvailable:false};
+    if(saved.campaign===undefined&&saved.phase==='choosing_relic'){
+      const updated={...saved,campaign:true,wildRewardAvailable:false};
+      return {...updated,offeredRelicIds:offerJourneyRelics(updated)};
+    }
     return saved;
   }
   if(!value||![1,2,3,4].includes(value.schemaVersion)||
@@ -461,13 +488,17 @@ export function resetJourneyAtLevel(progress,previousRun,levelNumber,runSeed){
     !(levelNumber===1&&settled.clearedChapterIds.includes('last_flame_v1'));
   const royals=levelNumber<6?[]:(settled.equippedRoyalIds||[]).filter(id=>
     ROYAL_NAMES.includes(id)&&settled.ownedRoyalIds.includes(id));
+  const mastered=settled.clearedChapterIds.includes(CAMPAIGN_LEVELS.at(-1).id);
+  const trialRelic=firstClear&&Object.keys(relicLevels).find(id=>relicLevels[id]===levelNumber&&
+    !settled.discoveredRelicIds.includes(id));
   const run=startJourney(runSeed,settled.lifetimeGold,levelNumber,royals,{
+    campaign:true,mastered,learnedSpark:settled.discoveredRelicIds.includes('jackpot_spark'),
     wildInventory:settled.wildInventory,
     shopBeforeFirstGate:true
   });
-  const offer=firstClear&&starterOptions(levelNumber).length>0&&
-    !settled.creditedWildEventIds.includes(starterId(levelNumber));
-  return {progress:settled,run:{...run,wildRewardAvailable:offer}};
+  const offer=(firstClear||(mastered&&levelNumber>=11))&&starterOptions(levelNumber,mastered).length>0&&
+    !settled.creditedWildEventIds.includes(starterId(levelNumber,mastered));
+  return {progress:settled,run:{...run,trialRelic:trialRelic||null,wildRewardAvailable:offer}};
 }
 export function buyRoyal(progress,id){
   const old=restoreJourneyProgress(progress),price=ROYAL_PRICES[id];
@@ -500,10 +531,12 @@ export function recordJourneyGold(progress,run){
   const old=restoreJourneyProgress(progress);
   const seenGold=new Set(old.creditedTreasuryEventIds);
   const seenWild=new Set(old.creditedWildEventIds);
+  const taught=run.relicIds.filter(id=>!old.discoveredRelicIds.includes(id));
   const pendingGold=run.treasuryEvents.filter(e=>!seenGold.has(e.id));
   const pendingWild=run.wildEvents.filter(e=>!seenWild.has(e.id));
-  if(!pendingGold.length&&!pendingWild.length)return old;
+  if(!pendingGold.length&&!pendingWild.length&&!taught.length)return old;
   return {...old,
+    discoveredRelicIds:[...old.discoveredRelicIds,...taught],
     lifetimeGold:Math.max(0,old.lifetimeGold+
       pendingGold.reduce((sum,e)=>sum+e.amount,0)),
     creditedTreasuryEventIds:[...old.creditedTreasuryEventIds,...pendingGold.map(e=>e.id)],
@@ -512,13 +545,6 @@ export function recordJourneyGold(progress,run){
 }
 // Idempotent: a completed run may be observed repeatedly across React render or reload.
 const royalReward=level=>({5:'J',8:'Q',11:'K'})[level];
-const wildOrder=Object.freeze(['shield','shuffle','polarity']);
-export const unlockedWilds=level=>wildOrder.slice(0,Math.max(0,level-2));
-const starterId=level=>'level-starter:'+level;
-export function starterOptions(level){
-  if(level<3||royalReward(level-1))return [];
-  return level<=5?[wildOrder[level-3]]:wildOrder;
-}
 export function recordJourneyProgress(progress,run){
   if(!isValidJourney(run)||!['won','lost','abandoned'].includes(run.phase))return progress;
   const old=restoreJourneyProgress(progress);
@@ -540,7 +566,7 @@ export function recordJourneyProgress(progress,run){
 }
 
 export function startOpening(seed=Date.now()){
-  const run=startJourney(seed,0,1);
+  const run=startJourney(seed,0,1,[],{campaign:true});
   return {...run,opening:true,encounter:openingDeal(run.encounter,0)};
 }
 
@@ -559,6 +585,7 @@ export function levelPreview(search,seed=Date.now()){
     LAST_FLAME.encounters.reduce((sum,gate)=>sum+Math.round(gate.target*item.targetScale),0)),0);
   const progress={...EMPTY_JOURNEY_PROGRESS,totalRuns:cleared.length,wins:cleared.length,
     lifetimeGold:gold,ownedRoyalIds:royals,equippedRoyalIds:royals,seenRoyalIds:royals.filter(id=>id!==royalReward(stage.number-1)),
+    discoveredRelicIds:Object.keys(relicLevels).filter(id=>relicLevels[id]<stage.number),
     wildInventory:wildInventory(Object.fromEntries(unlockedWilds(stage.number-1).map(id=>[id,1]))),
     creditedWildEventIds:cleared.filter(item=>starterOptions(item.number).length).map(item=>starterId(item.number)),
     clearedChapterIds:[LAST_FLAME.id,...cleared.map(item=>item.id)]};

@@ -8,7 +8,7 @@ import {
   journeyActions,
   restoreJourneyRun,
   journeyRules,
-  starterOptions, resetJourneyAtLevel, recordJourneyGold, recordJourneyProgress,
+  unlockedWilds, starterOptions, resetJourneyAtLevel, recordJourneyGold, recordJourneyProgress,
 } from '../src/external/overswingJourney.js';
 import { overswingPayout } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
@@ -123,7 +123,7 @@ test('level links isolate a fresh campaign and unlock only the intended levels',
     assert.equal(run.levelNumber, level);
     assert.equal(run.encounterIndex, 0);
     assert.equal(run.phase, 'choosing_relic');
-    assert.equal(run.wildRewardAvailable, [3,4,5,7,8,10,11].includes(level));
+    assert.equal(run.wildRewardAvailable, [7,10,11].includes(level));
     assert.equal(progress.wins, level - 1);
     assert.equal(progress.ownedRoyalIds.length, Number(level > 5) + Number(level > 8) + Number(level > 11));
     assert.equal(progress.lifetimeGold, run.goldStart);
@@ -175,10 +175,9 @@ test('score counters use exact monotonic integers from a delayed start through i
 });
 
 test('a single new Wild is taught at each start, claims survive reloads and restarts',()=>{
-  for(const [level,expected] of [[3,'shield'],[4,'shuffle'],[5,'polarity'],[7,'shield']]){
+  for(const [level,expected] of [[7,'shield'],[10,'shuffle'],[11,'polarity']]){
     const {run,progress}=levelPreview('?level='+level,80);
-    if(level<6)assert.deepEqual(starterOptions(level),[expected]);
-    else assert.equal(starterOptions(level).length,3);
+    assert.deepEqual(starterOptions(level),[expected]);
     assert.equal(next(run),run);
     assert.equal(stepJourney(run,{type:'CHOOSE_WILD',wildId:'bad'}),run);
     const claim={type:'CHOOSE_WILD',wildId:expected};
@@ -192,4 +191,55 @@ test('a single new Wild is taught at each start, claims survive reloads and rest
     assert.equal(replay.run.wildRewardAvailable,false);
     assert.equal(replay.progress.lifetimeGold,progress.lifetimeGold);
   }
+});
+
+test('campaign reveals one mechanic at a time and reserves level 5 for practice',()=>{
+  for(let level=2;level<=12;level++){
+    const {run,progress}=levelPreview('?level='+level,22);
+    const trial=({3:'vault_seal',4:'swing_coil',8:'steady_hand'})[level];
+    assert.equal(run.trialRelic,trial||null);
+    assert.equal(run.offeredRelicIds.length,[3,4,8].filter(n=>level>=n).length);
+    const royal=progress.ownedRoyalIds.filter(id=>!progress.seenRoyalIds.includes(id));
+    assert.ok(Number(!!trial)+Number(run.wildRewardAvailable)+royal.length<=1);
+    assert.equal(unlockedWilds(level).length,[7,10,11].filter(n=>level>=n).length);
+    if(level===5)assert.equal(run.wildRewardAvailable,false);
+    if(level===6)assert.deepEqual(royal,['J']);
+    if(level===2){
+      const buy={type:'BUY_RELIC',relicId:'vault_seal'};
+      assert.equal(stepJourney(run,buy),run);
+      assert.deepEqual(next(run).relicIds,[]);
+    }
+    if(!trial)continue;
+    assert.equal(next(run),run);
+    const equip={type:'EQUIP_TRIAL'};
+    const equipped=stepJourney(run,equip);
+    assert.equal(stepJourney(equipped,equip),equipped);
+    assert.equal(equipped.goldSpent,0);
+    assert.deepEqual(equipped.offeredRelicIds,[]);
+    const playing=next(restoreJourneyRun(JSON.parse(JSON.stringify(equipped)),progress));
+    assert.deepEqual(playing.relicIds,[trial]);
+    assert.equal(playing.phase,'playing');
+    const retry=resetJourneyAtLevel(progress,playing,level,35);
+    assert.equal(retry.run.trialRelic,null);
+    assert.ok(retry.run.offeredRelicIds.includes(trial));
+  }
+});
+
+test('first Vault Seal triggers once, then expires at the next gate',()=>{
+  const {run}=levelPreview('?level=3',99);
+  let game=next(stepJourney(run,{type:'EQUIP_TRIAL'}));
+  const d=game.encounter.engineState.deal;
+  Object.assign(d,{pot:[30],plays:2});
+  game=bank(game);
+  assert.equal(game.encounter.relicUses.vault_seal,1);
+  assert.equal(journeyRules(game).bankCapacityLoss,1);
+  const deal=game.encounter.engineState.deal;
+  Object.assign(deal,{pos:deal.deck.length,hand:[],pot:[0],plays:2,T:2000});
+  const shop=bank(game);
+  assert.equal(shop.phase,'choosing_relic');
+  assert.deepEqual(shop.offeredRelicIds,['vault_seal']);
+  assert.deepEqual(next(shop).relicIds,[]);
+  const bought=stepJourney(shop,{type:'BUY_RELIC',relicId:'vault_seal'});
+  assert.ok(bought.goldSpent>0);
+  assert.equal(journeyRules(bought).bankCapacityLoss,0);
 });

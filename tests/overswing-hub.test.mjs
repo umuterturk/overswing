@@ -24,12 +24,12 @@ test('market purchases survive restore and carry into the selected fight',()=>{
   const bought=buyMarketWild(buyRoyal(session.progress,'Q'),'shield');
   const profile=restoreJourneyProgress(JSON.parse(JSON.stringify(bought)));
   const {run}=resetJourneyAtLevel(profile,null,7,123);
-  assert.equal(profile.lifetimeGold,session.progress.lifetimeGold-6900);
+  assert.equal(profile.lifetimeGold,session.progress.lifetimeGold-7900);
   assert.deepEqual(run.equippedRoyals,['J','Q']);
   assert.equal(run.wildInventoryStart.shield,1);
   const custom=debugSession('?level=12&royals=none&gold=50000').progress;
   assert.deepEqual(custom.ownedRoyalIds,[]);
-  assert.equal(buyRoyal(custom,'K').lifetimeGold,38000);
+  assert.equal(buyRoyal(custom,'K').lifetimeGold,37000);
 });
 
 test('exiting credits a secured gate just once and discards an unfinished gate',()=>{

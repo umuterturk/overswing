@@ -10,7 +10,7 @@ import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
-import {journeyRules,journeyActions} from './overswingJourney.js';
+import {journeyRules,journeyActions,journeySummonPrice,SUMMON_FEES,SUMMON_PROTECTION} from './overswingJourney.js';
 import {WILD_RULES} from './overswingWilds.js';
 import {unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
@@ -414,8 +414,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const canCarry=legal.some(a=>a.type==='carry');
   const royalRemaining=(d.royalQueue||[]).length;
   const nextRoyal=royalRank(d.royalQueue?.[0]);
-  const summonHint=!royalRemaining?'NONE LEFT':canSummon?
-    ({J:'JACK',Q:'QUEEN',K:'KING'}[nextRoyal]+' · '+royalRemaining+' LEFT'):
+  const summonPrice=canSummon?journeySummonPrice(journey):0;
+  const royalName={J:'JACK',Q:'QUEEN',K:'KING'}[nextRoyal];
+  const summonHint=!royalRemaining?'NONE LEFT':
     d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
   const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
@@ -517,12 +518,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
         disabled={!canSummon}
-        title={canSummon?'Summon the next Royal':summonHint}
+        aria-label={canSummon?'Summon '+royalName+', '+(summonPrice?summonPrice+' Gold on victory':'free')+', '+royalRemaining+' left':undefined}
+        title={canSummon?royalRemaining+' left · '+(summonPrice?summonPrice+' Gold on victory':'Free'):summonHint}
         onClick={()=>dispatch({type:'summon'})}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="herald"/></span>
         <b>SUMMON</b>
         {guideScout&&<Finger/>}
-        <small>{guideScout?'THE SCOUT':summonHint}</small>
+        <small>{canSummon?<>{royalName} · {summonPrice?<GoldAmount value={summonPrice}/>:'FREE'}</>:summonHint}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
@@ -581,7 +583,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   if(fullView&&helpOpen)return <section className="os8 os8-full os8-help-screen" aria-label="How to play Overswing">
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2><button type="button" onClick={()=>setHelpOpen(false)}>✕ CLOSE</button></div>
     <h3>FLIP · STEER · BANK</h3>
-    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>Play a hand card, then <b>SUMMON</b> a Royal into its slot.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
+    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
     <h3>THE PENDULUM</h3>
     <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>

@@ -11,6 +11,8 @@ import {revealOffer,sortDeckCards} from './overswingReveal.js';
 export const JOURNEY_SCHEMA=5;
 export const JOURNEY_PHASES=['playing','choosing_relic','choosing_wild','retry_offer','won','lost','abandoned'];
 export const RELIC_PRICE_RATE=0.20; // first purchase in a run
+export const SUMMON_FEES=Object.freeze([0,75,125]);
+export const SUMMON_PROTECTION=2000;
 export const RETRY_PRICE_RATES=Object.freeze([1,1.5,2]);
 const BASE_RELIC_RULES={maxConsecutiveSummons:1,steerNoncrossPenalty:1,flipCrossJackpotGain:1,
   bankCapacityLoss:1,steerCrossSwingBonus:0};
@@ -152,6 +154,9 @@ export function isValidJourney(run){
     run.equippedRoyals.every(id=>ROYAL_NAMES.includes(id))&&
     Number.isInteger(run.retryCount)&&run.retryCount>=0&&run.retryCount<=RETRY_PRICE_RATES.length&&
     !!run.encounter&&
+    (run.encounter.summonFee===undefined||
+      (Number.isSafeInteger(run.encounter.summonFee)&&run.encounter.summonFee>=0&&
+       run.encounter.summonFee<=SUMMON_FEES.reduce((sum,n)=>sum+n,0)))&&
     run.encounter.encounterId===LAST_FLAME.encounters[run.encounterIndex].id&&
     run.encounter.engineState?.version===14;
 }
@@ -176,10 +181,17 @@ export function journeyActions(run){
 // into the one persistent spendable Gold balance.
 export function journeyEarnedGold(run){
   return run.completedEncounters.filter(e=>e.passed)
-    .reduce((sum,e)=>sum+e.finalScore,0);
+    .reduce((sum,e)=>sum+e.finalScore-(e.summonFee||0),0);
 }
 export function journeyGoldBalance(run){
   return run.goldStart+run.treasuryEvents.reduce((sum,e)=>sum+e.amount,0);
+}
+// Quote against the wallet before the tap. Unbanked points and pending fees
+// never affect protection. Each accepted quote stays fixed until settlement.
+export function journeySummonPrice(run){
+  if(run?.phase!=='playing'||journeyGoldBalance(run)<SUMMON_PROTECTION)return 0;
+  const deal=run.encounter.engineState.deal;
+  return deal.royalQueue?.length?SUMMON_FEES[deal.summonedRoyals?.length||0]??0:0;
 }
 export function journeyRunScore(run){
   return journeyEarnedGold(run)-run.goldSpent;
@@ -347,6 +359,7 @@ export function stepJourney(run,command){
   const effectiveTarget=run.opening||canFinishGate(run)?old.effectiveTarget:gateGoal(run.levelNumber,run.encounterIndex)+
     (objective?.type==='snap_target_tax'?snapCount*bossPenalty(run.levelNumber):0);
   const encounter={...old,engineState:engine,relicUses:uses,snapCount,effectiveTarget};
+  if(action.type==='summon')encounter.summonFee=(old.summonFee||0)+journeySummonPrice(run);
   const advanced={...run,encounter,wildEvents:nextWildEvents,
     wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
   return engine.status==='over'?settleGate(advanced):advanced;
@@ -368,10 +381,14 @@ function settleGate(advanced){
     losses[run.encounterIndex]=result.passed?0:(losses[run.encounterIndex]||0)+1;
     advanced={...advanced,gateLosses:losses};
   }
+  // Keep the gross score for qualification. Deposit a single net event so
+  // reloads cannot re-charge a fee, even after a failed attempt or retry.
+  const fee=result.passed?Math.min(finalScore,run.encounter.summonFee||0):0;
+  if(fee)result.summonFee=fee;
   const completedEncounters=[...run.completedEncounters,result];
   if(!result.passed)return {...advanced,phase:'retry_offer',completedEncounters};
   const credited={...advanced,completedEncounters,
-    treasuryEvents:treasuryEvent(run,'gate:'+run.encounterIndex,finalScore,finalScore)};
+    treasuryEvents:treasuryEvent(run,'gate:'+run.encounterIndex,finalScore-fee,finalScore-fee)};
   if(run.encounterIndex===LAST_FLAME.encounters.length-1){
     return {...credited,phase:'won'};
   }

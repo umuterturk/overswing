@@ -5,7 +5,7 @@ import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ROYAL_NAMES,ROYAL_PRICES,ROYAL_RULES,ROYAL_MARKET_LEVEL,ROYAL_REWARD_LEVEL} from './overswingRoyals.js';
 import {campaignNextLevel} from './overswingCampaign.js';
 import {WILD_RULES} from './overswingWilds.js';
-import {marketWildPrice,unlockedWilds} from './overswingJourney.js';
+import {marketWildPrice,unlockedWilds,SUMMON_FEES,SUMMON_PROTECTION} from './overswingJourney.js';
 import './overswingMarket.css';
 
 const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
@@ -19,7 +19,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
     const price=royal?ROYAL_PRICES[id]:marketWildPrice(progress,id);
     const title=royal?ROYAL_RULES[id].title:WILD_RULES[id].name;
     const buying=pendingPurchase===(royal?'royal:':'wild:')+id;
-    const verb=has?(active?'UNEQUIP':'EQUIP'):'BUY';
+    const verb=has?(active?'UNEQUIP':'EQUIP'):price===0?'CLAIM':'BUY';
     return <div className={'stall'+(active?' equipped':'')} key={id}>
       {royal?<i className={'royalFace face'+id}><GameIcon kind={id}/><b>{id}</b></i>:<AbilityIcon kind={id}/>}
       <div className="itemCopy">
@@ -29,8 +29,8 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
       </div>
       <button type="button" disabled={disabled||!!pendingPurchase||(!has&&balance<price)}
         onClick={e=>has?onToggle(id):(royal?onRoyal:onWild)(id,e.currentTarget)}
-        aria-label={verb+' '+title+(has?'':' for '+price+' Gold')}>
-        {buying?'BUYING…':has?verb:<>{balance>=price?'BUY':'NEED'}<GoldAmount value={price}/></>}
+        aria-label={verb+' '+title+(has||!price?'':' for '+price+' Gold')}>
+        {buying?'BUYING…':has||!price?verb:<>{balance>=price?'BUY':'NEED'}<GoldAmount value={price}/></>}
       </button>
     </div>;
   };
@@ -42,6 +42,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
     </div>
     <div className="wares">
       <h2>ROYALS <small>PERMANENT · {equipped.length} EQUIPPED</small></h2>
+      <p className="summonTerms">First summon free each gate. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from winnings. All free below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold.</p>
       {ROYAL_NAMES.filter(id=>owned.includes(id)||level>=ROYAL_MARKET_LEVEL[id]).map(id=>item(id,true))}
       <h2>TACTICS <small>{wilds.length?'REPEAT BUYS COST MORE':'UNLOCK AT LEVEL 7'}</small></h2>
       {wilds.map(id=>item(id,false))}

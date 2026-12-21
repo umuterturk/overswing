@@ -1217,3 +1217,11 @@
   background:url(./icons/deck.webp) center/contain no-repeat;
   border:0;box-shadow:none;transform:none;
 }
+.campaign .os8-actions button.os8-summon:enabled small {
+  display:flex;
+  align-items:center;
+  gap:.7cqw;
+  font-size:4.25cqw;
+  white-space:nowrap;
+}
+.campaign .os8-summon .os-gold-coin {font-size:.85em}

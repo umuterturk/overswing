@@ -102,7 +102,7 @@ function Recap({run,onMenu,progress}){
     <p>{run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
       'The gate demanded more fire than you could bank.'}</p>
     <div className="oj-recap-total"><small>RUN GOLD · AFTER PURCHASES</small><strong><GoldAmount value={journeyRunScore(run)} size="lg"/></strong></div>
-    <p className="oj-gold-accounting">Cleared gates <GoldAmount value={journeyEarnedGold(run)}/> · Relics <GoldAmount value={run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}/> · Deck reveal <GoldAmount value={run.revealGoldSpent||0}/> · Retries <GoldAmount value={run.retryGoldSpent}/></p>
+    <p className="oj-gold-accounting">Gates after summon fees <GoldAmount value={journeyEarnedGold(run)}/> · Relics <GoldAmount value={run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}/> · Deck reveal <GoldAmount value={run.revealGoldSpent||0}/> · Retries <GoldAmount value={run.retryGoldSpent}/></p>
     <p className="oj-gold-accounting">Gold balance: <GoldAmount value={journeyGoldBalance(run)}/></p>
     <div className="oj-recap-rows">{run.completedEncounters.map(row=>
       <div key={row.id}><span>{LAST_FLAME.encounters.find(e=>e.id===row.id)?.title}</span>
@@ -316,7 +316,8 @@ export default function OverswingJourney({fullView=false}){
   };
   const purchaseRoyal=(id,target)=>{
     const price=ROYAL_PRICES[id];
-    if(!price||progress.ownedRoyalIds.includes(id)||progress.lifetimeGold<price||activeJourney)return;
+    if(price==null||progress.ownedRoyalIds.includes(id)||progress.lifetimeGold<price||activeJourney)return;
+    if(price===0){setProgress(current=>buyRoyal(current,id));return;}
     launchPurchase(target,price,'ROYAL ACQUIRED','royal:'+id,
       ()=>setProgress(current=>buyRoyal(current,id)));
   };

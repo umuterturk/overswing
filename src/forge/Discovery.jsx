@@ -1,7 +1,7 @@
 import React,{useEffect} from 'react';
 import {LAST_FLAME_RELICS} from '../external/overswingJourneyContent.js';
 import {ROYAL_RULES} from '../external/overswingRoyals.js';
-import RelicIcon from './RelicIcon.jsx';
+import GameIcon from './GameIcon.jsx';
 import DoomFire from '../external/DoomFire.jsx';
 import scoutArt from './scout.webp';
 import './discovery.css';
@@ -23,7 +23,7 @@ export default function Discovery({id,royal=false,onTake,sound}){
     <section aria-labelledby="reward-name">
       <p>{royal?'ROYAL UNLOCKED':'NEW RELIC'}</p>
       <div className={'artifact '+(royal?'royalArt':'seal')}>
-        {royal?(id==='J'?<img src={scoutArt} alt="Jack"/>:<strong>{id}</strong>):<RelicIcon id={id}/>}
+        {royal?(id==='J'?<img src={scoutArt} alt="Jack"/>:<><GameIcon kind={id}/><strong>{id}</strong></>):<GameIcon kind={id}/>}
       </div>
       <h2 id="reward-name">{card.title}</h2>
       <div className="lessonText">{id==='J'?'Play the Jack safely to see the next FLIP.':royal?card.description:lessons[id]}</div>

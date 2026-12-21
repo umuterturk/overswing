@@ -1,3 +1,4 @@
+import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
 import {bossPenalty} from '../external/overswingCampaign.js';
@@ -87,7 +88,7 @@ export function GateResult({ run, sound, onContinue }) {
 }
 
 function Coin() {
-  return <i className="mint" aria-hidden="true" />;
+  return <GameIcon kind="gold" className="mint"/>;
 }
 
 function arc(from, to) {
@@ -447,7 +448,7 @@ export function ForgeBoard({
                 setDetail(detail ? '' : LAST_FLAME_RELICS[relic].description);
               }}
             >
-              {LAST_FLAME_RELICS[relic].symbol} {run.encounter.relicUses[relic] ? 'USED' : 'RELIC'}
+              <GameIcon kind={relic}/> {run.encounter.relicUses[relic] ? 'USED' : 'RELIC'}
             </button>
           )}
           <button onClick={help} aria-label="How to play">

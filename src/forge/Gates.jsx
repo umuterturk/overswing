@@ -1,3 +1,4 @@
+import GameIcon from './GameIcon.jsx';
 import React,{useEffect,useRef} from 'react';
 import {enemyArtUrl} from '../external/OverswingEnemy.jsx';
 import {reduced} from './Effects.jsx';
@@ -7,6 +8,7 @@ import boss from './gate3.webp';
 import hall from './forge.webp';
 import './gates.css';
 
+const gateIcons=['ash_gate','the_furnace','ember_keeper'];
 const doors=[
   {art:outer,name:'OUTER GATE',x:58,y:241,bottom:765,lock:535},
   {art:furnace,name:'FURNACE GATE',x:58,y:229,bottom:762,lock:481},
@@ -16,12 +18,10 @@ const doors=[
 export function GateTrack({level,gate}){
   return <small className="gateTrack" aria-label={'Level '+level+', gate '+gate+' of 3'}>
     LV {level}
-    {doors.map(({name},i)=><svg viewBox="0 0 24 21" key={name} aria-hidden="true"
+    {doors.map(({name},i)=><GameIcon kind={gateIcons[i]} key={name}
       className={i+1===gate?'current':i<gate?'cleared':'barred'}>
-      <path fill="currentColor" d="M1 20V7H4V4H7V2H17V4H20V7H23V20H18V9H15V7H9V9H6V20Z"/>
-      {i<gate?<path fill="none" stroke="#ffe083" strokeWidth="3" d="M7 14L11 18L18 10"/>:
-        <path fill="currentColor" d="M8 11H10V20H8ZM11 9H13V20H11ZM14 11H16V20H14Z"/>}
-    </svg>)}
+      {i+1<gate&&<path d="M18 55L41 78L86 25" fill="none" stroke="#fff6ae" strokeWidth="16"/>}
+    </GameIcon>)}
     {doors[gate-1].name}
   </small>;
 }

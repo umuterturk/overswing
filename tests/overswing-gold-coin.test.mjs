@@ -8,8 +8,7 @@ test('Gold uses one shared accessible pixel coin and one formatted Gold amount c
   const icon=get('GoldCoin.jsx');
   assert.match(icon,/export function GoldCoin\(/);
   assert.match(icon,/export default function GoldAmount\(/);
-  assert.match(icon,/viewBox="0 0 24 24"/);
-  assert.match(icon,/shapeRendering="crispEdges"/);
+  assert.match(icon,/<GameIcon kind="gold"/);
   assert.match(icon,/os-gold-coin-shine/);
   assert.match(icon,/role="img" aria-label=\{spokenPrefix\+formatted\+' Gold'\}/);
   assert.match(icon,/Number\(value\)\.toLocaleString\('en-US'\)/);

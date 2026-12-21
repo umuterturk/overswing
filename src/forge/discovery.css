@@ -22,7 +22,8 @@
 .artifact.seal svg {width:80%;transform:rotate(-45deg);filter:drop-shadow(0 0 2cqw #fb6b14)}
 .artifact.royalArt {width:43cqw;aspect-ratio:2/3;border-radius:2cqw;overflow:hidden}
 .royalArt img {width:100%;display:block}
-.royalArt strong {font:36cqw Forge;color:#ffe391}
+.royalArt svg {width:94%}
+.royalArt strong {position:absolute;top:0;left:2cqw;font:11cqw Forge;color:#ffe391}
 .artifact:after {
   content:'';position:absolute;inset:0;
   background:linear-gradient(120deg,transparent 32%,#fff8bf99,transparent 65%);

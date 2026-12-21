@@ -115,9 +115,7 @@ test('Success never displays GAME OVER on a campaign gate and ZERO is layered ab
 });
 test('Secondary actions use pixel icons, Royal gameplay buttons stay compact',()=>{
   const icon=file('OverswingAbilityIcon.jsx');
-  for(const id of ['shuffle','polarity','shield','revealed'])
-    assert.ok(icon.includes(id+':<>'));
-  assert.match(icon,/shapeRendering="crispEdges"/);
+  assert.match(icon,/<GameIcon kind=\{kind\}/);
   const game=file('OverswingPlay.jsx'),journey=file('OverswingJourney.jsx');
   assert.doesNotMatch(game,/RoyalPortrait/);
   assert.doesNotMatch(journey,/RoyalPortrait/);

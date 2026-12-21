@@ -7,8 +7,9 @@
 .passage small {bottom:6%;font:4cqw/1 Forge;color:#ffcf96;animation:gateName 2.8s both}
 @keyframes gateName {0%,100%{opacity:0}15%,76%{opacity:1}}
 .forge.board header small.gateTrack {display:flex;align-items:center;justify-content:center;gap:1cqw;font:3.9cqw/1 Forge;letter-spacing:0;color:#ffc578}
-.gateTrack svg {width:4.5cqw;height:4cqw;color:#95624d}
+.gateTrack svg {width:5cqw;height:5cqw;flex:none}
 .gateTrack svg.current {color:#ffed8e;filter:drop-shadow(0 0 3px #ff5400);animation:gateBurn 1.6s infinite alternate}
-.gateTrack svg.cleared {color:#d68f34}
+.gateTrack svg.cleared {filter:saturate(.5)}
 @keyframes gateBurn {to{filter:drop-shadow(0 0 5px #ff7c00) brightness(1.5)}}
 @media(prefers-reduced-motion:reduce){.gateTrack svg.current{animation:none}}
+.gateTrack svg.barred {filter:grayscale(1);opacity:.55}

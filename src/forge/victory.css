@@ -90,7 +90,7 @@
 .triumph button.toMap {margin-top:3cqw;padding:4cqw 8cqw;font:5cqw/1 Forge;color:#ffc889}
 .triumph button:active {filter:brightness(1.35)}
 .starter {animation:arrive .36s both}
-.starterIcon {width:32cqw;margin:9cqw auto;filter:drop-shadow(0 0 6cqw #ff9200)}
+.starterIcon {width:40cqw;margin:5cqw auto;filter:drop-shadow(0 1cqw 1cqw #240312) drop-shadow(0 0 5cqw #ff920099)}
 .starterIcon svg {width:100%;height:auto}
 .spoils .solo {width:82%;line-height:1.24}
 .spoils .solo h2 {margin-bottom:4cqw}

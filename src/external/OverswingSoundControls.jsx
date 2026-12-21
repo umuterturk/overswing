@@ -1,15 +1,10 @@
+import GameIcon from '../forge/GameIcon.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import './overswingSoundControls.css';
 
 function MusicNoteIcon(){
-  return <svg className="os-audio-music-icon" aria-hidden="true"
-    viewBox="0 0 24 24" fill="currentColor">
-    <path d="M10 18V5l11-2v13" fill="none" stroke="currentColor"
-      strokeWidth="2.4" strokeLinejoin="round"/>
-    <ellipse cx="7" cy="18" rx="3.5" ry="2.5" transform="rotate(-18 7 18)"/>
-    <ellipse cx="18" cy="16" rx="3.5" ry="2.5" transform="rotate(-18 18 16)"/>
-  </svg>;
+  return <GameIcon kind="music" className="os-audio-music-icon"/>;
 }
 function VolumeRow({id,title,value,onChange}){
   return <div className="os-audio-volume">

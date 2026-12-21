@@ -1,4 +1,4 @@
-import RelicIcon from '../forge/RelicIcon.jsx';
+import GameIcon from '../forge/GameIcon.jsx';
 import React from 'react';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
@@ -39,7 +39,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
           disabled={!canAfford||!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
           title={relic.description}
           aria-label={'Buy '+relic.title+' for '+price+' Gold and enter gate'}>
-          <b><RelicIcon id={id}/></b><strong>{relic.title}</strong>
+          <b><GameIcon kind={id}/></b><strong>{relic.title}</strong>
           <small>{SHORT_RELICS[id]}</small>
           <span className="og-buy">{pendingPurchase==='relic:'+id?'BUYING…':<>
             {canAfford?'BUY':'NEED'} <GoldAmount value={price}/></>}</span>

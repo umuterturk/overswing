@@ -552,3 +552,5 @@ button.oj-relic:disabled .oj-relic-pick{color:#b09e8a}
  .oj-market-copy strong{font-size:7px}
  .oj-market-copy small{font-size:10px}
 }
+.oj-relic-symbol svg{width:95%;height:95%}
+.oj-route-icon svg,.oj-rune svg{width:1em;height:1em}

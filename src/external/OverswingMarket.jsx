@@ -1,3 +1,4 @@
+import GameIcon from '../forge/GameIcon.jsx';
 import React from 'react';
 import GoldAmount from './GoldCoin.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
@@ -20,7 +21,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
     const buying=pendingPurchase===(royal?'royal:':'wild:')+id;
     const verb=has?(active?'UNEQUIP':'EQUIP'):'BUY';
     return <div className={'stall'+(active?' equipped':'')} key={id}>
-      {royal?<i className={'royalFace face'+id}>{id}</i>:<AbilityIcon kind={id}/>}
+      {royal?<i className={'royalFace face'+id}><GameIcon kind={id}/><b>{id}</b></i>:<AbilityIcon kind={id}/>}
       <div className="itemCopy">
         <strong>{title}{!royal&&' ×'+progress.wildInventory[id]}</strong>
         <small>{ability[id]}</small>

@@ -593,24 +593,6 @@
     animation: none !important;
   }
 }
-.forge .mint {
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 28%, #fff49e, #ffbf13 40%, #d67a0b 74%);
-  box-shadow:
-    inset 0 0 0 0.06em #ffda52,
-    inset 0 0 0 0.12em #b86d18,
-    0 0.06em #7a3304;
-  clip-path: polygon(27% 0, 73% 0, 100% 27%, 100% 73%, 73% 100%, 27% 100%, 0 73%, 0 27%);
-}
-.forge .mint:before {
-  content: '';
-  display: block;
-  margin: 23% auto;
-  width: 24%;
-  height: 51%;
-  background: #c57705;
-  box-shadow: 1px 0 #ffed87;
-}
 .forge .backs,
 .stack:before,
 :is(.gate1,.beforeHand) .backs:not(.flip *) {
@@ -1185,4 +1167,17 @@
 @media (prefers-reduced-motion:no-preference) {
   .campaign .os8-ability[data-armed] svg {animation:wardGlow 1.4s ease-in-out infinite alternate}
   @keyframes wardGlow {to {filter:drop-shadow(0 0 1.1cqw #ffbc30);transform:scale(1.15)}}
+}
+.conditions button [data-icon] {width:4.6cqw;height:4.6cqw;vertical-align:middle}
+.forge.board .os-audio-settings-trigger {
+  opacity:1;
+  background:#26060d;
+  border:2px ridge #c37943;
+}
+.forge.board .os-audio-settings-trigger span {display:none}
+.forge.board .os-audio-music-icon {width:6cqw;height:6cqw}
+.forge .stack:before {
+  width:8cqw;height:8cqw;
+  background:url(./icons/deck.webp) center/contain no-repeat;
+  border:0;box-shadow:none;transform:none;
 }

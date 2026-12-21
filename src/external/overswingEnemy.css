@@ -132,8 +132,6 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
 .oe-stage .og-relic > span{width:94%;padding:1cqw 0;background:#8c310e5e;border-block:1px solid #924118;font-size:4.2cqw}
 .oe-stage .og-relic strong{font-size:4.65cqw}
 .oe-stage .og-relic small{font-size:4cqw;color:#f9c087}
-.oe-stage .og-relic:nth-child(2) b{filter:hue-rotate(-25deg)}
-.oe-stage .og-relic:nth-child(3) b{filter:hue-rotate(-65deg)}
 @media(max-height:660px){
 .oe-stage .og-relic b{width:9cqw}
 .oe-stage .og-relic > span{padding:.4cqw 0}

@@ -1,3 +1,4 @@
+import GameIcon from '../forge/GameIcon.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
 import {Finger} from '../forge/Effects.jsx';
 import {Score} from '../forge/Scoring.jsx';
@@ -234,7 +235,7 @@ function SummonFlight({flight,onFinish}){
       }}>
       <div className="os8-flip-face os8-summon-face">
         <span className="os8-flip-face-corner">{isQueen?'Q':name(flight.card)}</span>
-        <span className="os8-summon-crown">♛</span>
+        <span className="os8-summon-crown"><GameIcon kind="herald"/></span>
         <strong className="os8-summon-value">{isQueen?'±12':val(signed(flight.card))}</strong>
         <span className="os8-flip-face-tag">ROYAL</span>
       </div>
@@ -277,7 +278,7 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     (expanded?' os8-factor-open':'')+(winning?' os8-factor-winning':'')}
       onClick={onClick} aria-expanded={expanded} aria-controls="os8-factor-help"
       aria-label={label+' multiplier '+value+'. Tap for help'}>
-    <span>{label} <span className="os8-info-icon" aria-hidden="true">ⓘ</span></span>
+    <span>{label} <svg className="os8-info-icon" width="1em" height="1em" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor"/><path fill="currentColor" d="M7 4h2v2H7zm0 3h2v5H7z"/></svg></span>
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
@@ -518,14 +519,14 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         disabled={!canSummon}
         title={canSummon?'Summon the next Royal':summonHint}
         onClick={()=>dispatch({type:'summon'})}>
-        <span className="os8-action-icon" aria-hidden="true">♛</span>
+        <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="herald"/></span>
         <b>SUMMON</b>
         {guideScout&&<Finger/>}
         <small>{guideScout?'THE SCOUT':summonHint}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
-        <span className="os8-action-icon" aria-hidden="true">▰</span><b>BANK</b>
+        <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK</b>
         <small><GoldAmount value={payout} prefix="+"/></small>
         {isJourney&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
       </button>

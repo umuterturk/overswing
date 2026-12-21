@@ -8,10 +8,9 @@
   border:2px ridge #b36734;background:linear-gradient(110deg,#56180e,#22080b 75%);margin:1.6cqw 0;padding:1.5cqw}
 .stall.equipped{border-color:#e7b762;background:linear-gradient(110deg,#52310c,#22080b)}
 .stall .os8-ability-pixel-icon{width:10cqw;height:10cqw;justify-self:center}
-.royalFace{justify-self:center;display:grid;place-items:center;width:9.4cqw;aspect-ratio:.7;color:#521408;
-  font:8cqw/1 Forge;text-shadow:none;border:3px double #bf762f;background:linear-gradient(145deg,#fff6c4,#ffad53);box-shadow:0 0 10px #ffa72b4d}
-.faceQ{background:linear-gradient(145deg,#fff3ff,#d49bfa);color:#4e1553}
-.faceK{background:linear-gradient(145deg,#ffe4b3,#ff7144)}
+.royalFace{position:relative;justify-self:center;width:10cqw;aspect-ratio:1}
+.royalFace svg{display:block;width:100%}
+.royalFace b{position:absolute;left:-.6cqw;bottom:-1cqw;color:#ffdf94;background:#260910;border:1px solid #c48743;padding:0 .5cqw;font:4.5cqw/1 Forge}
 .itemCopy{text-align:left}
 .itemCopy strong{display:block;font:5.1cqw/1 Forge;color:#ffdf99}
 .itemCopy small{display:block;font:4.05cqw/1 Forge;margin-top:.6cqw}

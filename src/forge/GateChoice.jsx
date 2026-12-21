@@ -1,3 +1,4 @@
+import GameIcon from './GameIcon.jsx';
 import React,{useLayoutEffect,useRef,useState} from 'react';
 import {reduced} from './Effects.jsx';
 import './gate-choice.css';
@@ -21,7 +22,7 @@ export function GateChoice({run,finish}){
       <div className="gatePlaque">
         <small>GATE {run.encounterIndex+1} / 3</small>
         <h2 id="gate-earned">GOAL REACHED</h2>
-        <strong><i className="mint" aria-hidden="true" /> {d.T.toLocaleString('en-US')}</strong>
+        <strong><GameIcon kind="gold" className="mint"/> {d.T.toLocaleString('en-US')}</strong>
         <p>{d.pot.length?'Unbanked Pot will be lost.':'Your gold is safe.'}</p>
         <button type="button" className="claimGate" onClick={finish}>FINISH GATE ›</button>
         <button type="button" className="moreGold" onClick={more}>PLAY FOR MORE GOLD</button>

@@ -372,3 +372,4 @@
 @media(prefers-reduced-motion:reduce){
   .os8-flip-flight.os8-summon-flight{display:none!important;animation:none!important}
 }
+.os8-summon-crown svg,.os8-action-icon svg{display:block;width:.9em;height:.9em}

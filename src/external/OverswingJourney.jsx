@@ -15,7 +15,7 @@ import OverswingEnemyIntro from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
 import strongbox from '../forge/strongbox.webp';
-import RelicIcon from '../forge/RelicIcon.jsx';
+import GameIcon from '../forge/GameIcon.jsx';
 import {revealOffer} from './overswingReveal.js';
 import useOverswingSound from './useOverswingSound.js';
 import OverswingSoundControls from './OverswingSoundControls.jsx';
@@ -74,7 +74,7 @@ function readSaved(key){
 function Relic({id,selected=false,used=false,onClick,price=0,affordable=true}){
   const r=LAST_FLAME_RELICS[id];
   if(!r)return null;
-  const content=<><span className="oj-relic-symbol" aria-hidden="true">{r.symbol}</span>
+  const content=<><span className="oj-relic-symbol" aria-hidden="true"><GameIcon kind={id}/></span>
     <span className="oj-relic-copy"><strong>{r.title}</strong>
       <small>{r.description}</small>{used&&<em>USED THIS GATE</em>}</span>
     {onClick&&<span className="oj-relic-pick">{affordable?'BUY':'NEED'}<strong><GoldAmount value={price}/></strong></span>}</>;
@@ -88,7 +88,7 @@ function Route({run,compact=false}){
     {LAST_FLAME.encounters.map((e,index)=><React.Fragment key={e.id}>
       {index>0&&<div className="oj-route-line" aria-hidden="true"/>}
       <div className={'oj-route-node '+(index===current?'oj-route-current':'')+(index<current?' oj-route-done':'')}>
-        <span className="oj-route-icon">{e.symbol}</span>
+        <span className="oj-route-icon"><GameIcon kind={e.id}/></span>
         {!compact&&<><strong>{e.title}</strong><small><GoldAmount value={gateGoal(run?.levelNumber||1,index)}/>+</small></>}
       </div>
     </React.Fragment>)}
@@ -96,7 +96,7 @@ function Route({run,compact=false}){
 }
 function Recap({run,onMenu,progress}){
   return <div className="oj-panel oj-recap">
-    <div className="oj-rune">✕</div>
+    <div className="oj-rune"><GameIcon kind="ember_keeper"/></div>
     <p className="oj-eyebrow">THE FLAME FADES</p>
     <h2>RUN ENDED</h2>
     <p>{run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
@@ -121,7 +121,7 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   const last=run.completedEncounters.at(-1),price=journeyRetryPrice(run);
   const tier=recoveryTier(run.levelNumber,run.gateLosses?.[run.encounterIndex]);
   return <main className="oj-shell oj-reward"><div className="oj-panel oj-recap">
-    <div className="oj-rune">✕</div>
+    <div className="oj-rune"><GameIcon kind="ember_keeper"/></div>
     <p className="oj-eyebrow">LEVEL {run.levelNumber} · GATE {run.encounterIndex+1} OF 3</p>
     <h2>THE FLAME FADES</h2>
     <p>{LAST_FLAME.encounters[run.encounterIndex].title}: <GoldAmount value={last.finalScore}/> / <GoldAmount value={last.target}/></p>
@@ -378,7 +378,7 @@ export default function OverswingJourney({fullView=false}){
         onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label={frontier<6?'Market unlocks at Level 6':'Open Market'}>
         <img src={strongbox} alt=""/>
         <span>MARKET<small>{frontier<6?'UNLOCKS AT LEVEL 6':frontier<7?'ROYAL CARDS':'ROYALS & WILDS'}</small></span>
-        {frontier<6?<RelicIcon id="vault_seal"/>:<i aria-hidden="true">›</i>}
+        {frontier<6?<GameIcon kind="vault_seal"/>:<i aria-hidden="true">›</i>}
       </button>
     </nav>
   </main>;

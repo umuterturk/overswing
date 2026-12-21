@@ -28,7 +28,7 @@
 .og-relic b{font:28px 'VT323',monospace;color:#ffc26f}
 .og-relic strong{font:clamp(6px,1.9vw,9px)/1.4 var(--oj-pixel);text-align:center}
 .og-relic small{font:14px 'VT323',monospace;color:#d9a883}
-.og-relic span{font:15px 'VT323',monospace;color:#ffd16a}
+.og-relic > span{font:15px 'VT323',monospace;color:#ffd16a}
 .og-relic:disabled{opacity:.38;cursor:default}
 .og-fight{width:100%;margin-top:8px;min-height:44px}
 @keyframes og-enemy-float{from{transform:scale(1)}to{transform:scale(1.035) translateY(-3px)}}
@@ -41,3 +41,14 @@
 @keyframes og-panel-in{from{opacity:0;transform:translateY(14px);filter:blur(4px)}
  to{opacity:1;transform:translateY(0);filter:blur(0)}}
 @media(prefers-reduced-motion:reduce){.og-panel-visible{animation:none}}
+
+.oe-stage .og-relic > .og-buy {
+  display:flex;justify-content:center;gap:1.2cqw;align-items:center;
+  min-height:8cqw;font:5.2cqw/1 Forge;color:#fff1cc;
+  border:1px solid #ffbe58;border-radius:1cqw;
+  background:linear-gradient(#d76214,#822107);box-shadow:inset 0 0 0 1px #6a2511,0 2px #22070b;
+}
+.oe-stage .og-relic:disabled > .og-buy{background:#391e17}
+.oe-stage .og-relic .os-gold-amount{font:inherit;color:#ffea9d}
+.oe-stage .og-relic .os-gold-coin{font-size:4.35cqw}
+.oe-stage .og-wallet strong{font:5.6cqw/1 Forge}

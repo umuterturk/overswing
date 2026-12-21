@@ -1,25 +1,22 @@
-.om-market{max-width:510px;padding:12px}
-.om-head{display:flex;align-items:center;gap:8px;justify-content:space-between;
-  margin:2px 0 12px}
-.om-head .oj-back{margin:0;white-space:nowrap}
-.om-head h1{font:clamp(15px,4vw,21px) var(--oj-pixel);color:#ffd793;margin:0}
-.om-head strong{font:21px 'VT323',monospace;color:#ffdf9e}
-.om-lock{font:14px 'VT323',monospace;color:#edac7b;text-align:center;margin:5px}
-.om-section{border:2px solid #78442d;background:#1a1119;margin:11px 0;padding:9px}
-.om-section-heading{display:flex;align-items:baseline;justify-content:space-between;
- gap:6px;margin:0 0 8px}
-.om-section-heading strong{font:11px var(--oj-pixel);color:#ffca7e}
-.om-section-heading small{font:15px 'VT323',monospace;color:#be997a}
-.om-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.om-item{min-width:0;min-height:106px;display:flex;flex-direction:column;align-items:center;
- justify-content:center;gap:7px;padding:8px 3px;color:#ffe5b3;
- background:linear-gradient(#44291d,#1e151b);border:2px solid #98613d;cursor:pointer}
-.om-item:disabled{cursor:default;opacity:.46}
-.om-item.om-owned{opacity:1;background:#2b261d;border-color:#8d7045}
-.om-item-symbol{font:35px 'VT323',monospace;color:#f5b765}
-.om-royal-symbol{font:23px var(--oj-pixel);color:#ffe5a6}
-.om-item-name{font:8px/1.35 var(--oj-pixel);text-align:center;overflow-wrap:anywhere}
-.om-item-name small{display:block;margin-top:4px;color:#c5a285;font:15px 'VT323',monospace}
-.om-item-price{color:#eeb978;font:17px 'VT323',monospace}
-.om-item-price .os-gold-amount{white-space:nowrap}
-@media(max-width:360px){.om-item{min-height:92px}.om-item-name{font-size:7px}}
+.forge.marketHall{grid-template-rows:10% minmax(0,1fr);background:linear-gradient(#150308de,#2c040ec9,#130208ec),url(../forge/forge.webp) center/cover}
+.marketHall .marketHead button{flex:0 0 22cqw;height:12cqw;min-height:40px}
+.wares{overflow-y:auto;scrollbar-width:thin;padding:0 1cqw 2cqw}
+.wares h2{display:flex;align-items:center;justify-content:space-between;color:#ffca79;letter-spacing:.2cqw;
+  font:7.5cqw/1 Forge;border-bottom:1px solid #99431e;margin:3cqw 0 2cqw;padding-bottom:1.4cqw}
+.wares h2 small{letter-spacing:0;font:4cqw/1 Forge;color:#ffdaa5}
+.stall{display:grid;align-items:center;grid-template-columns:13% 1fr 26%;gap:2cqw;min-height:18.5cqw;
+  border:2px ridge #b36734;background:linear-gradient(110deg,#56180e,#22080b 75%);margin:1.6cqw 0;padding:1.5cqw}
+.stall.equipped{border-color:#e7b762;background:linear-gradient(110deg,#52310c,#22080b)}
+.stall .os8-ability-pixel-icon{width:10cqw;height:10cqw;justify-self:center}
+.royalFace{justify-self:center;display:grid;place-items:center;width:9.4cqw;aspect-ratio:.7;color:#521408;
+  font:8cqw/1 Forge;text-shadow:none;border:3px double #bf762f;background:linear-gradient(145deg,#fff6c4,#ffad53);box-shadow:0 0 10px #ffa72b4d}
+.faceQ{background:linear-gradient(145deg,#fff3ff,#d49bfa);color:#4e1553}
+.faceK{background:linear-gradient(145deg,#ffe4b3,#ff7144)}
+.itemCopy{text-align:left}
+.itemCopy strong{display:block;font:5.1cqw/1 Forge;color:#ffdf99}
+.itemCopy small{display:block;font:4.05cqw/1 Forge;margin-top:.6cqw}
+.itemCopy small+small{color:#ffbb81}
+.marketHall .stall button{display:grid;justify-items:center;align-content:center;gap:.7cqw;background:linear-gradient(#cc5215,#7a1d09);
+  border:2px ridge #ffb955;border-radius:1cqw;min-height:max(44px,13cqw);font:4.7cqw/1 Forge;color:#fff1cb}
+.marketHall .equipped button{background:#351014;border-color:#986238;color:#ffcf97}
+.marketHall .os-gold-coin{font-size:4.4cqw}

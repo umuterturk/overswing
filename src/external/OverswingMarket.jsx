@@ -1,49 +1,49 @@
 import React from 'react';
 import GoldAmount from './GoldCoin.jsx';
-import {ROYAL_NAMES,ROYAL_PRICES,ROYAL_RULES} from './overswingRoyals.js';
+import AbilityIcon from './OverswingAbilityIcon.jsx';
+import {ROYAL_NAMES,ROYAL_PRICES,ROYAL_RULES,ROYAL_MARKET_LEVEL,ROYAL_REWARD_LEVEL} from './overswingRoyals.js';
 import {campaignNextLevel} from './overswingCampaign.js';
 import {WILD_RULES} from './overswingWilds.js';
 import {MARKET_WILD_PRICES,unlockedWilds} from './overswingJourney.js';
 import './overswingMarket.css';
 
-const fmt=n=>Number(n).toLocaleString('en-US');
+const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
+  shield:'Protect the Pot on a SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
 export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle,disabled=false,pendingPurchase=null}){
   const level=campaignNextLevel(progress.clearedChapterIds);
-  const balance=progress.lifetimeGold||0,owned=progress.ownedRoyalIds||[],equipped=progress.equippedRoyalIds||[];
-  return <main className="oj-shell om-market" aria-label="Market">
-    <header className="om-head">
-      <button className="oj-back" type="button" onClick={onBack} disabled={!!pendingPurchase}>‹ MAP</button>
+  const balance=progress.lifetimeGold,owned=progress.ownedRoyalIds,equipped=progress.equippedRoyalIds;
+  const wilds=unlockedWilds(level);
+  const item=(id,royal)=>{
+    const has=royal&&owned.includes(id),active=has&&equipped.includes(id);
+    const price=royal?ROYAL_PRICES[id]:MARKET_WILD_PRICES[id];
+    const title=royal?ROYAL_RULES[id].title:WILD_RULES[id].name;
+    const buying=pendingPurchase===(royal?'royal:':'wild:')+id;
+    const verb=has?(active?'UNEQUIP':'EQUIP'):'BUY';
+    return <div className={'stall'+(active?' equipped':'')} key={id}>
+      {royal?<i className={'royalFace face'+id}>{id}</i>:<AbilityIcon kind={id}/>}
+      <div className="itemCopy">
+        <strong>{title}{!royal&&' ×'+progress.wildInventory[id]}</strong>
+        <small>{ability[id]}</small>
+        {royal&&!has&&level<=ROYAL_REWARD_LEVEL[id]&&<small>Free after Lv {ROYAL_REWARD_LEVEL[id]}</small>}
+      </div>
+      <button type="button" disabled={disabled||!!pendingPurchase||(!has&&balance<price)}
+        onClick={e=>has?onToggle(id):(royal?onRoyal:onWild)(id,e.currentTarget)}
+        aria-label={verb+' '+title+(has?'':' for '+price+' Gold')}>
+        {buying?'BUYING…':has?verb:<>{balance>=price?'BUY':'NEED'}<GoldAmount value={price}/></>}
+      </button>
+    </div>;
+  };
+  return <main className="forge marketHall" aria-label="Market">
+    <div className="marketHead">
+      <button type="button" onClick={onBack} disabled={!!pendingPurchase}>‹ MAP</button>
       <h1>MARKET</h1>
       <strong data-oj-treasury><GoldAmount value={balance}/></strong>
-    </header>
-    {disabled&&<p className="om-lock">PURCHASES LOCKED DURING A FIGHT</p>}
-    {level>=6&&<section className="om-section" aria-label="Permanent Royal cards">
-      <div className="om-section-heading"><strong>ROYALS</strong><small>PERMANENT · TAP OWNED TO EQUIP</small></div>
-      <div className="om-items">{ROYAL_NAMES.filter(id=>owned.includes(id)||level>=({J:6,Q:9,K:12})[id]).map(id=>{
-        const has=owned.includes(id),isEquipped=equipped.includes(id),price=ROYAL_PRICES[id],info=ROYAL_RULES[id];
-        return <button key={id} type="button" className={'om-item'+(has?' om-owned':'')+(pendingPurchase==='royal:'+id?' om-buying':'')}
-          disabled={disabled||!!pendingPurchase||(!has&&balance<price)} onClick={e=>has?onToggle?.(id):onRoyal(id,e.currentTarget)}
-          title={info.description} aria-label={has?info.title+(isEquipped?' equipped':' unequipped'):'Buy '+info.title+' for '+fmt(price)+' Gold'}>
-          <span className="om-item-symbol om-royal-symbol">{id}</span>
-          <span className="om-item-name">{info.title}</span>
-          <span className="om-item-price">{has?(isEquipped?'EQUIPPED':'EQUIP'):<GoldAmount value={price}/>}</span>
-        </button>;
-      })}</div>
-    </section>}
-    <section className="om-section" aria-label="Consumable Wild cards">
-      <div className="om-section-heading"><strong>TACTICS</strong><small>{level<10?'ONCE PER GATE':'TWO DIFFERENT PER GATE'}</small></div>
-      <div className="om-items">{unlockedWilds(level).map(id=>{
-        const info=WILD_RULES[id],price=MARKET_WILD_PRICES[id];
-        return <button key={id} type="button" className={'om-item'+(pendingPurchase==='wild:'+id?' om-buying':'')}
-          disabled={disabled||!!pendingPurchase||balance<price} onClick={e=>onWild(id,e.currentTarget)}
-          title={info.description}
-          aria-label={'Buy '+info.name+' for '+fmt(price)+' Gold'}>
-          <span className="om-item-symbol">{info.symbol}</span>
-          <span className="om-item-name">{info.name.replace('WILD ','')}
-            <small>×{progress.wildInventory?.[id]||0}</small></span>
-          <span className="om-item-price"><GoldAmount value={price}/></span>
-        </button>;
-      })}</div>
-    </section>
+    </div>
+    <div className="wares">
+      <h2>ROYALS <small>PERMANENT · {equipped.length} EQUIPPED</small></h2>
+      {ROYAL_NAMES.filter(id=>owned.includes(id)||level>=ROYAL_MARKET_LEVEL[id]).map(id=>item(id,true))}
+      <h2>TACTICS <small>{wilds.length?'SINGLE USE':'UNLOCK AT LEVEL 7'}</small></h2>
+      {wilds.map(id=>item(id,false))}
+    </div>
   </main>;
 }

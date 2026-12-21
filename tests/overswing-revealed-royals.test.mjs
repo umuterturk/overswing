@@ -22,7 +22,7 @@ test('Scout illustration appears on discovery while hand cards keep their suits'
   const journey=source('OverswingJourney.jsx');
   const gallery=source('RevealedCards.jsx');
   for(const jsx of [play,journey,gallery])assert.doesNotMatch(jsx,/RoyalPortrait/);
-  assert.match(source('OverswingMarket.jsx'),/om-royal-symbol/);
+  assert.match(source('OverswingMarket.jsx'),/royalFace/);
   const discovery=source('../forge/Discovery.jsx');
   assert.match(discovery,/scout\.webp/);
   assert.match(discovery,/<img src=\{scoutArt\} alt="Jack"/);

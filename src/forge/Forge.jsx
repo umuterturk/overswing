@@ -416,8 +416,8 @@ export function ForgeBoard({
       onClick={() => setDetail('')}
     >
       <header>
-        <button aria-label="Back to map" onClick={onBack}>
-          ‹
+        <button aria-label="Exit level" onClick={onBack}>
+          <span className="leaveLabel">EXIT</span>
         </button>
         <div className="nameplate">
           {opponent.name}

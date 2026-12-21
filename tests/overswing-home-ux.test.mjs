@@ -13,7 +13,7 @@ test('the twelve three-gate levels have unique enemies and unique portrait files
   const map=read('OverswingCampaignMap.jsx');
   assert.match(map,/ocm-opponent-art/);
   assert.doesNotMatch(map,/ocm-path|ocm-node|M22 88/);
-  assert.match(map,/PREPARE · LEVEL/);
+  assert.match(map,/trailPlay/);
   assert.match(map,/onSelect\(selected-1\)/);
 });
 
@@ -107,7 +107,7 @@ test('purchased Royals are equipped in the Market and summoned during gameplay',
   const coordinator=read('overswingJourney.js');
   assert.match(jsx,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\)\)/);
   assert.match(coordinator,/settled\.equippedRoyalIds/);
-  assert.match(read('OverswingMarket.jsx'),/TAP OWNED TO EQUIP/);
+  assert.match(read('OverswingMarket.jsx'),/UNEQUIP/);
 });
 
 test('homepage still has ambient hell pendulum and no Royal store',()=>{

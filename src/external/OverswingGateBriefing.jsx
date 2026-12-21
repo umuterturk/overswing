@@ -30,7 +30,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
         <span key={label}>{label}</span>)}</div>
       {shopping&&<>
       <div className="og-wallet">
-        <span>RELIC PRICE · <GoldAmount value={price}/></span>
+        <span>{canAfford?'ONE RELIC · THIS GATE':'NOT ENOUGH GOLD'}</span>
         <strong data-oj-treasury><GoldAmount value={balance}/></strong>
       </div>
       <div className="og-relics" style={{gridTemplateColumns:`repeat(${run.offeredRelicIds.length},minmax(0,1fr))`}}>{run.offeredRelicIds.map(id=>{
@@ -41,7 +41,8 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
           aria-label={'Buy '+relic.title+' for '+price+' Gold and enter gate'}>
           <b><RelicIcon id={id}/></b><strong>{relic.title}</strong>
           <small>{SHORT_RELICS[id]}</small>
-          <span>{pendingPurchase==='relic:'+id?'PURCHASING':canAfford?'BUY & FIGHT':'LOCKED'}</span>
+          <span className="og-buy">{pendingPurchase==='relic:'+id?'BUYING…':<>
+            {canAfford?'BUY':'NEED'} <GoldAmount value={price}/></>}</span>
         </button>;
       })}</div></>}
       <button type="button" className="oj-primary og-fight" onClick={onSkip} disabled={!!pendingPurchase}>

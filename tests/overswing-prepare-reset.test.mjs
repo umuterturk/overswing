@@ -89,7 +89,7 @@ test('PREPARE always runs the cinematic, while RESUME continues the saved run',(
   assert.match(press,/setIntroVisible\(true\)/);
   assert.doesNotMatch(press,/if\(activeJourney\).*setView\('journey'\)/);
   assert.match(journey,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\)\)/);
-  assert.match(map,/RESUME CURRENT FIGHT/);
-  assert.match(map,/PREPARE · RESET/);
+  assert.match(map,/RESUME/);
+  assert.ok(map.includes("onClick={onExit}"));
   assert.match(journey,/activeRun=\{run&&/);
 });

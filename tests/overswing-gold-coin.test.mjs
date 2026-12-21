@@ -32,8 +32,8 @@ test('coin shines gently in stepped frames and respects reduced-motion settings'
 test('main page, journey preparation, purchases, retries and results show the same Gold icon',()=>{
   const jsx=get('OverswingJourney.jsx');
   assert.match(jsx,/import GoldAmount(?:,\{GoldCoin\})? from '\.\/GoldCoin\.jsx';/);
-  assert.match(jsx,/<GoldAmount value=\{progress\.lifetimeGold\|\|0\} showLabel/);
-  assert.match(jsx,/<GoldProgress progress=\{progress\} compact\/>/);
+  assert.ok(jsx.includes("<strong data-oj-treasury><GoldAmount value={progress.lifetimeGold}/>"));
+  assert.match(get("OverswingGateBriefing.jsx"),/og-buy[^]*?GoldAmount value=.{1}price/);
   assert.match(jsx,/<GoldAmount value=\{price\}\/>/);
   const briefing=get('OverswingGateBriefing.jsx');
   const market=get('OverswingMarket.jsx');

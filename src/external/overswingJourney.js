@@ -3,7 +3,7 @@ import {campaignGoal,bossPenalty} from './overswingCampaign.js';
 import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
-import {ROYAL_NAMES,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
+import {ROYAL_NAMES,ROYAL_REWARD_LEVEL,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
 import {campaignLevel,campaignNextLevel,CAMPAIGN_LEVELS} from './overswingCampaign.js';
 import {WILD_IDS,wildInventory,wildBalance,shuffleWildHand} from './overswingWilds.js';
 import {revealOffer,sortDeckCards} from './overswingReveal.js';
@@ -575,7 +575,7 @@ export function recordJourneyGold(progress,run){
     creditedWildEventIds:[...old.creditedWildEventIds,...pendingWild.map(e=>e.id)]};
 }
 // Idempotent: a completed run may be observed repeatedly across React render or reload.
-const royalReward=level=>({5:'J',8:'Q',11:'K'})[level];
+const royalReward=level=>ROYAL_NAMES.find(id=>ROYAL_REWARD_LEVEL[id]===level);
 export function recordJourneyProgress(progress,run){
   if(!isValidJourney(run)||!['won','lost','abandoned'].includes(run.phase))return progress;
   const old=restoreJourneyProgress(progress);
@@ -603,7 +603,7 @@ export function startOpening(seed=Date.now()){
   return {...run,opening:true,encounter:openingDeal(run.encounter,0)};
 }
 
-// A URL preview starts from a clean, in-memory profile on every page load.
+// Construct a fresh campaign fixture for simulations and level jumps.
 export function levelPreview(search,seed=Date.now()){
   const params=new URLSearchParams(search);
   const raw=params.get('level');
@@ -613,14 +613,39 @@ export function levelPreview(search,seed=Date.now()){
 
   const cleared=CAMPAIGN_LEVELS.slice(0,stage.number-1);
   const royals=cleared.map(item=>royalReward(item.number)).filter(Boolean);
-  // Assume previous gates earned their targets. No optional purchases or Wild picks.
-  const gold=cleared.reduce((total,item)=>total+(item.number===1?60+180+450:
-    LAST_FLAME.encounters.reduce((sum,_,index)=>sum+gateGoal(item.number,index),0)),0);
-  const progress={...EMPTY_JOURNEY_PROGRESS,totalRuns:cleared.length,wins:cleared.length,
+  // Assume earlier clears earned their targets and introductory Wilds were saved.
+  const scores=cleared.map(item=>item.number===1?60+180+450:
+    LAST_FLAME.encounters.reduce((sum,_,index)=>sum+gateGoal(item.number,index),0));
+  const gold=scores.reduce((a,b)=>a+b,0);
+  const progress={...EMPTY_JOURNEY_PROGRESS,totalRuns:cleared.length,wins:cleared.length,bestRunScore:Math.max(...scores),
+    recordedRunIds:cleared.map(item=>'preview-'+item.id),
     lifetimeGold:gold,ownedRoyalIds:royals,equippedRoyalIds:royals,seenRoyalIds:royals.filter(id=>id!==royalReward(stage.number-1)),
     discoveredRelicIds:Object.keys(relicLevels).filter(id=>relicLevels[id]<stage.number),
     wildInventory:wildInventory(Object.fromEntries(unlockedWilds(stage.number-1).map(id=>[id,1]))),
     creditedWildEventIds:cleared.filter(item=>starterOptions(item.number).length).map(item=>starterId(item.number)),
     clearedChapterIds:[LAST_FLAME.id,...cleared.map(item=>item.id)]};
   return resetJourneyAtLevel(progress,null,stage.number,seed);
+}
+
+// Browser previews start before the run so shopping changes the actual loadout.
+// Only an explicit valid level replaces the save. The opening demo stays temporary.
+export function debugSession(search){
+  const preview=levelPreview(search);
+  if(!preview)return null;
+  const params=new URLSearchParams(search),level=preview.run?.levelNumber||1;
+  const shop=level>=6&&params.get('market')==='1';
+  const empty=level>=6&&params.get('royals')==='none';
+  const custom=params.get('gold');
+  const gold=/^\d{1,9}$/.test(custom??'')?Number(custom):preview.progress.lifetimeGold;
+  return {temporary:params.get("level")!==String(level),view:shop?'market':level===1?'journey':'map',level,
+    progress:{...preview.progress,lifetimeGold:gold,
+      ...(empty?{ownedRoyalIds:[],equippedRoyalIds:[],seenRoyalIds:[]}:{}),
+    }};
+}
+
+export function exitJourney(progress,run){
+  // Claim a secured gate even if the player chose to play for extra Gold.
+  const earned=canFinishGate(run)?stepJourney(run,{type:'FINISH_GATE'}):run;
+  const stopped=stepJourney(earned,{type:'ABANDON'});
+  return recordJourneyProgress(recordJourneyGold(progress,stopped),stopped);
 }

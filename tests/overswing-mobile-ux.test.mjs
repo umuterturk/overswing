@@ -28,7 +28,10 @@ test('Flip displays the scouted card; Queen auto-plays the sole safe direction',
   assert.match(code,/os8-next-flip-card/);
   assert.match(code,/name\(scoutedFlip\)/);
   assert.match(code,/signed\(scoutedFlip\)/);
-  assert.match(code,/SCOUTED · NEXT CARD/);
+  assert.ok(code.includes('</span>:<b>FLIP</b>'));
+  assert.ok(code.includes('Math.max(0,rules.maxFlips-d.flips)'));
+  assert.ok(code.includes('className="flipCount">{flipsLeft}'));
+  assert.doesNotMatch(code,/SCOUTED · NEXT CARD|USED .*d.flips/);
   assert.doesNotMatch(code,/className="os8-scout-preview"/);
   assert.match(code,/safeDirections=legal\.filter/);
   assert.match(code,/Math\.abs\(d\.S\+a\.direction\*12\)<=limit/);

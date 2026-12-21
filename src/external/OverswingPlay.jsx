@@ -495,20 +495,23 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   };
   const guidedActionFirst=tutorial&&s.tutorialIntroDone&&(tutorialStep?.type==='flip'||tutorialStep?.type==='bank');
   const scoutedFlip=canFlip?d.scoutNext:null;
+  const flipsLeft=rules.maxFlips==null?null:Math.max(0,rules.maxFlips-d.flips);
+  const flipLabel=['Flip',scoutedFlip!=null?name(scoutedFlip)+' '+val(signed(scoutedFlip)):null,
+    flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
       <button type="button" ref={flipButtonRef} disabled={!canFlip}
+        aria-label={flipLabel}
         className={'os8-flip '+(tutorial&&canFlip?'os8-guide-action':'')}
         onClick={()=>dispatch({type:'flip'})}>
         {scoutedFlip!=null?
-          <span className={'os8-next-flip-card '+(suit(scoutedFlip)<2?'os8-next-red':'os8-next-black')}
-            aria-label={'Next FLIP: '+name(scoutedFlip)+' '+val(signed(scoutedFlip))}>
+          <span className={'os8-next-flip-card '+(suit(scoutedFlip)<2?'os8-next-red':'os8-next-black')}>
             <strong>{name(scoutedFlip)}</strong><span>{val(signed(scoutedFlip))}</span>
-          </span>:
-          <span className="os8-action-icon" aria-hidden="true">▣?</span>}
-        <b>FLIP</b>
-        <small>{scoutedFlip!=null?'SCOUTED · NEXT CARD':rules.maxFlips?'USED '+d.flips+'/'+rules.maxFlips:'RANDOM CARD'}</small>
+          </span>:<b>FLIP</b>}
+        {flipsLeft!=null?
+          <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
+          scoutedFlip==null&&<small>RANDOM CARD</small>}
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
         disabled={!canSummon}

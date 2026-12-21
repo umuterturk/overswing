@@ -1019,17 +1019,51 @@
 .campaign .os8-bank .os-gold-amount {
   font: 400 5.3cqw/0.88 Forge;
 }
-.campaign .os8-actions .os8-next-flip-card {
+.forge .metal.flip:has(.flipCount) {
+  background: linear-gradient(#ac181d, #620508);
+  border: 1cqw ridge #ff8356;
+  font: 10cqw/1 Forge;
+  color: #fff1d3;
+}
+.forge .metal.flip:has(.flipCount),
+.campaign .os8-actions button.os8-flip:has(.flipCount) {
   display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+.forge .flipCount {
+  display: grid;
+  color: #ffdf81;
+  font: 9cqw/.84 Forge;
+  text-shadow: 0 .5cqw #581108;
+}
+.forge .metal.flip .flipCount {font-size: 11cqw}
+.campaign .os8-actions button .flipCount small {font-size: 4cqw}
+.campaign .os8-actions button.os8-flip:has(.os8-next-flip-card) {
+  gap: 2.5cqw;
+  padding: 0;
+}
+.campaign .os8-actions button .os8-next-flip-card {
   position: static;
-  gap: 1cqw;
-  height: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 12cqw;
+  min-width: 0;
+  height: 90%;
   min-height: 0;
-  padding: 0 1cqw;
+  margin: 0;
+  padding: 0;
+  border: .45cqw solid #d59e61;
+  border-radius: 1.3cqw;
+  background: linear-gradient(135deg,#fff3d4,#ffdfa4);
+  box-shadow: inset 0 0 0 .3cqw #fff2d0,0 .6cqw .5cqw #390609;
 }
-.campaign .os8-flip:has(.os8-next-flip-card) small {
-  display: none;
-}
+.campaign .os8-actions button .os8-next-flip-card strong {font: 5cqw/.94 Forge}
+.campaign .os8-actions button .os8-next-flip-card span {font: 7cqw/.92 Forge}
 .campaign .os8-abilities .os8-ability {
   height: 100%;
   display: grid;

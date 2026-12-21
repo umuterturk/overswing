@@ -313,6 +313,7 @@ export function ForgeBoard({
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
     ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
   ];
+  const flipsLeft = rules.maxFlips == null ? null : Math.max(0, rules.maxFlips - d.flips);
   const cleared = d.T >= goal && run.phase === 'playing';
   const guided = !cleared && run.opening && run.encounter.guided;
   const ready = !cleared && run.opening && canBank && d.T + payout >= goal;
@@ -433,10 +434,9 @@ export function ForgeBoard({
       {!run.opening && (
         <div className="conditions">
           <span>
-            {!rules.maxFlips && 'LIMIT '}±{limit}
+            LIMIT ±{limit}
           </span>
           {rules.bankTax > 0 && <span>TAX {rules.bankTax}%</span>}
-          {rules.maxFlips && <span>FLIPS {rules.maxFlips - d.flips}</span>}
           {!cleared && run.encounterIndex === 2 && <span>SNAP +{bossPenalty(level)}</span>}
           {relic && (
             <button
@@ -541,13 +541,7 @@ export function ForgeBoard({
         <section className="holding">
           <div>
             {run.opening ? (
-              gate === 3 ? (
-                'HAND · ' + (rules.maxFlips - d.flips) + ' FLIPS LEFT'
-              ) : lesson ? (
-                handLesson()
-              ) : (
-                'YOUR HAND'
-              )
+              gate !== 3 && lesson ? handLesson() : 'YOUR HAND'
             ) : (
               <>
                 HAND {d.hand.length}/{d.handCap} {d.crownBonus > 0 && ' · CROWN +' + d.crownBonus + '%'}
@@ -606,11 +600,12 @@ export function ForgeBoard({
         <footer className={gate === 1 && !canBank && last?.type !== 'bank' ? 'solo' : ''}>
           <button
             className="metal flip"
-            aria-label="FLIP"
+            aria-label={flipsLeft == null ? "FLIP" : "Flip, " + flipsLeft + " remaining"}
             ref={refs.flip}
             disabled={!canFlip}
             onClick={flip}
           >
+            {flipsLeft != null && <>FLIP <span className="flipCount">{flipsLeft}</span></>}
             {flipCue && <Finger />}
           </button>
           {(gate !== 1 || canBank || last?.type === 'bank') && (

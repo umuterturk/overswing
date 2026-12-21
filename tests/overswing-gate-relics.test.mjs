@@ -53,23 +53,23 @@ test('relics expire between gates, can be purchased again and cost Gold each tim
   assert.equal(shop2.shopForGate,1);
   assert.deepEqual(shop2.relicIds,[],'Gate 1 relic expires immediately');
   assert.deepEqual(shop2.purchasedRelicIds,[repeatId],'history remains');
-  assert.equal(journeyRelicPrice(shop2),360);
+  assert.equal(journeyRelicPrice(shop2),450);
   assert.ok(shop2.offeredRelicIds.includes(repeatId),'used relic may be sold again');
 
   const gate2=stepJourney(shop2,{type:'BUY_RELIC',relicId:repeatId});
   assert.deepEqual(gate2.relicIds,[repeatId]);
   assert.deepEqual(gate2.purchasedRelicIds,[repeatId,repeatId]);
-  assert.equal(gate2.goldSpent,520,'pay 160 + 360 for the same relic');
+  assert.equal(gate2.goldSpent,610,'pay 160 + 450 for the same relic');
   const shop3=finish(gate2,1800);
   assert.equal(shop3.phase,'choosing_relic');
   assert.equal(shop3.shopForGate,2);
   assert.deepEqual(shop3.relicIds,[],'Gate 2 relic also expires');
-  assert.equal(journeyRelicPrice(shop3),600);
+  assert.equal(journeyRelicPrice(shop3),900);
   const gate3=stepJourney(shop3,{type:'SKIP_RELIC'});
   assert.equal(gate3.encounterIndex,2);
   assert.equal(gate3.phase,'playing');
   assert.deepEqual(gate3.relicIds,[],'skipping never inherits a previous relic');
-  assert.equal(gate3.goldSpent,520);
+  assert.equal(gate3.goldSpent,610);
   assert.deepEqual(gate3.purchasedRelicIds,[repeatId,repeatId]);
   assert.deepEqual(journeyRules(gate3).bankCapacityLoss,1);
   const abandoned=stepJourney(gate3,{type:'ABANDON'});
@@ -112,7 +112,7 @@ test('older saved cumulative relics are cleared or reduced to the current gate p
   assert.deepEqual(restored.purchasedRelicIds,current.relicIds);
   assert.equal(restored.shopForGate,2);
   assert.equal(restored.offeredRelicIds.length,3);
-  assert.equal(journeyRelicPrice(restored),600);
+  assert.equal(journeyRelicPrice(restored),750);
 
   const withoutCurrentPayment={...oldCurrent,encounterIndex:2,
     encounter:{...oldCurrent.encounter,encounterId:'ember_keeper'}};

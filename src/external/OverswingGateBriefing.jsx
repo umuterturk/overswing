@@ -1,3 +1,4 @@
+import RelicIcon from '../forge/RelicIcon.jsx';
 import React from 'react';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
@@ -8,7 +9,7 @@ import GoldAmount from './GoldCoin.jsx';
 import './overswingGateBriefing.css';
 
 const SHORT_RELICS=Object.freeze({
-  steady_hand:'FREE STEER ×1',
+  herald:'SUMMON TWICE',steady_hand:'KEEP SWING ×1',
   jackpot_spark:'JACKPOT +1',
   vault_seal:'KEEP HAND ×1',
   swing_coil:'SWING +1'
@@ -27,7 +28,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
       <div className="og-rules">{campaignRuleLabels(level).map(label=>
         <span key={label}>{label}</span>)}</div>
       <div className="og-wallet">
-        <span>RELIC · <GoldAmount value={price}/></span>
+        <span>RELIC PRICE · <GoldAmount value={price}/></span>
         <strong data-oj-treasury><GoldAmount value={balance}/></strong>
       </div>
       <div className="og-relics">{run.offeredRelicIds.map(id=>{
@@ -36,9 +37,9 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
           disabled={!canAfford||!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
           title={relic.description}
           aria-label={'Buy '+relic.title+' for '+price+' Gold and enter gate'}>
-          <b>{relic.symbol}</b><strong>{relic.title}</strong>
+          <b><RelicIcon id={id}/></b><strong>{relic.title}</strong>
           <small>{SHORT_RELICS[id]}</small>
-          <span>{pendingPurchase==='relic:'+id?'PURCHASING':canAfford?'BUY':'LOCKED'}</span>
+          <span>{pendingPurchase==='relic:'+id?'PURCHASING':canAfford?'BUY & FIGHT':'LOCKED'}</span>
         </button>;
       })}</div>
       <button type="button" className="oj-primary og-fight" onClick={onSkip} disabled={!!pendingPurchase}>

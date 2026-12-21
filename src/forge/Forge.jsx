@@ -99,7 +99,7 @@ export function Furnace({ position, limit = 10, guide = false, preview, reaction
       <Sparks />
       {reaction && (
         <div key={position} className={'watcher ' + reaction} aria-hidden="true">
-          {level > 1 && <EnemyPortrait level={level} alt="" />}
+          <EnemyPortrait level={level} alt=""/>
         </div>
       )}
       <svg viewBox="0 0 941 600" preserveAspectRatio="none" aria-hidden="true">

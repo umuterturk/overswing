@@ -81,15 +81,18 @@ test('cinematic mode persists through iOS interruption until the player exits',(
   audio.dispose();
 });
 
-test('the 12 portraits map to two deterministic sprite sheets with unique cells',()=>{
+test('each level resolves a unique square enemy sprite and two light anchors',()=>{
   assert.equal(OVERSWING_ENEMIES.length,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.name)).size,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art+e.slot)).size,12);
-  assert.equal(opponentForLevel(6).slot,5);
-  assert.equal(opponentForLevel(7).slot,0);
+  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,12);
+  for(const enemy of OVERSWING_ENEMIES){
+    assert.equal(opponentForLevel(enemy.level),enemy);
+    const [x,y,rightX,rightY,motion]=enemy.lights;
+    assert.ok(x<rightX && [x,y,rightX,rightY].every(n=>n>0&&n<100));
+    assert.ok(['beast','fire','spirit','iron'].includes(motion));
+  }
 });
 
-test('cinematic UI enters from the side and keeps the same image when rules appear',()=>{
+test('cinematic UI keeps the same character when rules appear',()=>{
   const read=name=>readFileSync(new URL('../src/external/'+name,import.meta.url),'utf8');
   const jsx=read('OverswingJourney.jsx');
   const intro=read('OverswingEnemy.jsx');
@@ -100,29 +103,13 @@ test('cinematic UI enters from the side and keeps the same image when rules appe
   assert.match(jsx,/setBriefingReady\(true\)/);
   assert.doesNotMatch(jsx,/setIntroClosing\(true\)|1850/);
   assert.match(intro,/oe-intro-image-shell/);
-  assert.match(css,/@keyframes oe-side-arrive/);
+  assert.match(css,/@keyframes oe-enter/);
   assert.match(css,/\.oe-intro-prepared \.oe-intro-words/);
   assert.match(css,/\.oe-intro-preparation/);
   assert.match(intro,/\{children&&<div className="oe-intro-preparation"/);
-  assert.match(css,/filter:blur\(9px\)/);
-  assert.match(css,/steps\(18,end\)/);
-  assert.match(css,/oe-pixel-haze/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-});
-
-test('cursed-tape horror briefly ghosts the opponent but never animates the base portrait position',()=>{
-  const read=name=>readFileSync(new URL('../src/external/'+name,import.meta.url),'utf8');
-  const intro=read('OverswingEnemy.jsx'),css=read('overswingEnemy.css');
-  assert.match(intro,/className="oe-intro-echo"/);
-  assert.match(intro,/className="oe-intro-film"/);
-  assert.match(intro,/className="oe-intro-signal-flash"/);
-  assert.match(intro,/className="oe-intro-prep-flash"/);
-  assert.match(css,/@keyframes oe-ring-ghost/);
-  assert.match(css,/@keyframes oe-ring-tracking/);
-  assert.match(css,/@keyframes oe-ring-tear/);
-  assert.match(css,/@keyframes oe-ring-prepare/);
-  assert.match(css,/\.oe-intro-echo\{position:absolute;inset:0/);
-  assert.match(css,/\.oe-intro-film\{position:absolute;z-index:1;inset:0/);
-  assert.match(css,/\.oe-intro-prepared \.oe-intro-prep-flash/);
-  assert.match(css,/\.oe-intro-echo,\.oe-intro-film::before,\.oe-intro-film::after/);
+  assert.match(intro,/inert=\{!prepared\}/);
+  assert.doesNotMatch(intro,/oe-intro-echo|oe-intro-film|signal-flash/);
+  assert.match(jsx,/onNew=\{enterLevel\}/);
+  assert.match(jsx,/onNew\(next.number\)/);
 });

@@ -79,9 +79,9 @@ test('reset does not wipe earned Gold or purchased Wild cards',()=>{
 test('PREPARE always runs the cinematic, while RESUME continues the saved run',()=>{
   const journey=read('OverswingJourney.jsx');
   const map=read('OverswingCampaignMap.jsx');
-  const press=journey.slice(journey.indexOf('onSelect={setSelectedLevel} onStart={()=>{'),
-    journey.indexOf('onQuick=',journey.indexOf('onSelect={setSelectedLevel} onStart={()=>{')));
-  assert.match(press,/begin\(selectedLevel\)/);
+  const press=journey.slice(journey.indexOf('const enterLevel='),journey.indexOf('const play=action'));
+  assert.match(journey,/onStart=\{\(\)=>enterLevel\(selectedLevel\)\}/);
+  assert.match(press,/begin\(level\)/);
   assert.match(press,/sound\.setAtmosphere\('cinematic'\)/);
   assert.match(press,/setBriefingReady\(false\)/);
   assert.doesNotMatch(press,/setIntroClosing/);

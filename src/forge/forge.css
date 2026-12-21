@@ -869,12 +869,6 @@
     max-width: 59cqh;
   }
 }
-.ocm-opponent-art[aria-label^='THE ASH BUTCHER'] {
-  background: url(./cover.webp) 50% 49%/100% 214%;
-}
-.ocm-opponent-art[aria-label^='THE ASH BUTCHER'] img {
-  visibility: hidden;
-}
 @media (min-aspect-ratio: 1/2) {
   .board .bank small {
     font-size: 3.5cqw;

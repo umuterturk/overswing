@@ -491,7 +491,8 @@
   animation: vanish 2.65s both;
 }
 .shard {
-  inset: 9% -10% auto;
+  inset: 8% -8% auto;
+  height:auto;aspect-ratio:1;mask-image:linear-gradient(black 76%,transparent 97%);
   animation: shatter 1.4s 0.63s both;
 }
 .conquer strong {
@@ -701,9 +702,6 @@
   font: clamp(18px, 4vw, 23px)/1 Forge;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ocm-opponent-art img {
-    animation: breathe 5s ease-in-out infinite;
-  }
   .oj-royal-overlay .oj-royal-card {
     animation: flipRoyal 0.65s both;
   }

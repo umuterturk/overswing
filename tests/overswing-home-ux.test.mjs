@@ -5,13 +5,10 @@ import {startJourney,buyRoyal,EMPTY_JOURNEY_PROGRESS} from '../src/external/over
 import {OVERSWING_ENEMIES,opponentForLevel} from '../src/external/overswingEnemies.js';
 const read=file=>readFileSync(new URL('../src/external/'+file,import.meta.url),'utf8');
 
-test('the twelve three-gate levels have unique enemies and two real portrait atlases',()=>{
+test('the twelve three-gate levels have unique enemies and unique portrait files',()=>{
   assert.equal(OVERSWING_ENEMIES.length,12);
   assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.name)).size,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,2);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art+':'+e.slot)).size,12);
-  assert.equal(OVERSWING_ENEMIES[0].art,'enemies/infernal-01-06.webp');
-  assert.equal(OVERSWING_ENEMIES[11].art,'enemies/infernal-07-12.webp');
+  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,12);
   assert.match(opponentForLevel(1).name,/BUTCHER/);
   const map=read('OverswingCampaignMap.jsx');
   assert.match(map,/ocm-opponent-art/);
@@ -24,18 +21,22 @@ test('portrait assets resolve from document root, not stylesheet /assets folder'
   const component=read('OverswingEnemy.jsx');
   const css=read('overswingEnemy.css');
     assert.match(component,/new URL\(relative,document\.baseURI\)\.href/);
-  assert.match(component,/<img key=\{src\} className=\{/);
+  assert.match(component,/<img key=\{src\} className="oe-paint"/);
   assert.match(component,/onError=\{\(\)=>setFailedLoads/);
-  assert.match(css,/\.oe-portrait-atlas\{/);
-  assert.match(css,/\.oe-portrait-atlas\.oe-portrait-fallback/);
+  assert.match(css,/\.oe-paint\{/);
+  assert.match(css,/\.oe-sprite\.fallback img/);
   assert.doesNotMatch(component,/--enemy-sprite/);
   assert.doesNotMatch(css,/background-image:var\(--enemy-sprite\)/);
-  for(const file of ['infernal-01-06.webp','infernal-07-12.webp']){
-    const asset=new URL('../public/enemies/'+file,import.meta.url);
+  for(const {art:file} of OVERSWING_ENEMIES){
+    const asset=new URL('../public/'+file,import.meta.url);
     assert.ok(statSync(asset).size>4000,file+' must exist and contain image data');
     const header=readFileSync(asset);
     assert.equal(header.toString('ascii',0,4),'RIFF');
     assert.equal(header.toString('ascii',8,12),'WEBP');
+    assert.equal(header.toString('ascii',12,16),'VP8X');
+    assert.ok(header[20]&16,'alpha channel required');
+    assert.ok(header.readUIntLE(24,3)+1>=600);
+    assert.equal(header.readUIntLE(24,3),header.readUIntLE(27,3));
   }
 });
 
@@ -60,7 +61,7 @@ test('the Market owns Royal purchases and the gate briefing sits below the portr
   assert.match(market,/onWild/);
 });
 
-test('PREPARE crossfades the controls without moving or replacing the cinematic portrait',()=>{
+test('PREPARE crossfades the controls without replacing the cinematic portrait',()=>{
   const jsx=read('OverswingJourney.jsx'),intro=read('OverswingEnemy.jsx');
   const css=read('overswingEnemy.css');
   assert.match(jsx,/setIntroVisible\(true\)/);
@@ -68,14 +69,14 @@ test('PREPARE crossfades the controls without moving or replacing the cinematic 
   assert.ok(jsx.includes("run?.phase==='choosing_relic'&&!bankTransition&&createPortal("));
   assert.match(jsx,/<OverswingGateBriefing run=\{run\} embedded/);
   assert.doesNotMatch(jsx,/setIntroClosing\(true\)/);
-  assert.match(intro,/TAP TO PREPARE/);
+  assert.match(intro,/PREPARE FOR GATE/);
   assert.match(intro,/oe-intro-embers/);
-  assert.equal(intro.match(/<EnemyPortrait level=\{level\}/g)?.length,2,
-    'one fixed main portrait and one spectral overlay');
+  assert.equal(intro.match(/<EnemyPortrait level=\{level\}/g)?.length,1,
+    'a single portrait throughout preparation');
   assert.match(intro,/\{children&&<div className="oe-intro-preparation"/);
   assert.match(css,/\.oe-intro-prepared \.oe-intro-words/);
   assert.match(css,/\.oe-intro-prepared \.oe-intro-preparation/);
-  assert.doesNotMatch(css,/\.oe-intro-prepared \.oe-intro-image-shell/);
+  assert.match(css,/\.oe-intro-prepared \.oe-intro-image-shell/);
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
 

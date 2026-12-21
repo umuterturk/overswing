@@ -45,10 +45,10 @@ function GoldProgress({progress,compact=false}){
   </section>;
 }
 function WildReward({run,onPick,sound}){
-  const boss=run.opening;
+
   return <main className="forge spoils">
-    {boss&&<Conquer sound={sound}/>}
-    <section className={boss?'afterBattle':''}>
+    <Conquer level={run.levelNumber} sound={sound}/>
+    <section className="afterBattle">
     <p>{opponentForLevel(run.levelNumber||1).name} DEFEATED</p>
     <h2>CHOOSE A WILD CARD</h2>
     <small>Keep it until you need it on a future run.</small>
@@ -107,11 +107,12 @@ function Route({run,compact=false}){
 }
 function Recap({run,onNew,onMenu,progress}){
   const won=run.phase==='won';
+  const next=won&&campaignLevel(run.levelNumber+1);
   return <div className="oj-panel oj-recap">
     <div className="oj-rune">{won?'♛':'✕'}</div>
     <p className="oj-eyebrow">{won?'THE FLAME ENDURES':'THE FLAME FADES'}</p>
     <h2>{won?'RUN COMPLETE':'RUN ENDED'}</h2>
-    <p>{won?'Level '+(run.levelNumber||1)+' cleared! The next path is open.':
+    <p>{won?(next?'Level '+run.levelNumber+' cleared!':'All gates cleared. The flame is yours.'):
       run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
       'The gate demanded more fire than you could bank.'}</p>
     <div className="oj-recap-total"><small>RUN GOLD · AFTER PURCHASES</small><strong><GoldAmount value={journeyRunScore(run)} size="lg"/></strong></div>
@@ -123,10 +124,15 @@ function Recap({run,onNew,onMenu,progress}){
     {(run.purchasedRelicIds||run.relicIds).length>0&&<><p className="oj-eyebrow">RELICS PURCHASED · EXPIRED AFTER EACH GATE</p>
       <div className="oj-owned-relics">{(run.purchasedRelicIds||run.relicIds).map((id,index)=>
         <Relic id={id} key={id+'-'+index}/>)}</div></>}
-    <p className="oj-record">Your record · {progress.wins} victories · Best <GoldAmount value={Math.max(progress.bestRunScore,journeyRunScore(run))}/></p>
-    {won&&run.levelNumber<12&&<div className="nextRival"><EnemyPortrait level={run.levelNumber+1} alt=""/>NEXT · {opponentForLevel(run.levelNumber+1).name}</div>}
-    <div className="oj-choices"><button className="oj-primary" onClick={onNew}>{won?'NEXT LEVEL · MAP':'RETRY · MAP'}</button>
-      <button className="oj-secondary" onClick={onMenu}>MENU</button></div>
+    <p className="oj-record">Your record · {progress.wins} {progress.wins===1?'victory':'victories'} · Best <GoldAmount value={Math.max(progress.bestRunScore,journeyRunScore(run))}/></p>
+    <div className="oj-choices">
+      {next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
+        <EnemyPortrait level={next.number} alt=""/>
+        <span><small>NEXT · LEVEL {next.number}</small>{opponentForLevel(next.number).name}</span>
+        <b aria-hidden="true">›</b>
+      </button>}
+      <button className={next?'oj-secondary':'oj-primary'} onClick={onMenu}>{won?'LEVEL MAP':'RETRY · MAP'}</button>
+    </div>
   </div>;
 }
 function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
@@ -259,6 +265,13 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     setView('journey');
     return true;
   };
+  const enterLevel=level=>{
+    if(!begin(level))return;
+    sound.unlock();
+    sound.setAtmosphere('cinematic');
+    setBriefingReady(false);
+    setIntroVisible(true);
+  };
   const play=action=>{
     if(action?.type==='bank')setBankTransition(true);
     if(run&&action?.type!=='bank'){
@@ -356,14 +369,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
         <span className="oj-market-copy"><strong>MARKET</strong><small>CARDS · WILDS</small></span>
       </button></div>
     <OverswingCampaignMap progress={progress} selected={selectedLevel}
-      onSelect={setSelectedLevel} onStart={()=>{
-        if(!begin(selectedLevel))return;
-        sound.setAtmosphere('cinematic');
-        sound.unlock();
-        // Each PREPARE press starts a fresh intro and a fresh gate briefing.
-        setBriefingReady(false);
-        setIntroVisible(true);
-      }}
+      onSelect={setSelectedLevel} onStart={()=>enterLevel(selectedLevel)}
       onQuick={()=>{sound.unlock();quickRestart('tutorial');setView('quick');}}
       activeRun={run&&!['won','lost','abandoned'].includes(run.phase)?()=>setView('journey'):null}/>
   </main>;
@@ -385,17 +391,17 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   if(run.phase==='choosing_wild')return <WildReward sound={sound} run={run} onPick={claimWild}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
   if(['won','lost','abandoned'].includes(run.phase))return <main className="oj-shell">
-    <Recap run={run} progress={progress} onNew={()=>setView('map')} onMenu={()=>setView('map')}/>
+    <Recap run={run} progress={progress} onNew={enterLevel} onMenu={()=>setView('map')}/>
   </main>;
   return null;
   })();
   return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
-        level={run.levelNumber} prepared={!introVisible||briefingReady}
+        level={run.levelNumber} gate={(run.shopForGate??run.encounterIndex+1)+1} prepared={!introVisible||briefingReady}
         onContinue={()=>{sound.setAtmosphere('menu');setBriefingReady(true);}}
-        onBack={()=>{setIntroVisible(false);setView('map');}}>
+        onBack={()=>{if(!purchaseLock.current){setIntroVisible(false);setView('map');}}}>
         <OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}
           pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip}
-          onBack={()=>{setIntroVisible(false);setView('map');}}/>
+          onBack={()=>{if(!purchaseLock.current){setIntroVisible(false);setView('map');}}}/>
       </OverswingEnemyIntro>,document.body)}</>;
 }

@@ -1,3 +1,5 @@
+import {opponentForLevel} from '../external/overswingEnemies.js';
+import {enemyArtUrl} from '../external/OverswingEnemy.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 
 export function reduced() {
@@ -129,7 +131,7 @@ export function useArrival(ready, sound) {
   return ready && !initial.current && !reduced() ? stage || 'zoom' : '';
 }
 
-export function Conquer({ sound }) {
+export function Conquer({ sound,level }) {
   const [hit, set] = useState(false);
   useEffect(() => {
     if (reduced()) return;
@@ -146,7 +148,7 @@ export function Conquer({ sound }) {
           key={i}
           className="shard"
           style={{
-            '--i': i,
+            backgroundImage:'url('+enemyArtUrl(level)+')',
             '--offset': (i - 2) * 15 + '%',
             '--spin': (i - 2) * 17 + 'deg',
             clipPath:

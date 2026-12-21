@@ -84,7 +84,7 @@ test('hand capacity and target rules are applied at level start',()=>{
   assert.equal(s.encounter.engineState.deal.hand.length,6);
   assert.equal(s.encounter.engineState.deal.pos,6);
   assert.equal(s.encounter.engineState.deal.deck.length,40);
-  assert.equal(s.encounter.effectiveTarget,Math.round(800*campaignLevel(6).targetScale));
+  assert.equal(s.encounter.effectiveTarget,930);
   assert.equal(startJourney(41,0).encounter.engineState.deal.hand.length,8);
 });
 test('SNAP limit affects real engine and dynamic action outcome',()=>{
@@ -124,9 +124,11 @@ test('BANK tax reduces deposited Gold and matches forecast precisely',()=>{
   assert.equal(bank.lastAction.taxPaid,1);
   assert.equal(bank.deal.T,5);
 });
-test('relic purchases scale with map level and modifier survives shop progression',()=>{
+test('relic prices track the entered gate target and modifier survives shop progression',()=>{
   const normal=startJourney(5),advanced=startJourney(5,0,12);
-  assert.ok(journeyRelicPrice({...advanced,encounterIndex:0})>journeyRelicPrice({...normal,encounterIndex:0}));
+  assert.equal(journeyRelicPrice(normal),360);
+  assert.equal(journeyRelicPrice(advanced),180); // 20% of 875 rounded to tens
+  assert.equal(journeyRelicPrice({...advanced,shopForGate:2}),200);
   assert.deepEqual(journeyRules(advanced).snapLimit,8);
   assert.equal(journeyRules(advanced).bankTax,15);
   assert.equal(journeyRules(advanced).maxFlips,12);

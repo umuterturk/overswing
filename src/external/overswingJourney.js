@@ -1,4 +1,4 @@
-import {campaignDeck} from '../forge/deals.js';
+import {recoveryDeck,recoveryTier} from '../forge/deals.js';
 import {campaignGoal,bossPenalty} from './overswingCampaign.js';
 import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
@@ -37,14 +37,14 @@ function drawRandom(seed){
 export function gateGoal(level,index){
   return campaignGoal(level,index)??Math.round(LAST_FLAME.encounters[index].target*campaignLevel(level).targetScale);
 }
-function dealFor(runSeed,index,equippedRoyals,levelNumber,royalSeed){
-  const seed=journeySeed(runSeed,index,'deck');
+function dealFor(runSeed,index,equippedRoyals,levelNumber,royalSeed,losses=0){
+  const tier=recoveryTier(levelNumber,losses);
+  const seed=journeySeed(runSeed,index,tier?'recovery:'+losses:'deck');
   const config=LAST_FLAME.encounters[index],level=campaignLevel(levelNumber);
   const royals=royalCardsForLoadout(equippedRoyals,royalSeed);
-  // A gate has one immutable deck seed: retries reset the exact same deal,
-  // including the opening hand and subsequent FLIPs.
-  return {encounterId:config.id,engineState:newOverswing({
-    seed,mode:'short',royals,deckOverride:campaignDeck(seed,levelNumber,level.rules.maxHandSize||8),
+  // The deck is immutable for the attempt. Royal order has a separate seed.
+  return {recoveryTier:tier,encounterId:config.id,engineState:newOverswing({
+    seed,mode:'short',royals,deckOverride:recoveryDeck(seed,levelNumber,level.rules.maxHandSize||8,tier,level.rules.snapLimit||10),
     initialHandSize:level.rules.maxHandSize||8
   }),effectiveTarget:gateGoal(levelNumber,index),
   snapCount:0,relicUses:{}};
@@ -89,7 +89,11 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
   const seed=runSeed,royalSeed=journeySeed(seed,0,'royals'),loadout=equippedRoyals.slice();
   const inventory=wildInventory(options.wildInventory);
   const initialShop=options.shopBeforeFirstGate===true;
-  const draft={campaign:!!options.campaign,mastered:!!options.mastered,
+  const gateLosses=LAST_FLAME.encounters.map((_,i)=>{
+    const n=options.gateLosses?.[i];
+    return Number.isSafeInteger(n)&&n>0?n:0;
+  });
+  const draft={gateLosses,campaign:!!options.campaign,mastered:!!options.mastered,
     learnedSpark:!!options.learnedSpark,schemaVersion:JOURNEY_SCHEMA,contentPackId:LAST_FLAME.id,
     contentVersion:LAST_FLAME.version,runId:'last-flame-'+seed.toString(36),
     runSeed:seed,royalSeed,equippedRoyals:loadout,levelNumber,goldSpent:0,retryGoldSpent:0,
@@ -100,7 +104,7 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
     phase:initialShop?'choosing_relic':'playing',
     encounterIndex:0,relicIds:[],purchasedRelicIds:[],
     shopForGate:initialShop?0:null,
-    offeredRelicIds:[],encounter:dealFor(seed,0,loadout,levelNumber,royalSeed),
+    offeredRelicIds:[],encounter:dealFor(seed,0,loadout,levelNumber,royalSeed,gateLosses[0]),
     completedEncounters:[]};
   return initialShop?{...draft,offeredRelicIds:offerJourneyRelics(draft)}:draft;
 }
@@ -108,6 +112,9 @@ export function isValidJourney(run){
   return !!run&&run.schemaVersion===JOURNEY_SCHEMA&&
     run.contentPackId===LAST_FLAME.id&&run.contentVersion===LAST_FLAME.version&&
     JOURNEY_PHASES.includes(run.phase)&&
+    (run.gateLosses===undefined||(Array.isArray(run.gateLosses)&&
+      run.gateLosses.length===LAST_FLAME.encounters.length&&
+      run.gateLosses.every(n=>Number.isSafeInteger(n)&&n>=0)))&&
     Number.isSafeInteger(run.runSeed)&&run.runSeed>=0&&
     Number.isSafeInteger(run.royalSeed)&&run.royalSeed>=0&&
     !!campaignLevel(run.levelNumber??1)&&
@@ -240,7 +247,7 @@ export function stepJourney(run,command){
     const refunds=spent.map(e=>({id:run.runId+'|wild:refund:'+
       run.encounterIndex+':'+run.retryCount+':'+e.wildId,wildId:e.wildId,amount:1}));
     const encounter=dealFor(run.runSeed,run.encounterIndex,run.equippedRoyals,
-      run.levelNumber,run.royalSeed);
+      run.levelNumber,run.royalSeed,run.gateLosses?.[run.encounterIndex]);
     const deck=encounter.engineState.deal;
     return {...run,phase:'playing',retryCount,
       revealedCardIds:run.revealPurchaseCount?
@@ -251,7 +258,7 @@ export function stepJourney(run,command){
       // Failed gate earnings are discarded, not counted toward Treasury or lifetime Gold.
       completedEncounters:run.completedEncounters.filter(e=>e.id!==run.encounter.encounterId),
       wildShieldArmed:false,
-      // Same deck, Royal order, Relic and reveal entitlement each attempt.
+      // Same Royal order, Relic and reveal entitlement each attempt.
       encounter};
   }
   if(run.phase==='choosing_relic'&&run.trialRelic){
@@ -268,7 +275,7 @@ export function stepJourney(run,command){
     if(buying&&(!availableRelics(run).includes(command.relicId)||!run.offeredRelicIds.includes(command.relicId)||
        !LAST_FLAME_RELICS[command.relicId]||
        journeyGoldBalance(run)<price))return run;
-    const encounter=dealFor(run.runSeed,nextIndex,run.equippedRoyals,run.levelNumber||1,run.royalSeed);
+    const encounter=dealFor(run.runSeed,nextIndex,run.equippedRoyals,run.levelNumber||1,run.royalSeed,run.gateLosses?.[nextIndex]);
     return {...run,phase:'playing',encounterIndex:nextIndex,retryCount:0,
       revealedCardIds:[],revealPurchaseCount:0,
       wildUsedIds:[],wildShieldArmed:false,
@@ -338,6 +345,11 @@ export function stepJourney(run,command){
   const finalScore=overswingFinal(engine);
   const result={id:content.id,finalScore,target:effectiveTarget,
     snaps:snapCount,passed:finalScore>=effectiveTarget};
+  if(run.campaign&&run.levelNumber>1){
+    const losses=[...(run.gateLosses||[0,0,0])];
+    losses[run.encounterIndex]=result.passed?0:(losses[run.encounterIndex]||0)+1;
+    advanced.gateLosses=losses;
+  }
   const completedEncounters=[...run.completedEncounters,result];
   if(!result.passed)return {...advanced,phase:'retry_offer',completedEncounters};
   const credited={...advanced,completedEncounters,
@@ -496,6 +508,7 @@ export function resetJourneyAtLevel(progress,previousRun,levelNumber,runSeed){
   const trialRelic=firstClear&&Object.keys(relicLevels).find(id=>relicLevels[id]===levelNumber&&
     !settled.discoveredRelicIds.includes(id));
   const run=startJourney(runSeed,settled.lifetimeGold,levelNumber,royals,{
+    gateLosses:settled.lossesByLevel?.[levelNumber],
     campaign:true,mastered,learnedSpark:settled.discoveredRelicIds.includes('jackpot_spark'),
     wildInventory:settled.wildInventory,
     shopBeforeFirstGate:true
@@ -556,7 +569,9 @@ export function recordJourneyProgress(progress,run){
   const freeUnlock=run.phase==='won'?royalReward(run.levelNumber):null;
   const newlyOwned=freeUnlock&&!old.ownedRoyalIds.includes(freeUnlock)?
     [...old.ownedRoyalIds,freeUnlock]:old.ownedRoyalIds;
-  return {...old,totalRuns:old.totalRuns+1,wins:old.wins+(run.phase==='won'?1:0),
+  const recovery=run.campaign&&run.levelNumber>1&&run.gateLosses?
+    {lossesByLevel:{...old.lossesByLevel,[run.levelNumber]:run.gateLosses}}:{};
+  return {...old,...recovery,totalRuns:old.totalRuns+1,wins:old.wins+(run.phase==='won'?1:0),
     ownedRoyalIds:newlyOwned,
     equippedRoyalIds:freeUnlock&&!old.ownedRoyalIds.includes(freeUnlock)?
       [...old.equippedRoyalIds,freeUnlock].slice(0,3):old.equippedRoyalIds,

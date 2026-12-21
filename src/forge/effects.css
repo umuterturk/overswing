@@ -786,3 +786,10 @@ body:has(.gate1.ready) .os8-flip-flight-pot {
 .oj-map-home header.oj-title .oj-subtitle {
   font: 17px/1 Forge;
 }
+
+.board .fan .paper.recovery,
+.board.protect .os8-bank:enabled {
+  z-index: 4;
+  outline: .6cqw solid #fff0a2;
+  box-shadow: 0 0 3cqw #ffa721, inset 0 0 2cqw #ffc64d;
+}

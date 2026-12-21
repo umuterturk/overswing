@@ -34,3 +34,21 @@ The equipped group starts each level from the game's level preview. It claims in
 ## Tuning decisions
 
 Level 2 starts with both signs and a short favorable sequence fixed at deal time. Gates grow harder within every level. Smaller hands, FLIP caps, narrow limits and BANK taxes change what scores are achievable, so targets can fall between levels. Levels 7 and 8 ease the transition to tighter constraints. Level 12 combines all constraints, so each boss SNAP adds 35. This raised the equipped Swing strategy's final-level clear rate from 32.8% to 57.6% together with the revised targets.
+
+## After-loss assistance
+
+Run `node scripts/simulate-recovery.mjs 400 30001` to compare replaying the original deal with progressive assistance. Append a level number for a single level. The simulation forks each first loss into two runs with the same starting Gold, equipped Royals, unlocked items and decision seeds. Both can pay normal retry prices up to three times per gate. It uses all five strategies from the first-attempt benchmark with separate decision streams per gate and retry. The policies ignore visual hints. They never buy Deck Reveal or restart a level.
+
+The validation set has 22,000 paired starts across levels 2–12, using separate seeds from tuning. Percentages are whole-level completion rates including runs that could not afford a retry. All first attempts are shared across the two variants.
+
+| Strategy | First attempt | Original retries | Progressive retries |
+|---|---:|---:|---:|
+| Random | 0.0% | 0.4% | 0.4% |
+| Flip | 43.3% | 84.5% | 90.8% |
+| Cautious | 32.4% | 65.8% | 78.1% |
+| Swing | 77.8% | 97.9% | 99.5% |
+| Adaptive | 91.5% | 99.2% | 99.9% |
+
+Levels 2–8 start helping after one loss. Levels 9–12 start after two. Tier one improves the initial sign mix and offers a hint after three idle seconds. Tier two adds a crossing preview and at least two safe opening FLIPs. Tiers three and four increase that prefix to four and five and add a pointer except on level 12. Tier four shortens the idle wait to two seconds. Safe prefixes assume consecutive FLIPs from zero. Longer baseline prefixes take priority.
+
+At deal time, the game scores 2, 4, 10 or 16 candidate decks for crossing options, balanced groups and, at higher tiers, crossing pairs. No runtime bot simulation or card changes in response to player decisions are needed. A paid reveal carries to the new deal with its remaining cards refreshed. A deliberate Wild Shuffle still exchanges cards. Level restarts preserve failed gates independently, so the final tier is reachable even after paid retries run out. URL previews start clean. Restart carryover is covered by tests separately from the paid retry benchmark.

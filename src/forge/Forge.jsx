@@ -7,7 +7,7 @@ import { royalRank } from '../external/overswingRoyals.js';
 import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
-import { label, signed, suit, applySwing } from '../external/engines.js';
+import { label, signed, suit, applySwing, overswingMultiplier } from '../external/engines.js';
 import './forge.css';
 import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
@@ -321,21 +321,31 @@ export function ForgeBoard({
   const swingIntro = step === 'swing';
   const arrival = useArrival((gate === 1 && ready) || swingIntro, sound);
   const locked = arrival === 'zoom' || arrival === 'land';
-  const elapsed = useHint([d.pos, d.hand.join(','), d.T, discardPick].join('/'), run.opening);
+  const tier = run.encounter.recoveryTier || 0;
+  const elapsed = useHint([d.pos, d.hand.join(','), d.T, discardPick, run.wildUsedIds].join('/'), !!(run.opening || tier));
+  const move = a => a.direction ? 12 * a.direction : signed(d.hand[a.index]);
   const crosses = legal.filter(
-    (a) => a.type === 'steer' && applySwing(d.S, d.W, signed(d.hand[a.index]), limit).swung,
+    a => a.type === 'steer' && applySwing(d.S, d.W, move(a), limit).swung,
   );
+  const hint = tier && !discardPick && !flight && run.phase === 'playing' && d.T < goal &&
+    elapsed >= (tier === 4 ? 2000 : 3000);
+  const protect = hint && canBank && (d.T + payout >= goal || payout >= 740 ||
+    (!crosses.length && Math.abs(d.S) >= 7 && payout >= 140));
+  const tip = hint && !protect && !run.wildShieldArmed && crosses.slice().sort(
+    (a,b) => Math.abs(d.S + move(b)) - Math.abs(d.S + move(a))
+  )[0];
+  const path = tip && tier >= 2 && applySwing(d.S, d.W, move(tip), limit);
   const lesson = guided && gate === 2 && !ready && crosses.length > 0 && d.flips >= 2;
   const first = lesson && d.plays === 2;
   const guide = lesson && !dealing && !locked && (first || elapsed >= 3000);
   const suggest = guide && (first || elapsed >= 8000);
-  const crossing = guide || (!guided && gate === 2 && crosses.length > 0);
+  const crossing = !!path || guide || (!guided && gate === 2 && crosses.length > 0);
   const point = discardPick
     ? legal.find((a) => a.type === 'bank')?.dropIndex
     : suggest || (!ready && gate === 3 && run.opening && elapsed >= 8000)
       ? crosses[0]?.index
-      : null;
-  const preview = suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
+      : tier >= 3 && tip && level !== 12 ? tip.index : null;
+  const preview = path ? path.S : suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
   const flipCue =
     guided &&
     canFlip &&
@@ -353,6 +363,9 @@ export function ForgeBoard({
   }
   function prompt() {
     if (discardPick) return 'CHOOSE A CARD TO DISCARD';
+    if (protect) return 'BANK +' + payout;
+    if (path) return 'CROSS → ×' + overswingMultiplier({...d, W:path.W + (rules.steerCrossSwingBonus || 0)});
+    if (tip) return 'CROSS ZERO';
     if (last?.modifiersApplied?.includes('vault_seal')) return 'HAND SLOT SAVED';
     if (last?.modifiersApplied?.includes('swing_coil')) return 'COIL · +1 SWING';
     if (last?.modifiersApplied?.includes('steady_hand')) return 'SWING SAVED';
@@ -399,6 +412,7 @@ export function ForgeBoard({
         (beforeHand ? ' beforeHand' : '') +
         (dealing ? ' dealing' : '') +
         (swingIntro ? ' firstSwing' : '') +
+        (protect ? ' protect' : '') +
         (discardPick ? ' choosing' : '') +
         (lesson ? ' lesson' : '') +
         (ready ? ' ready' : '') +
@@ -572,7 +586,7 @@ export function ForgeBoard({
                   cue={point === index}
                   style={dealing ? { '--card-index': index } : undefined}
                   id={id}
-                  kind={kind + (royalRank(id) ? ' royal' : '')}
+                  kind={kind + (tip && tip.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
                   data-hand-card={id}
                   aria-label={

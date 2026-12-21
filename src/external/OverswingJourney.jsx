@@ -1,3 +1,4 @@
+import {recoveryTier} from '../forge/deals.js';
 import {GatePassage} from '../forge/Gates.jsx';
 import Discovery from '../forge/Discovery.jsx';
 import Victory from '../forge/Victory.jsx';
@@ -125,12 +126,14 @@ function Recap({run,onMenu,progress}){
 function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   const available=journeyCanRetry(run),remaining=RETRY_PRICE_RATES.length-run.retryCount;
   const last=run.completedEncounters.at(-1),price=journeyRetryPrice(run);
+  const tier=recoveryTier(run.levelNumber,run.gateLosses?.[run.encounterIndex]);
   return <main className="oj-shell oj-reward"><div className="oj-panel oj-recap">
     <div className="oj-rune">✕</div>
     <p className="oj-eyebrow">LEVEL {run.levelNumber} · GATE {run.encounterIndex+1} OF 3</p>
     <h2>THE FLAME FADES</h2>
     <p>{LAST_FLAME.encounters[run.encounterIndex].title}: <GoldAmount value={last.finalScore}/> / <GoldAmount value={last.target}/></p>
-    <p>Retry with the same deck. Gold from earlier gates is safe.</p>
+    <p>{tier ? <>BALANCED HAND · {tier>1?'SAFER OPENING':'IDLE HINTS'}<br/></> :
+      available?'Retry with the same deck. ':null}Gold from earlier gates is safe.</p>
     <div className="oj-shop-wallet">
       <span>AVAILABLE GOLD <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></span>
       <span>RETRIES LEFT <strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></span>

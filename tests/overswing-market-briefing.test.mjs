@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
   startJourney,stepJourney,buyMarketWild,buyRoyal,
-  EMPTY_JOURNEY_PROGRESS,MARKET_WILD_PRICES,journeyGoldBalance
+  EMPTY_JOURNEY_PROGRESS,MARKET_WILD_PRICES,journeyGoldBalance,marketWildPrice,restoreJourneyProgress,journeyRelicPrice,gateGoal
 } from '../src/external/overswingJourney.js';
 import {campaignLevel,campaignRuleLabels} from '../src/external/overswingCampaign.js';
 import {createOverswingAudio} from '../src/external/overswingAudio.js';
@@ -84,4 +84,36 @@ test('home audio is a distinct longer 74 BPM horror loop and crossfades to game'
   assert.equal(audio.cinematic,false);
   assert.equal(audio.menuMusic,false);
   assert.throws(()=>audio.setAtmosphere('unknown'),RangeError);
+});
+
+test('each tactic has a saved price independent of rewards and remaining charges',()=>{
+  let p={...EMPTY_JOURNEY_PROGRESS,lifetimeGold:5000,wildInventory:{shield:3,polarity:0,shuffle:0}};
+  delete p.wildPurchases; // existing profile
+  for(const price of [900,1080,1260]){
+    assert.equal(marketWildPrice(p,'shield'),price);
+    const before=p.lifetimeGold;
+    p=restoreJourneyProgress(JSON.parse(JSON.stringify(buyMarketWild(p,'shield'))));
+    assert.equal(p.lifetimeGold,before-price);
+    assert.equal(marketWildPrice(p,'shuffle'),400);
+    assert.equal(marketWildPrice(p,'polarity'),650);
+  }
+  const poor={...p,lifetimeGold:1439,wildInventory:{...p.wildInventory,shield:0}};
+  assert.equal(marketWildPrice(poor,'shield'),1440);
+  assert.strictEqual(buyMarketWild(poor,'shield'),poor);
+});
+
+test('paid relics increase this run’s rate, skips do not, a new run starts fresh',()=>{
+  const start=()=>startJourney(7777,10000,7,['J'],{campaign:true,shopBeforeFirstGate:true});
+  const advance=(run,buy)=>{
+    const entered=stepJourney(run,buy?{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]}:{type:'SKIP_RELIC'});
+    assert.equal(entered.goldSpent-run.goldSpent,buy?journeyRelicPrice(run):0);
+    entered.encounter.engineState.deal.T=entered.encounter.effectiveTarget;
+    return stepJourney(entered,{type:'FINISH_GATE'});
+  };
+  const second=advance(start(),true);
+  const third=advance(second,true);
+  assert.equal(journeyRelicPrice(second),Math.round(gateGoal(7,1)*.25/10)*10);
+  assert.equal(journeyRelicPrice(third),Math.round(gateGoal(7,2)*.30/10)*10);
+  assert.ok(journeyRelicPrice(advance(second,false))<journeyRelicPrice(third));
+  assert.equal(journeyRelicPrice(start()),170);
 });

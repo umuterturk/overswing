@@ -6,6 +6,7 @@ import atlas from './atlas.webp';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { royalRank } from '../external/overswingRoyals.js';
 import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
+import AbilityIcon from '../external/OverswingAbilityIcon.jsx';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
 import { label, signed, suit, applySwing, overswingMultiplier } from '../external/engines.js';
@@ -361,6 +362,8 @@ export function ForgeBoard({
     return 'TAP A CARD';
   }
   function prompt() {
+    if (run.wildShieldArmed) return 'SHIELD ACTIVE';
+    if (last?.shielded) return 'POT SAVED · ×1';
     if (protect) return 'BANK +' + payout;
     if (path) return 'CROSS → ×' + overswingMultiplier({...d, W:path.W + (rules.steerCrossSwingBonus || 0)});
     if (tip) return 'CROSS ZERO';
@@ -374,7 +377,6 @@ export function ForgeBoard({
       if (!d.summonedRoyals?.length && d.hand.length === d.handCap && !last?.snap)
         return 'FREE A SLOT TO SUMMON';
     }
-    if (run.wildShieldArmed) return 'SHIELD ARMED';
     if (ready) return 'BANK TO WIN';
     if (last?.snap) return 'SNAP · POT LOST';
     if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
@@ -457,13 +459,18 @@ export function ForgeBoard({
         <Furnace
           preview={preview}
           level={level}
-          reaction={last?.snap ? 'rage' : last?.swung ? 'hurt' : 'idle'}
+          reaction={last?.snap && !last.shielded ? 'rage' : last?.swung ? 'hurt' : 'idle'}
           position={d.S}
           guide={crossing}
           limit={limit}
         />
         {!last?.snap && impact}
-        {last?.snap && (
+        {last?.shielded && (
+          <strong className="broken shieldBlock" role="status">
+            <AbilityIcon kind="shield"/> SNAP BLOCKED
+          </strong>
+        )}
+        {last?.snap && !last.shielded && !run.wildShieldArmed && (
           <strong className="broken" key={d.pos + '-' + d.hand.length}>
             SNAP · {sign(last.to)}
           </strong>
@@ -471,11 +478,12 @@ export function ForgeBoard({
       </section>
       <div
         className="math"
+        data-shield={run.wildShieldArmed?'active':last?.shielded?'saved':undefined}
         role="group"
         aria-label={'Pot ' + pot + ', multiplier ' + multiplier + ', payout ' + payout}
       >
         <Score value={pot} emphasis={level === 1}>
-          <small>POT</small>
+          <small>{run.wildShieldArmed&&<AbilityIcon kind="shield"/>}POT</small>
         </Score>
         ×
         <Score

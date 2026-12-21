@@ -181,10 +181,10 @@ test('boss SNAP increases target 200, while earlier stages stay unchanged',()=>{
   run=finish(run,800);
   run=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
   run=finish(run,1800);
-  assert.equal(journeyRelicPrice(run),600);
+  assert.equal(journeyRelicPrice(run),750);
   assert.equal(journeyGoldBalance(run),2240);
   run=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
-  assert.equal(run.goldSpent,960);
+  assert.equal(run.goldSpent,1110);
   assert.equal(run.encounter.encounterId,'ember_keeper');
   assert.equal(run.encounter.effectiveTarget,3000);
   const d=run.encounter.engineState.deal;

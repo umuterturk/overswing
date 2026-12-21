@@ -31,7 +31,7 @@ import {
   EMPTY_JOURNEY_PROGRESS,validJourneyProgress,journeyRunScore,recordJourneyGold,
   journeyGoldBalance,journeyRelicPrice,journeyEarnedGold,journeyRetryPrice,
   journeyCanRetry,RETRY_PRICE_RATES,restoreJourneyProgress,restoreJourneyRun,
-  journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,MARKET_WILD_PRICES,resetJourneyAtLevel
+  journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,marketWildPrice,resetJourneyAtLevel
 } from './overswingJourney.js';
 import {ROYAL_PRICES} from './overswingRoyals.js';
 import {WILD_RULES} from './overswingWilds.js';
@@ -322,7 +322,7 @@ export default function OverswingJourney({fullView=false}){
   };
   const toggleRoyal=id=>{if(!activeJourney)setProgress(current=>toggleRoyalEquipped(current,id));};
   const purchaseWild=(id,target)=>{
-    const price=MARKET_WILD_PRICES[id];
+    const price=marketWildPrice(progress,id);
     if(!price||progress.lifetimeGold<price||activeJourney)return;
     launchPurchase(target,price,'WILD +1','wild:'+id,
       ()=>setProgress(current=>buyMarketWild(current,id)));

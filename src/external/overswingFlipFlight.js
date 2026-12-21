@@ -33,7 +33,7 @@ export function steerFlightResult(action){
   return {
     card:action.card,
     destination:action.snap?'snap':action.destination==='pot'?'pot':'discard',
-    shielded:false,
+    shielded:!!action.shielded,
     zeroBreak:!!action.zeroBreak,
     kind:'steer',
     reversed:!!action.polarityReversed

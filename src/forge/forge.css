@@ -1067,7 +1067,7 @@
 .campaign .os8-abilities .os8-ability {
   height: 100%;
   display: grid;
-  grid-template-columns: 33% 1fr;
+  grid-template-columns: 27% minmax(0, 1fr);
   grid-template-rows: 1fr 1fr;
   padding: 1.2cqw 0.3cqw 0.4cqw;
   min-height: 0;
@@ -1116,7 +1116,7 @@
 .campaign .os8-actions button em {
   font-family: Forge;
 }
-.campaign .os8-ability.os8-ability > span:not(.os-gold-amount) {
+.campaign .os8-abilities button.os8-ability > span:not(.os-gold-amount):not(.os-gold-coin) {
   font: 400 3.8cqw/1 Forge;
   letter-spacing: 0;
 }
@@ -1150,4 +1150,39 @@
   margin-top: 1cqw;
   font-size: 4.5cqw;
   color: #ffe3a9;
+}
+
+/* The equipped ward remains visible even while hints or gate actions are open. */
+.campaign .os8-abilities .os8-ability[data-armed],
+.campaign .math[data-shield] > span:first-child,
+.forge .broken.shieldBlock {
+  color: #fff2bf;
+  background: linear-gradient(#653513,#32140d);
+  border-color: #ffcf63;
+  box-shadow: inset 0 0 2cqw #ff912455, 0 0 2.2cqw #ff891c99;
+  filter: none;
+  opacity: 1;
+}
+.campaign .os8-abilities .os8-ability[data-armed] b {color:#ffdf79;font-size:4.6cqw}
+.campaign .math[data-shield] small .os8-icon-shield {
+  display:inline-block;
+  vertical-align:middle;
+  width:4.8cqw;
+  height:4.8cqw;
+  margin-right:.5cqw;
+}
+.forge .broken.shieldBlock {
+  display:flex;
+  align-items:center;
+  white-space:nowrap;
+  gap:1.2cqw;
+  font-size:6cqw;
+  padding:1cqw 2.5cqw;
+  z-index:3;
+  animation-duration:1.9s;
+  pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .campaign .os8-ability[data-armed] svg {animation:wardGlow 1.4s ease-in-out infinite alternate}
+  @keyframes wardGlow {to {filter:drop-shadow(0 0 1.1cqw #ffbc30);transform:scale(1.15)}}
 }

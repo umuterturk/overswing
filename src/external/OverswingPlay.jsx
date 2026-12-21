@@ -55,7 +55,7 @@ function Outcome({e}){
   if(e.snap&&e.shielded)return <><b>EMBER SHIELD!</b> SNAP contained: <b>{name(e.card)}</b>. Pot saved, multipliers reset to ×1.</>;
   if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {val(e.from)} → {val(e.to)}. Lost {e.lostPayout.toLocaleString('en-US')} potential points.</>;
   if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {val(e.from)} → 0. <b>All multipliers reset to ×1.</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
-  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {val(e.from)} → {val(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}{e.shieldFaded?' · SHIELD SPENT':''}</>;
+  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {val(e.from)} → {val(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}</>;
 }
 
 function FlameMeter({position,limit=10,action=null}){
@@ -212,9 +212,9 @@ function FlipFlight({flight,onFinish}){
         <span className="os8-flip-face-corner">{face}</span>
         {!isQueen&&<strong className="os8-flip-face-suit">{SUITS[suit(flight.card)]}</strong>}
         <b className="os8-flip-face-value">{isQueen?'±12':val(signed(flight.card))}</b>
-        <span className="os8-flip-face-tag">{isSnap?'SNAP!':isDiscard?'DISCARDED':isSteer?'STEERED':'FLIPPED'}</span>
+        <span className="os8-flip-face-tag">{flight.shielded?'BLOCKED':isSnap?'SNAP!':isDiscard?'DISCARDED':isSteer?'STEERED':'FLIPPED'}</span>
       </div>
-      {isSnap&&<span className="os8-flip-face-break" aria-hidden="true">✕</span>}
+      {isSnap&&!flight.shielded&&<span className="os8-flip-face-break" aria-hidden="true">✕</span>}
     </div>,document.body);
 }
 
@@ -419,6 +419,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
+  const shieldActive=!!journey?.wildShieldArmed;
   const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
   const wildCounts=isJourney?journeyWildBalance(journey):null;
   const nextCap=Math.max(2,d.handCap-(rules.bankCapacityLoss??1));
@@ -533,13 +534,14 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       style={{gridTemplateColumns:'repeat('+(wilds.length+1)+',1fr)'}} aria-label="Deck tools" >
       {isJourney&&wilds.map(id=><button type="button" key={id}
         className={'os8-ability os8-wild-action os8-ability-'+id}
+        data-armed={id==='shield'&&shieldActive||undefined}
         title={WILD_RULES[id].description}
-        aria-label={WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
+        aria-label={id==='shield'&&shieldActive?'Ember Shield active until the next SNAP':WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
         disabled={!journeyCanUseWild(journey,id)}
         onClick={()=>id==='polarity'?setPolarityPick(true):triggerWild(id)}>
         <AbilityIcon kind={id}/>
         <span>{id==='shuffle'?'SHUFFLE':id==='polarity'?'POLARITY':'SHIELD'}</span>
-        <b>{journey.wildUsedIds.includes(id)?'USED':'×'+wildCounts[id]}</b>
+        <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':'×'+wildCounts[id]}</b>
       </button>)}
       {isJourney&&<button type="button" ref={discardTargetRef} className="os8-ability os8-history-button"
         onClick={()=>setHistoryOpen(true)} aria-label="Reveal remaining deck for Gold"
@@ -582,7 +584,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     <h3>THE PENDULUM</h3>
     <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>
-    <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). SNAP loses your Pot.</p>
+    <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). A SNAP loses your Pot{wilds.includes('shield')?' unless Shield is active':''}.</p>
     <h3>THE JOURNEY</h3>
     <p>Follow the level map. Each level changes visible rules: hand size, SNAP limit, FLIP cap or BANK tax. {journey?.levelNumber>=3&&'Buy one relic per gate or skip.'} Boss SNAPs increase the target.</p>
     {wilds.length>0&&<><h3>WILD CARDS</h3>

@@ -10,7 +10,7 @@ import {revealOffer,sortDeckCards} from './overswingReveal.js';
 
 export const JOURNEY_SCHEMA=5;
 export const JOURNEY_PHASES=['playing','choosing_relic','choosing_wild','retry_offer','won','lost','abandoned'];
-export const RELIC_PRICE_RATE=0.20; // price is 20% of the gate being entered
+export const RELIC_PRICE_RATE=0.20; // first purchase in a run
 export const RETRY_PRICE_RATES=Object.freeze([1,1.5,2]);
 const BASE_RELIC_RULES={maxConsecutiveSummons:1,steerNoncrossPenalty:1,flipCrossJackpotGain:1,
   bankCapacityLoss:1,steerCrossSwingBonus:0};
@@ -193,7 +193,7 @@ export function journeyCanUseWild(run,id){
   const d=run.encounter.engineState.deal;
   if(id==='shuffle')return d.hand.some(card=>card<40)&&d.pos<d.deck.length;
   if(id==='polarity')return d.hand.some(card=>card<40||['J','K'].includes(royalRank(card)));
-  return journeyActions(run).some(action=>action.type==='flip');
+  return journeyActions(run).some(action=>action.type==='flip'||action.type==='steer');
 }
 function wildEvent(run,id,amount,source){
   return [...run.wildEvents,{id:run.runId+'|wild:'+source,wildId:id,amount}];
@@ -214,12 +214,16 @@ export function journeyCanRetry(run){
 function treasuryEvent(run,id,amount,lifetimeDelta=0){
   return [...run.treasuryEvents,{id:run.runId+'|'+id,amount,lifetimeDelta}];
 }
+// Free trials, retries and skipped shops never increase the rate.
+export function relicPricePercent(run){
+  return RELIC_PRICE_RATE*100+5*(run.purchasedRelicIds?.length??0);
+}
 export function journeyRelicPrice(run){
   const gateIndex=run.shopForGate??run.encounterIndex+1;
   const gate=LAST_FLAME.encounters[gateIndex];
   if(!gate)return 0;
   const target=gateGoal(run.levelNumber,gateIndex);
-  return Math.max(10,Math.round(target*RELIC_PRICE_RATE/10)*10);
+  return Math.max(10,Math.round(target*relicPricePercent(run)/1000)*10);
 }
 export function stepJourney(run,command){
   if(!isValidJourney(run)||!command||typeof command!=='object')return run;
@@ -329,11 +333,11 @@ export function stepJourney(run,command){
   const old=run.encounter;
   const engine=stepOverswing(old.engineState,action,{
     ...journeyRules(run),polarityReverse:polarity,
-    shieldNextFlip:run.wildShieldArmed&&action.type==='flip'});
+    shieldNextSnap:run.wildShieldArmed});
   if(engine===old.engineState)return run;
   const nextWildEvents=polarity?
     wildEvent(run,'polarity',-1,'use:'+run.encounterIndex+':'+run.retryCount+':polarity'):run.wildEvents;
-  const pendingShield=run.wildShieldArmed&&action.type!=='flip';
+  const pendingShield=run.wildShieldArmed&&!engine.lastAction?.shielded;
   const triggered=engine.lastAction?.modifiersApplied||[];
   const uses={...old.relicUses};
   for(const id of triggered)if(run.relicIds.includes(id))uses[id]=(uses[id]||0)+1;
@@ -379,7 +383,7 @@ function settleGate(advanced){
 export const EMPTY_JOURNEY_PROGRESS=Object.freeze({
   schemaVersion:JOURNEY_SCHEMA,totalRuns:0,wins:0,bestRunScore:0,
   lifetimeGold:0,ownedRoyalIds:[],equippedRoyalIds:[],
-  wildInventory:{shuffle:0,polarity:0,shield:0},creditedWildEventIds:[],
+  wildInventory:{shuffle:0,polarity:0,shield:0},wildPurchases:{},creditedWildEventIds:[],
   creditedTreasuryEventIds:[],seenRoyalIds:[],
   discoveredRelicIds:[],unlockedStartingStyles:[],clearedChapterIds:[],
   recordedRunIds:[]
@@ -543,10 +547,21 @@ export function buyRoyal(progress,id){
 export const MARKET_WILD_PRICES=Object.freeze({
   shuffle:400,polarity:650,shield:900
 });
+// Inventory also contains free rewards. Only successful Market purchases count.
+function paidWildCount(progress,id){
+  const n=progress.wildPurchases?.[id];
+  return Number.isSafeInteger(n)&&n>0?n:0;
+}
+export function marketWildPrice(progress,id){
+  if(!WILD_IDS.includes(id))return 0;
+  const base=MARKET_WILD_PRICES[id];
+  return base+paidWildCount(progress,id)*(base/5);
+}
 export function buyMarketWild(progress,id){
-  const old=restoreJourneyProgress(progress),price=MARKET_WILD_PRICES[id];
+  const old=restoreJourneyProgress(progress),price=marketWildPrice(old,id);
   if(!WILD_IDS.includes(id)||!price||old.lifetimeGold<price)return old;
   return {...old,lifetimeGold:old.lifetimeGold-price,
+    wildPurchases:{...old.wildPurchases,[id]:paidWildCount(old,id)+1},
     wildInventory:{...old.wildInventory,[id]:(old.wildInventory[id]||0)+1}};
 }
 export function toggleRoyalEquipped(progress,id){

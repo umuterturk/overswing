@@ -1,3 +1,5 @@
+import {swingImpactForAction} from '../src/external/overswingImpact.js';
+import {cardFlightResult} from '../src/external/overswingFlipFlight.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -92,6 +94,8 @@ test('Ember Shield saves Pot from SNAP, resets multipliers and preserves boss SN
   const action=result.encounter.engineState.lastAction;
   assert.equal(action.snap,true);
   assert.equal(action.shielded,true);
+  assert.equal(swingImpactForAction(action),null);
+  assert.equal(cardFlightResult(action).shielded,true);
   assert.equal(action.lostPayout,0);
   assert.deepEqual(result.encounter.engineState.deal.pot,[1,2]);
   assert.equal(result.encounter.engineState.deal.S,0);
@@ -105,13 +109,27 @@ test('Ember Shield saves Pot from SNAP, resets multipliers and preserves boss SN
   assert.equal(journeyWildBalance(result).shield,0);
 });
 
-test('a safe FLIP consumes armed Shield without providing a second use',()=>{
+test('Shield survives safe FLIPs and a reload, then saves one hand-card SNAP',()=>{
   const run=stepJourney(start(317,'shield'),{type:'USE_WILD',wildId:'shield'});
   const ready=alterDeal(run,{S:0,plays:1,pot:[0]});
   const done=stepJourney(ready,{type:'PLAY',action:{type:'flip'}});
   assert.equal(done.encounter.engineState.lastAction.snap,false);
-  assert.equal(done.encounter.engineState.lastAction.shieldFaded,true);
-  assert.equal(done.wildShieldArmed,false);
+  assert.equal(done.wildShieldArmed,true);
+  const restored=restoreJourneyRun(JSON.parse(JSON.stringify(done)));
+  assert.equal(journeyCanUseWild(restored,'shield'),false);
+  const snap=r=>stepJourney(alterDeal(r,{
+    S:signed(r.encounter.engineState.deal.hand[0])>0?10:-10,pot:[1,2],plays:2
+  }),{type:'PLAY',action:{type:'steer',index:0}});
+  const saved=snap(restored);
+  assert.equal(saved.encounter.engineState.lastAction.shielded,true);
+  assert.equal(swingImpactForAction(saved.encounter.engineState.lastAction),null);
+  assert.equal(cardFlightResult(saved.encounter.engineState.lastAction).shielded,true);
+  assert.deepEqual(saved.encounter.engineState.deal.pot,[1,2]);
+  assert.equal(saved.wildShieldArmed,false);
+  assert.equal(journeyWildBalance(saved).shield,0);
+  const lost=snap(saved);
+  assert.equal(lost.encounter.engineState.lastAction.shielded,false);
+  assert.deepEqual(lost.encounter.engineState.deal.pot,[]);
   assert.deepEqual(done.wildUsedIds,['shield']);
 });
 
@@ -216,4 +234,16 @@ test('Royal awards follow clears 5, 8 and 11 and respect a manual unequip on rep
     const replay=recordJourneyProgress({...progress,equippedRoyalIds:[]},{...run,runId:'replay-'+level});
     assert.deepEqual(replay.equippedRoyalIds,[]);
   }
+});
+
+test('Shield can protect a hand card even after the FLIP budget is spent',()=>{
+  const run=alterDeal(startJourney(33,0,8,[],{campaign:true,wildInventory:inventory('shield')}),{flips:14});
+  assert.ok(!journeyActions(run).some(a=>a.type==='flip'));
+  assert.ok(journeyCanUseWild(run,'shield'));
+  const armed=stepJourney(run,{type:'USE_WILD',wildId:'shield'});
+  const safe=stepJourney(armed,{type:'PLAY',action:{type:'steer',index:0}});
+  assert.equal(safe.wildShieldArmed,true);
+  const bank=stepJourney(alterDeal(safe,{plays:2,pot:[1,3]}),{type:'PLAY',action:{type:'bank'}});
+  assert.equal(bank.encounter.engineState.lastAction.type,'bank');
+  assert.equal(bank.wildShieldArmed,true);
 });

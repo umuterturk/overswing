@@ -72,7 +72,7 @@ export function overswingMultiplier(d){
 const OVERSWING_BASE_RULES=Object.freeze({
   steerNoncrossPenalty:1,flipCrossJackpotGain:1,bankCapacityLoss:1,steerAlwaysToPot:false,
   steerCrossSwingBonus:0,flipNoncrossPenalty:1,snapLimit:10,
-  maxFlips:null,bankTax:0,polarityReverse:false,shieldNextFlip:false,
+  maxFlips:null,bankTax:0,polarityReverse:false,shieldNextSnap:false,
   maxConsecutiveSummons:1,summonBeforeRefill:false,
   // Opt-in teaching gates; defaults preserve the original Overswing engine.
   enableSwingFactor:true,enableFlipFactor:true,enableJackpotFactor:true,enableResonance:true
@@ -83,7 +83,7 @@ function overswingEffectiveRules(input={}){
     steerNoncrossPenalty:[0,1],flipCrossJackpotGain:[1,2],steerAlwaysToPot:[false,true],
     bankCapacityLoss:[0,1],steerCrossSwingBonus:[0,1],
     flipNoncrossPenalty:[0,1],snapLimit:[8,9,10],
-    bankTax:[0,5,10,15],polarityReverse:[false,true],shieldNextFlip:[false,true],
+    bankTax:[0,5,10,15],polarityReverse:[false,true],shieldNextSnap:[false,true],
     summonBeforeRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
     enableJackpotFactor:[false,true],enableResonance:[false,true]
   }))if(!allowed.includes(rules[name]))throw new RangeError('Invalid Overswing rule: '+name);
@@ -228,9 +228,9 @@ export function stepOverswing(s,a,rules={}){
     }else d.crownBonus=0;
     const reversed=a.type==='steer'&&royalRank(c)!=='Q'&&effective.polarityReverse;
     const movement=royalRank(c)==='Q'?a.direction*12:signed(c)*(reversed?-1:1);
-    const shielded=a.type==='flip'&&effective.shieldNextFlip;
     const outcome=applySwing(d.S,d.W,movement,effective.snapLimit);
     if(outcome.snap){
+      const shielded=effective.shieldNextSnap;
       n.lastAction={type:a.type,card:c,from:previousS,to:previousS+movement,
         snap:true,shielded,polarityReversed:reversed,destination:'discard',
         lost:shielded?0:previousPot,prevMultiplier:previousMultiplier,
@@ -281,7 +281,7 @@ export function stepOverswing(s,a,rules={}){
       const resonanceGained=(d.resonancePoints||0)-(s.deal.resonancePoints||0);
       n.lastAction={type:a.type,card:c,from:previousS,to:d.S,
         snap:false,swung:outcome.swung,zeroBreak,
-        polarityReversed:reversed,shieldFaded:shielded,
+        polarityReversed:reversed,
         resetFromMultiplier:zeroBreak?previousMultiplier:null,
         gain:zeroBreak?0:outcome.gain+(a.type==='steer'&&outcome.swung?effective.steerCrossSwingBonus:0),
         swingPenalty:!outcome.swung&&!zeroBreak&&d.W<previousW,

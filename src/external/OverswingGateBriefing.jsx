@@ -4,7 +4,7 @@ import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
 import {campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
-import {gateGoal,journeyGoldBalance,journeyRelicPrice} from './overswingJourney.js';
+import {gateGoal,journeyGoldBalance,journeyRelicPrice,relicPricePercent} from './overswingJourney.js';
 import GoldAmount from './GoldCoin.jsx';
 import './overswingGateBriefing.css';
 
@@ -30,7 +30,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
         <span key={label}>{label}</span>)}</div>
       {shopping&&<>
       <div className="og-wallet">
-        <span>{canAfford?'ONE RELIC · THIS GATE':'NOT ENOUGH GOLD'}</span>
+        <span>{canAfford?'ONE RELIC · '+relicPricePercent(run)+'% OF TARGET':'NOT ENOUGH GOLD'}</span>
         <strong data-oj-treasury><GoldAmount value={balance}/></strong>
       </div>
       <div className="og-relics" style={{gridTemplateColumns:`repeat(${run.offeredRelicIds.length},minmax(0,1fr))`}}>{run.offeredRelicIds.map(id=>{

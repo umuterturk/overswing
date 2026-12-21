@@ -109,7 +109,7 @@ test('Pot loss cracks the screen, adds devilish sound and keeps prior SNAP effec
 });
 test('Ember Shield SNAP keeps Pot, without screen crack or loss growl',()=>{
   const shield=stepOverswing(deal({S:9}),{type:'flip'},
-    {shieldNextFlip:true});
+    {shieldNextSnap:true});
   assert.equal(shield.lastAction.snap,true);
   assert.equal(shield.lastAction.shielded,true);
   assert.equal(shield.lastAction.lost,0);

@@ -661,6 +661,12 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         tone(73,time+.2,.25,.075,'triangle',sfxBus,40);
         break;
       case 'snap':
+        if(action.shielded){
+          // Ring out the block without the descending loss sound.
+          tone(440,time,.23,.14,'triangle',sfxBus,660);
+          tone(880,time+.08,.36,.09,'sine');
+          break;
+        }
         blast(time,.32,.27,sfxBus,1250);
         tone(240,time,.39,.18,'sawtooth',sfxBus,42);
         tone(112,time+.045,.31,.16,'square',sfxBus,31);

@@ -4,18 +4,18 @@ import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ROYAL_NAMES,ROYAL_PRICES,ROYAL_RULES,ROYAL_MARKET_LEVEL,ROYAL_REWARD_LEVEL} from './overswingRoyals.js';
 import {campaignNextLevel} from './overswingCampaign.js';
 import {WILD_RULES} from './overswingWilds.js';
-import {MARKET_WILD_PRICES,unlockedWilds} from './overswingJourney.js';
+import {marketWildPrice,unlockedWilds} from './overswingJourney.js';
 import './overswingMarket.css';
 
 const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
-  shield:'Protect the Pot on a SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
+  shield:'Save the Pot on the next SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
 export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle,disabled=false,pendingPurchase=null}){
   const level=campaignNextLevel(progress.clearedChapterIds);
   const balance=progress.lifetimeGold,owned=progress.ownedRoyalIds,equipped=progress.equippedRoyalIds;
   const wilds=unlockedWilds(level);
   const item=(id,royal)=>{
     const has=royal&&owned.includes(id),active=has&&equipped.includes(id);
-    const price=royal?ROYAL_PRICES[id]:MARKET_WILD_PRICES[id];
+    const price=royal?ROYAL_PRICES[id]:marketWildPrice(progress,id);
     const title=royal?ROYAL_RULES[id].title:WILD_RULES[id].name;
     const buying=pendingPurchase===(royal?'royal:':'wild:')+id;
     const verb=has?(active?'UNEQUIP':'EQUIP'):'BUY';
@@ -42,7 +42,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
     <div className="wares">
       <h2>ROYALS <small>PERMANENT · {equipped.length} EQUIPPED</small></h2>
       {ROYAL_NAMES.filter(id=>owned.includes(id)||level>=ROYAL_MARKET_LEVEL[id]).map(id=>item(id,true))}
-      <h2>TACTICS <small>{wilds.length?'SINGLE USE':'UNLOCK AT LEVEL 7'}</small></h2>
+      <h2>TACTICS <small>{wilds.length?'REPEAT BUYS COST MORE':'UNLOCK AT LEVEL 7'}</small></h2>
       {wilds.map(id=>item(id,false))}
     </div>
   </main>;

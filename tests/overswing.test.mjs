@@ -182,16 +182,18 @@ test('STEER interrupts the consecutive FLIP run, but earned multipliers remain u
  assert.equal(s.deal.flipStreak,1);assert.equal(s.deal.flipFactor,2);
  assert.equal(s.deal.jackpotFactor,1);
 });
-test('BANK decreases cap, player chooses card to discard when over capacity',()=>{
+test('BANK decreases capacity and breaks exactly one random overflow card',()=>{
  let s=newOverswing({deckOverride:O});
  s=go(s,{type:'flip'});s=go(s,{type:'flip'});
  const options=overswingActions(s).filter(a=>a.type==='bank');
- assert.equal(options.length,8);
- assert.strictEqual(stepOverswing(s,{type:'bank'}),s);
- s=go(s,{type:'bank',dropIndex:3});
+ assert.deepEqual(options,[{type:'bank'}]);
+ assert.strictEqual(stepOverswing(s,{type:'bank',dropIndex:3}),s);
+ const hand=s.deal.hand.slice();
+ s=go(s,{type:'bank'});
  assert.equal(s.deal.handCap,7);assert.equal(s.deal.bankCount,1);
- assert.equal(s.deal.hand.length,7);assert.ok(!s.deal.hand.includes(29));
- assert.equal(s.lastAction.dropped,29);
+ assert.equal(s.deal.hand.length,7);
+ assert.deepEqual(s.deal.hand,hand.filter(c=>c!==s.lastAction.dropped));
+ assert.ok(s.deal.discard.includes(s.lastAction.dropped));
  assert.equal(s.deal.S,0);assert.equal(overswingMultiplier(s.deal),1);
 });
 test('capacity decreases with every BANK but stops at 2',()=>{
@@ -235,7 +237,7 @@ test('bank pays total product and resets all factors',()=>{
  let s=newOverswing({deckOverride:deck});
  for(let i=0;i<3;i++)s=go(s,{type:'flip'});
  assert.equal(overswingPayout(s),270);
- s=go(s,{type:'bank',dropIndex:0});
+ s=go(s,{type:'bank'});
  assert.equal(s.deal.T,270);assert.equal(s.lastAction.points,270);
  assert.equal(overswingMultiplier(s.deal),1);
  assert.equal(s.deal.flipStreak,0);assert.equal(s.deal.handCap,7);

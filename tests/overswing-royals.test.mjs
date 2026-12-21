@@ -170,24 +170,26 @@ test('K offers an automatically decaying Crown or a dangerous ±13 STEER',()=>{
   assert.ok(!expiring.deal.hand.includes(k));
   assert.ok(expiring.deal.discard.includes(k));
 });
-test('King BANK discards the selected non-K card, not the shifted index',()=>{
+test('King exits before a random overflow break among remaining cards',()=>{
   const k=royalId('K',0);
   let s=withRoyalInHand(newOverswing({seed:1,royals:[k]}),k);
   const hand=[k,...s.deal.hand.filter(c=>c!==k)];
   s={...s,deal:{...s.deal,hand,handCap:7,pot:[1],plays:2}};
   const actions=overswingActions(s).filter(a=>a.type==='bank');
-  assert.ok(actions.every(a=>a.dropIndex!==0));
-  const toDrop=hand[3];
-  const bank=stepOverswing(s,{type:'bank',dropIndex:3});
-  assert.equal(bank.lastAction.dropped,toDrop);
-  assert.ok(!bank.deal.hand.includes(toDrop));
+  assert.deepEqual(actions,[{type:'bank'}]);
+  const bank=stepOverswing(s,{type:'bank'});
+  const broken=bank.lastAction.dropped;
+  assert.ok(hand.includes(broken));
+  assert.notEqual(broken,k);
+  assert.deepEqual(bank.deal.hand,hand.filter(c=>c!==k&&c!==broken));
+  assert.ok(bank.deal.discard.includes(k)&&bank.deal.discard.includes(broken));
 });
 test('BANK adds provisional gate Gold but not Treasury or lifetime Royal progress',()=>{
   const run=startJourney(101,0);
   const bankState={...run.encounter.engineState,
     deal:{...run.encounter.engineState.deal,pot:[1],plays:2}};
   const base={...run,encounter:{...run.encounter,engineState:bankState}};
-  const after=stepJourney(base,{type:'PLAY',action:{type:'bank',dropIndex:0}});
+  const after=stepJourney(base,{type:'PLAY',action:{type:'bank'}});
   assert.equal(after.encounter.engineState.lastAction.points,2);
   assert.equal(after.encounter.engineState.deal.T,2);
   assert.strictEqual(recordJourneyGold(EMPTY_JOURNEY_PROGRESS,after),EMPTY_JOURNEY_PROGRESS);

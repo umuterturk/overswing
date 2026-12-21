@@ -1,0 +1,368 @@
+import React, { useState } from 'react';
+import Sound from '../external/OverswingSoundControls.jsx';
+import { label, signed, suit, applySwing } from '../external/engines.js';
+import './forge.css';
+
+const sign = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
+function Sparks() {
+  return (
+    <div className="embers" aria-hidden="true">
+      {Array.from({ length: 17 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: ((i * 41) % 99) + '%',
+            animationDelay: -i * 0.71 + 's',
+            animationDuration: 3 + (i % 4) + 's',
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function ForgeHome({ sound, onPlay }) {
+  return (
+    <main className="forge cover" aria-label="Overswing — The Last Flame">
+      <div
+        className="portrait"
+        role="img"
+        aria-label="The Ash Butcher. No one leaves the furnace whole."
+      />
+      <Sparks />
+      <Sound sound={sound} />
+      <button type="button" className="play" aria-label="Play" onClick={onPlay} />
+    </main>
+  );
+}
+
+export function GateResult({ run, sound, onContinue }) {
+  const lost = run.phase === 'retry_offer';
+  return (
+    <main className="forge result">
+      <Sparks />
+      <Sound sound={sound} />
+      <div>THE ASH BUTCHER</div>
+      <strong>
+        GATE {run.encounterIndex + 1} {lost ? 'FAILED' : 'CLEARED'}
+      </strong>
+      <span>
+        <Coin /> {run.encounter.engineState.deal.T} / {run.encounter.effectiveTarget}
+      </span>
+      <button className="metal" onClick={onContinue}>
+        {lost ? 'TRY AGAIN' : 'ENTER GATE ' + (run.encounterIndex + 2)}
+      </button>
+    </main>
+  );
+}
+
+function Coin() {
+  return <i className="mint" aria-hidden="true" />;
+}
+
+export function Furnace({ position, limit = 10, guide = false }) {
+  const angle = (85 * position) / limit;
+  const danger = Math.abs(position) >= limit - 2;
+  return (
+    <div
+      className={'furnace' + (danger ? ' danger' : '')}
+      role="img"
+      aria-label={'Pendulum ' + sign(position) + ' of ±' + limit}
+    >
+      <Sparks />
+      <svg viewBox="0 0 941 600" preserveAspectRatio="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="spark">
+            <stop stopColor="#fff" />
+            <stop offset=".23" stopColor="#fff58b" />
+            <stop offset=".5" stopColor="#ff9400" />
+            <stop offset="1" stopColor="#ff3000" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="face">
+            <stop stopColor="#201f2d" />
+            <stop offset=".499" stopColor="#110e19" />
+            <stop offset=".5" stopColor="#300815" />
+            <stop offset="1" stopColor="#730713" />
+          </linearGradient>
+        </defs>
+        <path d="M63 550 A407 407 0 0 1 877 550Z" fill="url(#face)" />
+        {[-1, 1].map((n) => (
+          <path
+            key={n}
+            d="M470 550 L64 550 A406 406 0 0 1 85 422Z"
+            fill="#fa1a17"
+            opacity=".27"
+            transform={'translate(470 0) scale(' + n + ' 1) translate(-470 0)'}
+          />
+        ))}
+        <path
+          d="M470 158V550"
+          stroke={guide ? '#ffcc46' : '#873625'}
+          strokeWidth={guide ? 6 : 3}
+          strokeDasharray={guide ? '20 13' : 'none'}
+        />
+        {Array.from({ length: limit * 2 + 1 }, (_, i) => {
+          const n = i - limit,
+            a = (n * 85) / limit;
+          return (
+            <g
+              key={n}
+              transform={'rotate(' + a + ' 470 550)'}
+              fill={Math.abs(n) >= limit - 1 ? '#ff9560' : '#ffedc6'}
+            >
+              <path d="M466 146h8v20h-8z" />
+              {n < limit && <path d="M493 147h4v9h-4z M513 149h4v9h-4z" opacity=".5" />}
+              {n !== position && (
+                <text
+                  x="470"
+                  y="207"
+                  textAnchor="middle"
+                  transform={'rotate(' + -a + ' 470 193)'}
+                  fontSize="42"
+                >
+                  {sign(n)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        <g className="needle" style={{ transform: 'rotate(' + angle + 'deg)' }}>
+          <path d="M470 550V263" stroke="#a73900" strokeWidth="16" />
+          <path d="M470 550V263" stroke="#ffce50" strokeWidth="11" strokeDasharray="18 3" />
+          <circle cx="470" cy="263" r="43" fill="url(#spark)" className="fireball" />
+          <g transform={'rotate(' + -angle + ' 470 214)'}>
+            <rect
+              x="436"
+              y="192"
+              width="68"
+              height="44"
+              fill="#320d0b"
+              stroke="#ffb334"
+              strokeWidth="4"
+            />
+            <text x="470" y="228" textAnchor="middle" fontSize="43" fill="#fff2bf">
+              {sign(position)}
+            </text>
+          </g>
+        </g>
+      </svg>
+      <div className="pivot" />
+    </div>
+  );
+}
+
+function PlayingCard({ id, mini = false, style, hidden, kind = '', ...props }) {
+  const face = label(id),
+    value = signed(id);
+  const Tag = mini ? 'span' : 'button';
+  return (
+    <Tag
+      {...props}
+      style={style}
+      className={'paper ' + kind + (suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
+    >
+      <span>{face}</span>
+      <b>{mini ? face.slice(-1) : sign(value)}</b>
+      <span>{face}</span>
+    </Tag>
+  );
+}
+
+export function ForgeBoard({
+  run,
+  sound,
+  onBack,
+  refs,
+  canFlip,
+  canBank,
+  flip,
+  bank,
+  steer,
+  discardPick,
+  cancel,
+  pot,
+  multiplier,
+  payout,
+  flight,
+  legal,
+  idle,
+  children,
+}) {
+  const [detail, setDetail] = useState('');
+  const gate = run.encounterIndex + 1,
+    { engineState: s, effectiveTarget: goal } = run.encounter;
+  const { deal: d, lastAction: last } = s;
+  const factors = [
+    ['SWING', d.W + 1, 'Cross zero without landing on it.'],
+    ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
+    ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
+  ];
+  const crossing =
+    gate === 2 && d.S !== 0 && d.hand.some((id) => applySwing(d.S, d.W, signed(id), 10).swung);
+  const hint = discardPick
+    ? 'REMOVE A CARD'
+    : last?.snap
+      ? 'SNAP · POT LOST'
+      : last?.zeroBreak
+        ? 'ZERO · MULTIPLIERS RESET'
+        : last?.type === 'bank'
+          ? '+' + last.points + ' BANKED'
+          : crossing
+            ? d.S > 0
+              ? '← CROSS THE CENTER'
+              : 'CROSS THE CENTER →'
+            : Math.abs(d.S) >= 8
+              ? '» NEAR THE LIMIT «'
+              : last?.swung && gate > 1
+                ? 'SWING +' + last.gain
+                : last?.destination === 'discard'
+                  ? 'DISCARDED'
+                  : !d.plays
+                    ? 'FLIP TO START'
+                    : 'STAY INSIDE ±10';
+  const cards = d.pot.slice(-3);
+  return (
+    <main className={'forge board gate' + gate} onClick={() => setDetail('')}>
+      <header>
+        <button aria-label="Back to map" onClick={onBack}>
+          ‹
+        </button>
+        <div className="nameplate">
+          THE ASH BUTCHER<small>GATE {gate} / 3</small>
+        </div>
+        <Sound sound={sound} />
+      </header>
+      <div className="goal" ref={refs.gold}>
+        <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
+        <span>
+          <Coin /> {d.T} / {goal}
+        </span>
+      </div>
+      <section className="instrument" ref={refs.meter}>
+        <Furnace position={d.S} guide={crossing} />
+        {last?.snap && (
+          <strong className="broken" key={d.pos + '-' + d.hand.length}>
+            SNAP · {sign(last.to)}
+          </strong>
+        )}
+      </section>
+      <div className="math">
+        <span>
+          <small>POT</small>
+          {pot}
+        </span>
+        ×
+        <span>
+          <small>MULTIPLIER</small>
+          {multiplier}
+        </span>
+        =
+        <span className={payout > 999 ? 'long' : ''}>
+          <Coin />
+          {payout}
+        </span>
+      </div>
+      <div className="tiers">
+        {factors.map(
+          ([title, n, help], i) =>
+            (i === 1 || (i === 0 && gate >= 2) || (i === 2 && gate === 3)) && (
+              <button
+                key={title}
+                className={title}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDetail(detail === help ? '' : help);
+                }}
+              >
+                {title} <span>×{n}</span>
+              </button>
+            ),
+        )}
+        {detail && <aside role="status">{detail}</aside>}
+      </div>
+      <section className="tray" ref={refs.pot}>
+        <div className="pile" ref={refs.cards}>
+          {gate > 1 && 'POT'}
+          {cards.map((id, i) => (
+            <PlayingCard
+              key={id}
+              mini
+              id={id}
+              data-pot-card={id}
+              hidden={flight?.destination === 'pot' && flight.card === id}
+              style={{ '--angle': (i - (cards.length - 1) / 2) * 11 + 'deg' }}
+            />
+          ))}
+          {!cards.length && gate === 1 && <div className="backs" aria-label="Face-down deck" />}
+        </div>
+        <div className="prompt" role="status">
+          {gate === 1 && !last?.snap && last?.type !== 'bank'
+            ? d.plays
+              ? 'STAY INSIDE ±10'
+              : 'TAP FLIP'
+            : hint}
+        </div>
+        <div className="stack" ref={refs.discard}>
+          DECK
+          <br />
+          {d.deck.length - d.pos}
+        </div>
+      </section>
+      {gate > 1 && (
+        <section className="holding">
+          <div>{discardPick ? <button onClick={cancel}>REMOVE ONE · CANCEL</button> : 'YOUR HAND'}</div>
+          <div className="fan" ref={refs.hand}>
+            {d.hand.map((id, index) => {
+              const o = applySwing(d.S, d.W, signed(id), 10);
+              const kind = discardPick
+                ? 'pick'
+                : o.snap
+                  ? 'unsafe'
+                  : o.swung && (gate === 3 || idle)
+                    ? 'good'
+                    : '';
+              const enabled = legal.some((a) =>
+                discardPick
+                  ? a.type === 'bank' && a.dropIndex === index
+                  : a.type === 'steer' && a.index === index,
+              );
+              return (
+                <PlayingCard
+                  key={id}
+                  id={id}
+                  kind={kind}
+                  data-hand-card={id}
+                  aria-label={
+                    label(id) +
+                    ' ' +
+                    sign(signed(id)) +
+                    (discardPick ? ' remove' : o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
+                  }
+                  disabled={!enabled}
+                  onClick={(e) => steer(index, e.currentTarget)}
+                />
+              );
+            })}
+          </div>
+        </section>
+      )}
+      <footer>
+        <button
+          className="metal flip"
+          aria-label="FLIP"
+          ref={refs.flip}
+          disabled={!canFlip || discardPick}
+          onClick={flip}
+        ></button>
+        <button className="metal bank" ref={refs.bank} disabled={!canBank || discardPick} onClick={bank}>
+          BANK
+          <span>
+            <Coin />+{payout}
+          </span>
+          {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
+        </button>
+      </footer>
+      {children}
+    </main>
+  );
+}

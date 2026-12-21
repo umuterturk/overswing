@@ -195,7 +195,7 @@ export function stepOverswing(s,a,rules={}){
     d.discard.push(...crowned);
     d.crownBonus=0;
     const oldCap=d.handCap;
-    d.handCap=Math.max(2,d.handCap-effective.bankCapacityLoss);d.bankCount++;
+    d.handCap=d.handCap===0?0:Math.max(2,d.handCap-effective.bankCapacityLoss);d.bankCount++;
     let dropped=null;
     if(d.hand.length>d.handCap){
       dropped=d.hand.splice(d.hand.indexOf(requestedDrop),1)[0];

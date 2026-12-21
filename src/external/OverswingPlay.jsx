@@ -1,3 +1,4 @@
+import {ForgeBoard,Furnace} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
@@ -572,6 +573,21 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       The fewer cards remain, the higher the Gold price.</p>
     <button type="button" className="os8-help-return" onClick={()=>setHelpOpen(false)}>BACK TO GAME</button>
   </section>;
+  if(journey?.opening)return <ForgeBoard run={journey} sound={sound} onBack={onBack}
+    refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
+      discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
+    canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
+    bank={bank} steer={doSteer} discardPick={discardPick} cancel={()=>setDiscardPick(false)}
+    pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
+    {flight&&<FlipFlight flight={flight} onFinish={serial=>
+      setFlight(current=>current?.serial===serial?null:current)}/>}
+    {summonFlight&&<SummonFlight flight={summonFlight} onFinish={serial=>
+      setSummonFlight(current=>current?.serial===serial?null:current)}/>}
+    {coinBurst&&<BankCoinBurst burst={coinBurst} onFinish={serial=>
+      setCoinBurst(current=>current?.serial===serial?null:current)}/>}
+    {potCrack&&<PotCrack key={potCrack.serial} crack={potCrack} onFinish={serial=>
+      setPotCrack(current=>current?.serial===serial?null:current)}/>}
+  </ForgeBoard>;
   return <div className={'os8'+(fullView?' os8-full':'')+(idleHint?' os8-idle':'')}>
     <header className="os8-head">
       <div className="os8-brand"><span>{tutorial?'GUIDED TRAINING':isJourney?'THE LAST FLAME':'V13 · ARCADE MODE'}</span><h2>OVER<span>SWING</span></h2></div>
@@ -615,8 +631,10 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       ◇ EMBER SHIELD ARMED · NEXT FLIP PROTECTED
     </div>}
     <section className="os8-meter" ref={meterRef} aria-label={'Swing '+val(d.S)}>
-      <DoomFire className="os8-meter-fire" width={92} height={36}/>
-      <FlameMeter position={d.S} limit={limit} action={s.lastAction}/>
+      {isJourney?<Furnace position={d.S} limit={limit}/>:<>
+        <DoomFire className="os8-meter-fire" width={92} height={36}/>
+        <FlameMeter position={d.S} limit={limit} action={s.lastAction}/>
+      </>}
       {impact&&<SwingImpact key={impact.serial} impact={impact}/>}
       <div className="os8-zero-warning">ZERO BREAK = RESET MULTIPLIERS · CROSS ZERO = SWING</div>
     </section>

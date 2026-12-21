@@ -1,3 +1,5 @@
+import {ForgeHome,GateResult} from '../forge/Forge.jsx';
+import {startOpening} from './overswingJourney.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import OverswingPlay from './OverswingPlay.jsx';
@@ -319,6 +321,12 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   if(view==='market')return <OverswingMarket progress={progress}
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
+  if(!run&&!progress.clearedChapterIds.length&&!progress.lifetimeGold&&view==='journey')
+    return <ForgeHome sound={sound} onPlay={()=>{sound.unlock();setRun(startOpening());}}/>;
+  if(run?.opening&&view==='journey'&&!(bankTransition&&run.phase==='choosing_relic')&&!(lossTransition&&run.phase==='retry_offer')&&
+      ['choosing_relic','retry_offer'].includes(run.phase))
+    return <GateResult run={run} sound={sound} onContinue={()=>setRun(current=>
+      stepJourney(current,{type:current.phase==='retry_offer'?'REPLAY_GATE':'SKIP_RELIC'}))}/>;
   if(!run||view==='menu'||view==='map')return <main className="oj-shell oj-home oj-map-home" onPointerDown={sound.unlock}>
     <header className="oj-title">
       <OverswingSoundControls sound={sound} className="oj-main-audio"/>
@@ -350,7 +358,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
         setBriefingReady(false);
         setIntroVisible(true);
       }}
-      onQuick={()=>{sound.unlock();setView('quick');}}
+      onQuick={()=>{sound.unlock();quickRestart('tutorial');setView('quick');}}
       activeRun={run&&!['won','lost','abandoned'].includes(run.phase)?()=>setView('journey'):null}/>
   </main>;
   if(run.phase==='playing'||(bankTransition&&
@@ -359,7 +367,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     (lossTransition&&run.phase==='retry_offer'&&
      potCrackForAction(run.encounter?.engineState?.lastAction)))
     return <div className="oj-shell oj-playing">
-    <OverswingPlay s={run.encounter.engineState} act={play} onWild={useWild}
+    <OverswingPlay key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
       onReveal={purchaseReveal} purchasePending={!!pendingPurchase}
       journey={run} fullView={fullView} onBack={()=>setView('menu')}
       sound={sound}/>
@@ -375,7 +383,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   </main>;
   return null;
   })();
-  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
+  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} prepared={!introVisible||briefingReady}
         onContinue={()=>{sound.setAtmosphere('menu');setBriefingReady(true);}}

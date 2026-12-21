@@ -1,3 +1,4 @@
+import {openingDeal,openingRules} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 import {ROYAL_NAMES,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
@@ -124,6 +125,7 @@ export function isValidJourney(run){
     run.encounter.engineState?.version===14;
 }
 export function journeyRules(run){
+  if(run.opening)return {...BASE_RELIC_RULES,...openingRules(run.encounterIndex)};
   const stage=campaignLevel(run.levelNumber||1);
   const rules={...BASE_RELIC_RULES,...(stage?.rules||{})};
   const available=new Set(run.relicIds.filter(id=>!(run.encounter.relicUses[id]>0)));
@@ -190,6 +192,10 @@ export function journeyRelicPrice(run){
 }
 export function stepJourney(run,command){
   if(!isValidJourney(run)||!command||typeof command!=='object')return run;
+  if(run.opening && run.phase==='retry_offer' && command.type==='REPLAY_GATE'){
+    return {...run,phase:'playing',completedEncounters:run.completedEncounters.slice(0,-1),
+      encounter:openingDeal(run.encounter,run.encounterIndex)};
+  }
   if(command.type==='ABANDON'){
     if(run.phase==='won'||run.phase==='lost'||run.phase==='abandoned')return run;
     return {...run,phase:'abandoned',offeredRelicIds:[]};
@@ -234,6 +240,7 @@ export function stepJourney(run,command){
     if(buying&&(!run.offeredRelicIds.includes(command.relicId)||
        !LAST_FLAME_RELICS[command.relicId]||
        journeyGoldBalance(run)<price))return run;
+    const encounter=dealFor(run.runSeed,nextIndex,run.equippedRoyals,run.levelNumber||1,run.royalSeed);
     return {...run,phase:'playing',encounterIndex:nextIndex,retryCount:0,
       revealedCardIds:[],revealPurchaseCount:0,
       wildUsedIds:[],wildShieldArmed:false,
@@ -244,7 +251,7 @@ export function stepJourney(run,command){
       purchasedRelicIds:buying?[...(run.purchasedRelicIds||run.relicIds),command.relicId]:
         (run.purchasedRelicIds||run.relicIds),
       shopForGate:null,offeredRelicIds:[],
-      encounter:dealFor(run.runSeed,nextIndex,run.equippedRoyals,run.levelNumber||1,run.royalSeed)};
+      encounter:run.opening?openingDeal(encounter,nextIndex):encounter};
   }
   if(run.phase!=='playing')return run;
   if(command.type==='BUY_REVEAL'){
@@ -293,13 +300,13 @@ export function stepJourney(run,command){
   const snapCount=old.snapCount+(engine.lastAction?.snap?1:0);
   const content=LAST_FLAME.encounters[run.encounterIndex];
   const objective=content.objective;
-  const effectiveTarget=Math.round(content.target*
+  const effectiveTarget=run.opening?old.effectiveTarget:Math.round(content.target*
     campaignLevel(run.levelNumber||1).targetScale)+
     (objective?.type==='snap_target_tax'?snapCount*objective.pointsPerSnap:0);
   const encounter={...old,engineState:engine,relicUses:uses,snapCount,effectiveTarget};
   const advanced={...run,encounter,wildEvents:nextWildEvents,
     wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
-  if(engine.status!=='over')return advanced;
+  if(engine.status!=='over'&&!(run.opening&&engine.deal.T>=effectiveTarget))return advanced;
   const finalScore=overswingFinal(engine);
   const result={id:content.id,finalScore,target:effectiveTarget,
     snaps:snapCount,passed:finalScore>=effectiveTarget};
@@ -514,4 +521,9 @@ export function recordJourneyProgress(progress,run){
     clearedChapterIds:run.phase==='won'?
       [...new Set([...old.clearedChapterIds,LAST_FLAME.id,
         campaignLevel(run.levelNumber||1).id])]:old.clearedChapterIds};
+}
+
+export function startOpening(seed=Date.now()){
+  const run=startJourney(seed,0,1,[],{rewardAvailable:true});
+  return {...run,opening:true,encounter:openingDeal(run.encounter,0)};
 }

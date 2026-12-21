@@ -65,11 +65,11 @@ test('PREPARE crossfades the controls without replacing the cinematic portrait',
   const jsx=read('OverswingJourney.jsx'),intro=read('OverswingEnemy.jsx');
   const css=read('overswingEnemy.css');
   assert.match(jsx,/setIntroVisible\(true\)/);
-  assert.ok(jsx.includes("prepared={!introVisible||briefingReady}"));
+  assert.ok(jsx.includes("prepared={!direct&&(!introVisible||briefingReady)}"));
   assert.ok(jsx.includes("run?.phase==='choosing_relic'&&!bankTransition&&createPortal("));
   assert.match(jsx,/<OverswingGateBriefing run=\{run\} embedded/);
   assert.doesNotMatch(jsx,/setIntroClosing\(true\)/);
-  assert.match(intro,/PREPARE FOR GATE/);
+  assert.ok(intro.includes("{direct?'ENTER':'PREPARE FOR'} GATE"));
   assert.match(intro,/oe-intro-embers/);
   assert.equal(intro.match(/<EnemyPortrait level=\{level\}/g)?.length,1,
     'a single portrait throughout preparation');
@@ -86,7 +86,7 @@ test('cinematic intro portals outside fullscreen scale and survives refresh with
   assert.ok(jsx.includes("if(run.phase==='choosing_relic')return null;"));
   assert.ok(jsx.includes("run?.phase==='choosing_relic'&&!bankTransition&&createPortal("));
   assert.ok(jsx.includes("document.body)"));
-  assert.ok(jsx.includes("prepared={!introVisible||briefingReady}"));
+  assert.ok(jsx.includes("prepared={!direct&&(!introVisible||briefingReady)}"));
   assert.ok(jsx.includes("<OverswingGateBriefing run={run} embedded"));
   assert.ok(!jsx.includes("if(run.phase==='choosing_relic')return <OverswingGateBriefing"));
   assert.ok(intro.includes("oe-intro-image-shell"));

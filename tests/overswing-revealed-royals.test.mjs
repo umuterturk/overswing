@@ -17,13 +17,16 @@ test('all twelve J/Q/K combinations retain their authentic red or black suits',(
     assert.equal(rank(id),{J:11,Q:12,K:13}[royal]);
   }
 });
-test('character faces are absent, replaced with suit-aware engraved gold Royals',()=>{
+test('Scout illustration appears on discovery while hand cards keep their suits',()=>{
   const play=source('OverswingPlay.jsx');
   const journey=source('OverswingJourney.jsx');
   const gallery=source('RevealedCards.jsx');
   for(const jsx of [play,journey,gallery])assert.doesNotMatch(jsx,/RoyalPortrait/);
   assert.match(source('OverswingMarket.jsx'),/om-royal-symbol/);
-  assert.match(journey,/oj-royal-large-insignia/);
+  const discovery=source('../forge/Discovery.jsx');
+  assert.match(discovery,/scout\.webp/);
+  assert.match(discovery,/<img src=\{scoutArt\} alt="Jack"/);
+  assert.doesNotMatch(play,/scoutArt/);
   assert.match(play,/royalRank\(id\)\?' os8-royal'/);
   assert.match(play,/suit\(id\)<2\?'os8-red':'os8-black'/);
   const css=source('overswingVisualFix.css');

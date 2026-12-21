@@ -24,7 +24,7 @@ test('each PREPARE creates a fresh three-gate run and settles the old run once',
   assert.equal(next.progress.totalRuns,1,'restarting abandons one attempt');
   assert.equal(next.progress.wins,0);
   assert.equal(next.progress.recordedRunIds.includes(playing.runId),true);
-  assert.equal(next.run.offeredRelicIds.length,3);
+  assert.deepEqual(next.run.offeredRelicIds,[],'restarting level 1 never exposes a shop');
   assert.deepEqual(next.run.relicIds,[]);
   assert.deepEqual(next.run.wildUsedIds,[]);
   assert.equal(next.run.retryCount,0);
@@ -46,7 +46,8 @@ test('repeated PREPARE resets even an untouched first-gate briefing',()=>{
   assert.equal(second.progress.totalRuns,1);
   assert.equal(second.run.runSeed,701);
   assert.equal(second.run.phase,'choosing_relic');
-  assert.notDeepEqual(second.run.offeredRelicIds,[]);
+  assert.deepEqual(second.run.offeredRelicIds,[]);
+  assert.notDeepEqual(first.run.encounter.engineState.deal.deck,second.run.encounter.engineState.deal.deck);
 
   const third=resetJourneyAtLevel(second.progress,second.run,1,702);
   assert.equal(third.progress.totalRuns,2);

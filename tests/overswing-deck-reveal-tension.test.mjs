@@ -114,7 +114,7 @@ test('Success never displays GAME OVER on a campaign gate and ZERO is layered ab
   assert.match(css,/\.os8-impact\.os8-impact-over-card/);
   assert.match(css,/z-index:1076/);
 });
-test('Secondary actions use pixel icons, Royals are gilded without portraits',()=>{
+test('Secondary actions use pixel icons, Royal gameplay buttons stay compact',()=>{
   const icon=file('OverswingAbilityIcon.jsx');
   for(const id of ['shuffle','polarity','shield','revealed'])
     assert.ok(icon.includes(id+':<>'));
@@ -122,7 +122,8 @@ test('Secondary actions use pixel icons, Royals are gilded without portraits',()
   const game=file('OverswingPlay.jsx'),journey=file('OverswingJourney.jsx');
   assert.doesNotMatch(game,/RoyalPortrait/);
   assert.doesNotMatch(journey,/RoyalPortrait/);
-  assert.match(journey,/oj-royal-large-insignia/);
+  assert.match(journey,/<Discovery id=\{newRoyal\} royal/);
+  assert.doesNotMatch(game,/scout\.webp/);
   const css=file('overswingVisualFix.css');
   assert.match(css,/\.os8-ability-shuffle/);
   assert.match(css,/\.os8-ability-polarity/);

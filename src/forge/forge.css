@@ -641,9 +641,22 @@
   font-size: 5.9cqw;
 }
 .board .fan .paper {
-  padding: 1.1cqw 0.55cqw;
+  /* The Forge font draws low in its line box. Place each corner independently
+     so even a three-character value cannot push the lower rank into the bevel. */
+  padding: 0;
+  justify-content: center;
   line-height: 1;
   font-size: 4.7cqw;
+}
+.board .fan .cardCorner {
+  position: absolute;
+  top: .95cqw;
+  left: 1cqw;
+  line-height: .85;
+  letter-spacing: 0;
+}
+.board .fan .cardCorner.lower {
+  inset: auto 1cqw 1.25cqw auto;
 }
 .board .fan b {
   font-size: 9cqw;
@@ -827,6 +840,7 @@
   min-width: 27%;
 }
 .board .fan .paper b {
+  transform: translateY(-.07em);
   white-space: nowrap;
 }
 .forge .holding button.pick {
@@ -928,7 +942,6 @@
 .campaign .fan .paper {
   height: 94%;
   min-width: 0;
-  padding: 1cqw 0.3cqw;
   font-size: 4.3cqw;
 }
 .campaign .fan .paper.royal {
@@ -936,7 +949,7 @@
   border-color: #f7aa42;
 }
 .campaign .fan:has(:nth-child(7)) .paper {
-  font-size: 3.8cqw;
+  font-size: 3.6cqw;
 }
 .campaign .fan:has(:nth-child(7)) b {
   font-size: 6.35cqw;
@@ -957,7 +970,7 @@
 }
 .campaign .os8-controls {
   display: grid;
-  grid-template-rows: 55% 42%;
+  grid-template-rows: 57% 40%;
   gap: 3%;
   padding: 1% 2% 2%;
   min-height: 0;
@@ -1000,6 +1013,28 @@
 }
 .campaign .os8-bank .os-gold-amount {
   font: 400 5.3cqw/0.88 Forge;
+}
+.campaign .os8-bank .os-gold-coin {font-size: .79em}
+.campaign .os8-actions button.os8-bank:has(em) {
+  padding: 0 0 .75cqw;
+}
+.campaign .os8-actions .os8-bank:has(em) b {
+  transform: translateY(.25cqw);
+  font-size: 6cqw;
+}
+.campaign .os8-actions .os8-bank:has(em) small {
+  display: flex;
+  font-size: inherit;
+}
+.campaign .os8-bank:has(em) .os-gold-amount {
+  font-size: 4.8cqw;
+}
+.campaign .os8-actions button.os8-bank em {
+  transform: translateY(-.35cqw);
+  margin: 0;
+  font-size: 3.5cqw;
+  color: #ffe6aa;
+  white-space: nowrap;
 }
 .forge .metal.flip:has(.flipCount) {
   background: linear-gradient(#ac181d, #620508);
@@ -1049,9 +1084,9 @@
 .campaign .os8-abilities .os8-ability {
   height: 100%;
   display: grid;
-  grid-template-columns: 27% minmax(0, 1fr);
+  grid-template-columns: 30% minmax(0, 1fr);
   grid-template-rows: 1fr 1fr;
-  padding: 1.2cqw 0.3cqw 0.4cqw;
+  padding: .8cqw .55cqw .7cqw;
   min-height: 0;
   gap: 0;
   border: 1px solid #be8455;
@@ -1059,7 +1094,8 @@
 }
 .campaign .os8-ability .os8-ability-pixel-icon {
   grid-row: span 2;
-  width: 6cqw;
+  justify-self: center;
+  width: min(6cqw, 95%);
   height: 6cqw;
   align-self: center;
 }

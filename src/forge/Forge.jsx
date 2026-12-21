@@ -268,9 +268,9 @@ function PlayingCard({ id, mini = false, cue, style, hidden, kind = '', ...props
       style={style}
       className={'paper ' + kind + (!queen && suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
     >
-      <span>{face}</span>
+      <span className="cardCorner">{face}</span>
       <b>{mini ? face.slice(-1) : queen ? '±12' : sign(value)}</b>
-      <span>{face}</span>
+      <span className="cardCorner lower">{face}</span>
       {cue && <Finger />}
     </Tag>
   );

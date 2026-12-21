@@ -1,3 +1,5 @@
+import {campaignDeck} from '../forge/deals.js';
+import {campaignGoal,bossPenalty} from './overswingCampaign.js';
 import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
@@ -32,15 +34,19 @@ function drawRandom(seed){
     return ((t^(t>>>14))>>>0)/4294967296;
   };
 }
-function dealFor(runSeed,index,equippedRoyals=[],levelNumber=1,royalSeed=journeySeed(runSeed,0,'royals')){
+export function gateGoal(level,index){
+  return campaignGoal(level,index)??Math.round(LAST_FLAME.encounters[index].target*campaignLevel(level).targetScale);
+}
+function dealFor(runSeed,index,equippedRoyals,levelNumber,royalSeed){
+  const seed=journeySeed(runSeed,index,'deck');
   const config=LAST_FLAME.encounters[index],level=campaignLevel(levelNumber);
   const royals=royalCardsForLoadout(equippedRoyals,royalSeed);
   // A gate has one immutable deck seed: retries reset the exact same deal,
   // including the opening hand and subsequent FLIPs.
   return {encounterId:config.id,engineState:newOverswing({
-    seed:journeySeed(runSeed,index,'deck'),mode:'short',royals,
+    seed,mode:'short',royals,deckOverride:campaignDeck(seed,levelNumber,level.rules.maxHandSize||8),
     initialHandSize:level.rules.maxHandSize||8
-  }),effectiveTarget:Math.round(config.target*level.targetScale),
+  }),effectiveTarget:gateGoal(levelNumber,index),
   snapCount:0,relicUses:{}};
 }
 // One new lesson per level. Keep 5 free for practice before the Scout.
@@ -186,8 +192,7 @@ function wildEvent(run,id,amount,source){
   return [...run.wildEvents,{id:run.runId+'|wild:'+source,wildId:id,amount}];
 }
 function gateBaseTarget(run){
-  const gate=LAST_FLAME.encounters[run.encounterIndex];
-  return Math.round(gate.target*campaignLevel(run.levelNumber||1).targetScale);
+  return gateGoal(run.levelNumber,run.encounterIndex);
 }
 export function journeyRetryPrice(run){
   if(run.retryCount>=RETRY_PRICE_RATES.length)return 0;
@@ -206,7 +211,7 @@ export function journeyRelicPrice(run){
   const gateIndex=run.shopForGate??run.encounterIndex+1;
   const gate=LAST_FLAME.encounters[gateIndex];
   if(!gate)return 0;
-  const target=Math.round(gate.target*campaignLevel(run.levelNumber||1).targetScale);
+  const target=gateGoal(run.levelNumber,gateIndex);
   return Math.max(10,Math.round(target*RELIC_PRICE_RATE/10)*10);
 }
 export function stepJourney(run,command){
@@ -324,9 +329,8 @@ export function stepJourney(run,command){
   const snapCount=old.snapCount+(engine.lastAction?.snap?1:0);
   const content=LAST_FLAME.encounters[run.encounterIndex];
   const objective=content.objective;
-  const effectiveTarget=run.opening?old.effectiveTarget:Math.round(content.target*
-    campaignLevel(run.levelNumber||1).targetScale)+
-    (objective?.type==='snap_target_tax'?snapCount*objective.pointsPerSnap:0);
+  const effectiveTarget=run.opening?old.effectiveTarget:gateGoal(run.levelNumber,run.encounterIndex)+
+    (objective?.type==='snap_target_tax'?snapCount*bossPenalty(run.levelNumber):0);
   const encounter={...old,engineState:engine,relicUses:uses,snapCount,effectiveTarget};
   const advanced={...run,encounter,wildEvents:nextWildEvents,
     wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
@@ -582,7 +586,7 @@ export function levelPreview(search,seed=Date.now()){
   const royals=cleared.map(item=>royalReward(item.number)).filter(Boolean);
   // Assume previous gates earned their targets. No optional purchases or Wild picks.
   const gold=cleared.reduce((total,item)=>total+(item.number===1?60+180+450:
-    LAST_FLAME.encounters.reduce((sum,gate)=>sum+Math.round(gate.target*item.targetScale),0)),0);
+    LAST_FLAME.encounters.reduce((sum,_,index)=>sum+gateGoal(item.number,index),0)),0);
   const progress={...EMPTY_JOURNEY_PROGRESS,totalRuns:cleared.length,wins:cleared.length,
     lifetimeGold:gold,ownedRoyalIds:royals,equippedRoyalIds:royals,seenRoyalIds:royals.filter(id=>id!==royalReward(stage.number-1)),
     discoveredRelicIds:Object.keys(relicLevels).filter(id=>relicLevels[id]<stage.number),

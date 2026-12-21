@@ -34,3 +34,14 @@ export function campaignRuleLabels(level){
   if(r.bankTax)labels.push('BANK TAX '+r.bankTax+'%');
   return labels.length?labels:['STANDARD RULES'];
 }
+
+// First-attempt calibration. Flip caps and narrower bounds reduce the
+// attainable pot, so a harder level can have a lower nominal goal.
+const milestones=[
+  null,null,
+  [700,850,950,15], [730,880,965,20], [660,750,830,25], [900,1010,1100,30],
+  [930,1100,1300,35], [850,990,1130,40], [755,890,1020,45],
+  [980,1240,1550,55], [975,1230,1520,60], [890,1100,1340,65], [720,875,1020,35]
+];
+export const campaignGoal=(level,gateIndex)=>milestones[level]?.[gateIndex];
+export const bossPenalty=level=>milestones[level]?.[3]??200;

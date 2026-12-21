@@ -4,7 +4,7 @@ import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
 import {campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
-import {journeyGoldBalance,journeyRelicPrice} from './overswingJourney.js';
+import {gateGoal,journeyGoldBalance,journeyRelicPrice} from './overswingJourney.js';
 import GoldAmount from './GoldCoin.jsx';
 import './overswingGateBriefing.css';
 
@@ -24,7 +24,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBac
 
       <div className="og-top">
         <strong>{gate.title}</strong>
-        <span>TARGET <GoldAmount value={Math.round(gate.target*level.targetScale)}/></span>
+        <span>TARGET <GoldAmount value={gateGoal(level.number,gateIndex)}/></span>
       </div>
       <div className="og-rules">{campaignRuleLabels(level).map(label=>
         <span key={label}>{label}</span>)}</div>

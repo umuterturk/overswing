@@ -44,7 +44,7 @@ test('main page, journey preparation, purchases, retries and results show the sa
   assert.match(jsx,/<GoldAmount value=\{journeyGoldBalance\(run\)\}\/>/);
   assert.match(jsx,/<GoldAmount value=\{journeyRunScore\(run\)\} size="lg"\/>/);
   assert.match(jsx,/<GoldAmount value=\{row\.finalScore\}\/>/);
-  assert.match(briefing,/<GoldAmount value=\{Math\.round\(gate\.target\*level\.targetScale\)\}\/\>/);
+  assert.match(briefing,/<GoldAmount value=\{gateGoal\(level\.number,gateIndex\)\}\/\>/);
   assert.doesNotMatch(jsx,/✦ \{fmt\(progress\.lifetimeGold/);
   assert.doesNotMatch(jsx,/BUY \{fmt\(price\)\} G/);
   assert.doesNotMatch(jsx,/\{fmt\(journeyGoldBalance\(run\)\)\} G/);

@@ -1,3 +1,5 @@
+import {GateTrack} from './Gates.jsx';
+import {bossPenalty} from '../external/overswingCampaign.js';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import atlas from './atlas.webp';
 import { opponentForLevel } from '../external/overswingEnemies.js';
@@ -410,9 +412,7 @@ export function ForgeBoard({
         </button>
         <div className="nameplate">
           {opponent.name}
-          <small>
-            {!run.opening && 'LEVEL ' + level + ' · '}GATE {run.encounterIndex + 1} / 3
-          </small>
+          <GateTrack level={level} gate={run.encounterIndex+1} />
         </div>
         <Sound sound={sound} />
       </header>
@@ -429,7 +429,7 @@ export function ForgeBoard({
           </span>
           {rules.bankTax > 0 && <span>TAX {rules.bankTax}%</span>}
           {rules.maxFlips && <span>FLIPS {rules.maxFlips - d.flips}</span>}
-          {run.encounterIndex === 2 && <span>SNAP +200</span>}
+          {run.encounterIndex === 2 && <span>SNAP +{bossPenalty(level)}</span>}
           {relic && (
             <button
               onClick={(e) => {

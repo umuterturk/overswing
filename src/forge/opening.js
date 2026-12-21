@@ -1,10 +1,10 @@
-import { newOverswing } from '../external/engines.js';
+import { newOverswing, overswingPayout, applySwing, signed } from '../external/engines.js';
 
 // Ordinary card IDs, hand first. Keep the seeded order of every other draw.
 const gates = [
   { target: 60, hand: [], draws: [2, 11, 3, 24, 32] },
   { target: 180, hand: [14, 31, 28, 12], draws: [2, 13] },
-  { target: 450, hand: [29, 14, 33, 6, 25, 38], draws: [2, 26, 9] },
+  { target: 450, hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
 ];
 
 export function openingDeal(encounter, index) {
@@ -15,14 +15,30 @@ export function openingDeal(encounter, index) {
   const engineState = newOverswing({ seed, deckOverride, initialHandSize: hand.length || 2 });
   // No reserve or refills in the flip-only lesson.
   if (!hand.length) Object.assign(engineState.deal, { hand: [], handCap: 0, pos: 0 });
-  return { ...encounter, engineState, effectiveTarget: target, snapCount: 0 };
+  return { ...encounter, guided: true, engineState, effectiveTarget: target, snapCount: 0 };
 }
 
 export function openingRules(index) {
   return {
+    maxFlips: index === 2 ? 8 : null,
     enableSwingFactor: index > 0,
     enableJackpotFactor: index === 2,
     enableResonance: index === 2,
     bankCapacityLoss: index === 2 ? 1 : 0,
   };
+}
+
+// Restrict only the two teaching deals. Never strand a resumed legacy deal.
+export function openingActions(run, actions) {
+  const { encounterIndex: index, encounter } = run;
+  if (!encounter.guided || index > 1) return actions;
+  const { engineState: s, effectiveTarget } = encounter;
+  const d = s.deal;
+  const ready = d.T + overswingPayout(s, openingRules(index)) >= effectiveTarget;
+  const allowed = actions.filter((a) => {
+    if (ready) return a.type === 'bank';
+    if (!index || d.flips < 2) return a.type === 'flip';
+    return a.type === 'steer' && applySwing(d.S, d.W, signed(d.hand[a.index])).swung;
+  });
+  return allowed.length ? allowed : actions;
 }

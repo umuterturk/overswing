@@ -1,3 +1,5 @@
+import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
+import atlas from './atlas.webp';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { royalRank } from '../external/overswingRoyals.js';
 import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
@@ -5,6 +7,8 @@ import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
 import { label, signed, suit, applySwing } from '../external/engines.js';
 import './forge.css';
+import { Finger, Weld, useArrival, useHint } from './Effects.jsx';
+import './effects.css';
 
 const sign = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
 function Sparks() {
@@ -32,6 +36,14 @@ export function ForgeHome({ sound, onPlay }) {
         role="img"
         aria-label="The Ash Butcher. No one leaves the furnace whole."
       />
+      <div className="hot" aria-hidden="true" />
+      <div className="butcher" aria-hidden="true" />
+      <div className="pendant" aria-hidden="true">
+        <b />
+        {Array.from({ length: 9 }, (_, i) => (
+          <i key={i} style={{ '--delay': -i * 0.11 + 's', '--dx': ((i * 29) % 13) - 6 + 'cqw' }} />
+        ))}
+      </div>
       <Sparks />
       <Sound sound={sound} />
       <button type="button" className="play" aria-label="Play" onClick={onPlay} />
@@ -52,6 +64,13 @@ export function GateResult({ run, sound, onContinue }) {
       <span>
         <Coin /> {run.encounter.engineState.deal.T} / {run.encounter.effectiveTarget}
       </span>
+      <small>
+        {lost
+          ? 'Cross zero to build your multiplier'
+          : run.encounterIndex === 0
+            ? 'Next · Steer with your hand'
+            : 'Next · Flip across zero for Jackpot'}
+      </small>
       <button className="metal" onClick={onContinue}>
         {lost ? 'TRY AGAIN' : 'ENTER GATE ' + (run.encounterIndex + 2)}
       </button>
@@ -63,7 +82,12 @@ function Coin() {
   return <i className="mint" aria-hidden="true" />;
 }
 
-export function Furnace({ position, limit = 10, guide = false }) {
+function arc(from, to) {
+  const point = (a) =>
+    [470 + 281 * Math.sin((a * Math.PI) / 180), 550 - 281 * Math.cos((a * Math.PI) / 180)].join(' ');
+  return 'M' + point(from) + ' A281 281 0 0 ' + (from < to ? 1 : 0) + ' ' + point(to);
+}
+export function Furnace({ position, limit = 10, guide = false, preview, reaction, level }) {
   const angle = (85 * position) / limit;
   const danger = Math.abs(position) >= limit - 2;
   return (
@@ -73,6 +97,11 @@ export function Furnace({ position, limit = 10, guide = false }) {
       aria-label={'Pendulum ' + sign(position) + ' of ±' + limit}
     >
       <Sparks />
+      {reaction && (
+        <div key={position} className={'watcher ' + reaction} aria-hidden="true">
+          {level > 1 && <EnemyPortrait level={level} alt="" />}
+        </div>
+      )}
       <svg viewBox="0 0 941 600" preserveAspectRatio="none" aria-hidden="true">
         <defs>
           <radialGradient id="spark">
@@ -89,6 +118,33 @@ export function Furnace({ position, limit = 10, guide = false }) {
           </linearGradient>
         </defs>
         <path d="M63 550 A407 407 0 0 1 877 550Z" fill="url(#face)" />
+        <defs>
+          <clipPath id="patina">
+            <path d="M63 550 A407 407 0 0 1 877 550Z" />
+          </clipPath>
+        </defs>
+        <g clipPath="url(#patina)" opacity=".55">
+          <svg
+            x="63"
+            y="143"
+            width="407"
+            height="407"
+            viewBox="100 186 65 74"
+            preserveAspectRatio="none"
+          >
+            <image href={atlas} width="370" height="657" />
+          </svg>
+          <svg
+            x="470"
+            y="143"
+            width="407"
+            height="407"
+            viewBox="201 181 49 70"
+            preserveAspectRatio="none"
+          >
+            <image href={atlas} width="370" height="657" />
+          </svg>
+        </g>
         {[-1, 1].map((n) => (
           <path
             key={n}
@@ -100,6 +156,7 @@ export function Furnace({ position, limit = 10, guide = false }) {
         ))}
         <path
           d="M470 158V550"
+          className={guide ? 'lessonCenter' : ''}
           stroke={guide ? '#ffcc46' : '#873625'}
           strokeWidth={guide ? 6 : 3}
           strokeDasharray={guide ? '20 13' : 'none'}
@@ -115,7 +172,7 @@ export function Furnace({ position, limit = 10, guide = false }) {
             >
               <path d="M466 146h8v20h-8z" />
               {n < limit && <path d="M493 147h4v9h-4z M513 149h4v9h-4z" opacity=".5" />}
-              {n !== position && (
+              {
                 <text
                   x="470"
                   y="207"
@@ -125,25 +182,62 @@ export function Furnace({ position, limit = 10, guide = false }) {
                 >
                   {sign(n)}
                 </text>
-              )}
+              }
             </g>
           );
         })}
+        {preview != null && (
+          <path
+            className="route"
+            d={arc(angle, (85 * preview) / limit)}
+            stroke="#ffdb5c"
+            strokeWidth="7"
+            strokeDasharray="13 12"
+            fill="none"
+          />
+        )}
         <g className="needle" style={{ transform: 'rotate(' + angle + 'deg)' }}>
-          <path d="M470 550V263" stroke="#a73900" strokeWidth="16" />
-          <path d="M470 550V263" stroke="#ffce50" strokeWidth="11" strokeDasharray="18 3" />
-          <circle cx="470" cy="263" r="43" fill="url(#spark)" className="fireball" />
-          <g transform={'rotate(' + -angle + ' 470 214)'}>
+          {Array.from({ length: 14 }, (_, i) => (
+            <g key={i}>
+              <rect
+                x={i % 2 ? 464 : 459}
+                y={266 + i * 20}
+                width={i % 2 ? 12 : 22}
+                height="29"
+                rx="6"
+                fill="#3f160c"
+                stroke="#b35216"
+                strokeWidth="5"
+              />
+              <path
+                d={'M' + (i % 2 ? 466 : 461) + ' ' + (287 + i * 20) + 'v-16h9'}
+                stroke="#ffdf79"
+                strokeWidth="5"
+                fill="none"
+              />
+            </g>
+          ))}
+          <g className="fireball">
+            <circle cx="470" cy="263" r="58" fill="url(#spark)" />
+            <circle cx="470" cy="263" r="23" stroke="#ffbd32" strokeWidth="5" fill="#fff79c" />
+            <path
+              d="M448 271L432 249L451 259L462 218L479 258L501 234L490 273Z"
+              fill="#ffdf64"
+              className="lick"
+            />
+            <circle cx="470" cy="263" r="13" fill="#fff" />
+          </g>
+          <g transform={'rotate(' + -angle + ' 470 338)'}>
             <rect
               x="436"
-              y="192"
+              y="316"
               width="68"
               height="44"
               fill="#320d0b"
               stroke="#ffb334"
               strokeWidth="4"
             />
-            <text x="470" y="228" textAnchor="middle" fontSize="43" fill="#fff2bf">
+            <text x="470" y="352" textAnchor="middle" fontSize="43" fill="#fff2bf">
               {sign(position)}
             </text>
           </g>
@@ -154,7 +248,7 @@ export function Furnace({ position, limit = 10, guide = false }) {
   );
 }
 
-function PlayingCard({ id, mini = false, style, hidden, kind = '', ...props }) {
+function PlayingCard({ id, mini = false, cue, style, hidden, kind = '', ...props }) {
   const queen = royalRank(id) === 'Q';
   const face = queen ? 'Q' : label(id),
     value = signed(id);
@@ -168,6 +262,7 @@ function PlayingCard({ id, mini = false, style, hidden, kind = '', ...props }) {
       <span>{face}</span>
       <b>{mini ? face.slice(-1) : queen ? '±12' : sign(value)}</b>
       <span>{face}</span>
+      {cue && <Finger />}
     </Tag>
   );
 }
@@ -212,33 +307,70 @@ export function ForgeBoard({
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
     ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
   ];
-  const crossing =
-    gate === 2 && d.S !== 0 && d.hand.some((id) => applySwing(d.S, d.W, signed(id), limit).swung);
-  const hint = discardPick
-    ? 'REMOVE A CARD'
-    : last?.snap
-      ? 'SNAP · POT LOST'
-      : last?.zeroBreak
-        ? 'ZERO · MULTIPLIERS RESET'
-        : last?.type === 'bank'
-          ? '+' + last.points + ' BANKED'
-          : crossing
-            ? d.S > 0
-              ? '← CROSS THE CENTER'
-              : 'CROSS THE CENTER →'
-            : Math.abs(d.S) >= limit - 2
-              ? '» NEAR THE LIMIT «'
-              : last?.swung && gate > 1
-                ? 'SWING +' + last.gain
-                : last?.destination === 'discard'
-                  ? 'DISCARDED'
-                  : !d.plays
-                    ? 'FLIP TO START'
-                    : 'STAY INSIDE ±' + limit;
+  const guided = run.opening && run.encounter.guided;
+  const ready = run.opening && canBank && d.T + payout >= goal;
+  const arrival = useArrival(gate === 1 && ready, sound);
+  const locked = arrival === 'zoom' || arrival === 'land';
+  const elapsed = useHint([d.pos, d.hand.join(','), d.T, discardPick].join('/'), run.opening);
+  const crosses = legal.filter(
+    (a) => a.type === 'steer' && applySwing(d.S, d.W, signed(d.hand[a.index]), limit).swung,
+  );
+  const lesson = guided && gate === 2 && !ready && crosses.length > 0 && d.flips >= 2;
+  const first = lesson && d.plays === 2;
+  const guide = lesson && (first || elapsed >= 3000);
+  const suggest = lesson && elapsed >= (first ? 3000 : 8000);
+  const crossing = guide || (!guided && gate === 2 && crosses.length > 0);
+  const point = discardPick
+    ? legal.find((a) => a.type === 'bank')?.dropIndex
+    : suggest || (!ready && gate === 3 && run.opening && elapsed >= 8000)
+      ? crosses[0]?.index
+      : null;
+  const preview = first || suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
+  const flipCue =
+    guided &&
+    canFlip &&
+    !discardPick &&
+    !ready &&
+    ((gate < 3 && (!d.flips || elapsed >= 2000)) ||
+      (gate === 3 && !d.flips && elapsed >= 3000 && point == null));
+  const jackpot = gate === 3 && last?.swung && last.type === 'flip';
+  function prompt() {
+    if (discardPick) return 'CHOOSE A CARD TO DISCARD';
+    if (run.wildShieldArmed) return 'SHIELD ARMED';
+    if (ready) return 'BANK TO WIN';
+    if (d.T >= goal && !run.opening) return 'TARGET MET · FINISH DECK';
+    if (last?.snap) return 'SNAP · POT LOST';
+    if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
+    if (last?.type === 'bank') return '+' + last.points + ' BANKED';
+    if (gate === 1) return !d.plays ? 'TAP FLIP' : d.S === 9 ? 'DON’T PASS +10' : 'STAY INSIDE ±10';
+    if (guided && gate === 2 && d.flips < 2) return 'TAP FLIP';
+    if (lesson && !first && elapsed < 3000) return 'SWING +' + last.gain + ' · CROSS AGAIN';
+    if (crossing) return d.S > 0 ? '← CROSS THE CENTER' : 'CROSS THE CENTER →';
+    if (guided && gate === 3) {
+      if (elapsed >= 5000 && crosses.length) return 'STEER ACROSS ZERO';
+      if (!d.flips && !d.plays) return 'FLIP ACROSS ZERO';
+      if (!canFlip) return 'PLAY YOUR HAND';
+    }
+    if (jackpot) return 'JACKPOT ×' + d.jackpotFactor;
+    if (Math.abs(d.S) >= limit - 2) return '» NEAR THE LIMIT «';
+    if (last?.swung) return 'SWING +' + last.gain;
+    if (last?.destination === 'discard') return 'DISCARDED';
+    return d.plays ? 'STAY INSIDE ±' + limit : 'FLIP TO START';
+  }
   const cards = d.pot.slice(-3);
   return (
     <main
-      className={'forge board gate' + gate + (run.opening ? '' : ' campaign')}
+      className={
+        'forge board gate' +
+        gate +
+        (run.opening ? '' : ' campaign') +
+        ' ' +
+        arrival +
+        (discardPick ? ' choosing' : '') +
+        (lesson ? ' lesson' : '') +
+        (ready ? ' ready' : '') +
+        (d.T >= goal && run.opening ? ' brokenGate' : '')
+      }
       onClick={() => setDetail('')}
     >
       <header>
@@ -283,7 +415,14 @@ export function ForgeBoard({
         </div>
       )}
       <section className="instrument" ref={refs.meter}>
-        <Furnace position={d.S} guide={crossing} limit={limit} />
+        <Furnace
+          preview={preview}
+          level={level}
+          reaction={last?.snap ? 'rage' : last?.swung ? 'hurt' : 'idle'}
+          position={d.S}
+          guide={crossing}
+          limit={limit}
+        />
         {!last?.snap && impact}
         {last?.snap && (
           <strong className="broken" key={d.pos + '-' + d.hand.length}>
@@ -302,7 +441,7 @@ export function ForgeBoard({
           {multiplier}
         </span>
         {payout === pot * multiplier ? '=' : '→'}
-        <span className={payout > 999 ? 'long' : ''}>
+        <span key={payout} className={payout > 999 ? 'long' : ''}>
           <Coin />
           {payout}
         </span>
@@ -312,8 +451,8 @@ export function ForgeBoard({
           ([title, n, help], i) =>
             (i === 1 || (i === 0 && gate >= 2) || (i === 2 && gate === 3)) && (
               <button
-                key={title}
-                className={title}
+                key={title + n}
+                className={title + (n > 1 ? ' gained' : '')}
                 onClick={(e) => {
                   e.stopPropagation();
                   setDetail(detail === help ? '' : help);
@@ -340,16 +479,8 @@ export function ForgeBoard({
           ))}
           {!cards.length && gate === 1 && <div className="backs" aria-label="Face-down deck" />}
         </div>
-        <div className="prompt" role="status">
-          {run.wildShieldArmed
-            ? 'SHIELD ARMED'
-            : d.T >= goal && !run.opening
-              ? 'TARGET MET · FINISH DECK'
-              : gate === 1 && !last?.snap && last?.type !== 'bank'
-                ? d.plays
-                  ? 'STAY INSIDE ±10'
-                  : 'TAP FLIP'
-                : hint}
+        <div className={'prompt' + (jackpot ? ' bigHit' : '')} role="status">
+          {prompt()}
         </div>
         <div className="stack" ref={run.opening ? refs.discard : null}>
           DECK
@@ -361,9 +492,15 @@ export function ForgeBoard({
         <section className="holding">
           <div>
             {discardPick ? (
-              <button onClick={cancel}>REMOVE ONE · CANCEL</button>
+              <button onClick={cancel}>CANCEL</button>
             ) : run.opening ? (
-              'YOUR HAND'
+              gate === 3 ? (
+                'HAND · ' + (rules.maxFlips - d.flips) + ' FLIPS LEFT'
+              ) : lesson ? (
+                'TAP A CARD'
+              ) : (
+                'YOUR HAND'
+              )
             ) : (
               <>
                 HAND {d.hand.length}/{d.handCap} {d.crownBonus > 0 && ' · CROWN +' + d.crownBonus + '%'}
@@ -380,7 +517,7 @@ export function ForgeBoard({
                 ? 'pick'
                 : o.snap
                   ? 'unsafe'
-                  : o.swung && (gate === 3 || idle)
+                  : o.swung && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
                     ? 'good'
                     : '';
               const enabled = legal.some((a) =>
@@ -391,6 +528,7 @@ export function ForgeBoard({
               return (
                 <PlayingCard
                   key={id}
+                  cue={point === index}
                   id={id}
                   kind={kind + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
@@ -421,28 +559,34 @@ export function ForgeBoard({
         </section>
       )}
       {campaignControls || (
-        <footer>
+        <footer className={gate === 1 && !canBank && last?.type !== 'bank' ? 'solo' : ''}>
           <button
             className="metal flip"
             aria-label="FLIP"
             ref={refs.flip}
             disabled={!canFlip || discardPick}
             onClick={flip}
-          ></button>
-          <button
-            className="metal bank"
-            ref={refs.bank}
-            disabled={!canBank || discardPick}
-            onClick={bank}
           >
-            BANK
-            <span>
-              <Coin />+{payout}
-            </span>
-            {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
+            {flipCue && <Finger />}
           </button>
+          {(gate !== 1 || canBank || last?.type === 'bank') && (
+            <button
+              className="metal bank"
+              ref={refs.bank}
+              disabled={!canBank || discardPick || locked}
+              onClick={bank}
+            >
+              BANK
+              <span>
+                <Coin />+{payout}
+              </span>
+              {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
+              {ready && !discardPick && !locked && <Finger />}
+            </button>
+          )}
         </footer>
       )}
+      {arrival === 'land' && <Weld />}
       {children}
     </main>
   );

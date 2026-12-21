@@ -630,7 +630,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
     bank={bank} steer={doSteer} discardPick={discardPick} cancel={()=>setDiscardPick(false)}
     pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
-    <span className="os8-flip-a11y" role="status"><Outcome e={s.lastAction}/></span>
+    <span className="os8-flip-a11y" role="status">{journey.opening&&!s.lastAction?"Tap FLIP":<Outcome e={s.lastAction}/>}</span>
   </ForgeBoard>
     {effects}
   </>;

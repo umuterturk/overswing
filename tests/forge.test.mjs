@@ -15,12 +15,13 @@ const next = (r) => stepJourney(r, { type: 'SKIP_RELIC' });
 test('opening gates use the full deck, preserve progress and teach the reference decisions', () => {
   let r = startOpening(90);
   assert.deepEqual(journeyActions(r), [{ type: 'flip' }]);
-  r = bank(flips(r, 3));
-  assert.equal(r.encounter.engineState.deal.T, 36);
+  r = flips(r, 3);
+  assert.equal(bank(r), r);
+  assert.equal(r.encounter.engineState.deal.T, 0);
   assert.equal(r.encounter.engineState.deal.hand.length, 0);
-  r = bank(flips(restoreJourneyRun(JSON.parse(JSON.stringify(r))), 2));
+  r = bank(flips(restoreJourneyRun(JSON.parse(JSON.stringify(r))), 1));
   assert.equal(r.phase, 'choosing_relic');
-  assert.equal(r.completedEncounters[0].finalScore, 60);
+  assert.equal(r.completedEncounters[0].finalScore, 70);
   r = flips(next(r), 2);
   assert.equal(r.encounter.engineState.deal.S, 7);
   r = play(r, 'steer', 2);
@@ -40,17 +41,18 @@ test('opening gates use the full deck, preserve progress and teach the reference
   assert.equal(r.encounter.engineState.deal.handCap, 5);
 });
 test('a failed lesson offers the same deal again without a fee', () => {
-  const start = startOpening(1);
+  const start = boss(1);
   let r = start;
-  for (let i = 0; i < 45 && r.phase === 'playing'; i++) r = play(r, journeyActions(r)[0].type);
+  for (let i = 0; i < 80 && r.phase === 'playing'; i++)
+    r = stepJourney(r, { type: 'PLAY', action: journeyActions(r)[0] });
   assert.equal(r.phase, 'retry_offer');
   const retry = stepJourney(r, { type: 'REPLAY_GATE' });
   assert.deepEqual(retry, start);
 });
 test('a fresh player can win, reload and receive the campaign reward only once', () => {
-  let r = next(bank(flips(bank(flips(startOpening(74), 3)), 2)));
+  let r = next(bank(flips(startOpening(74), 4)));
   r = next(bank(play(play(flips(r, 2), 'steer', 2), 'steer', 2)));
-  r = bank(play(play(flips(r, 3), 'steer', 5), 'steer', 3));
+  r = bank(play(play(play(flips(r, 2), 'steer', 3), 'steer', 0), 'steer', 3));
   assert.equal(r.phase, 'choosing_wild');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
@@ -61,4 +63,45 @@ test('a fresh player can win, reload and receive the campaign reward only once',
   assert.equal(won.phase, 'won');
   assert.equal(stepJourney(won, claim), won);
   assert.equal(won.treasuryEvents.length, 3);
+});
+
+function boss(seed) {
+  const second = flips(next(bank(flips(startOpening(seed), 4))), 2);
+  assert.deepEqual(journeyActions(second), [{ type: 'steer', index: 2 }]);
+  assert.equal(play(second, 'flip'), second);
+  return next(bank(play(play(second, 'steer', 2), 'steer', 2)));
+}
+
+test('first BANK is the only move at 70, and either second crossing wins Gate 2', () => {
+  const first = flips(startOpening(7), 4);
+  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)), 70);
+  assert.deepEqual(journeyActions(first), [{ type: 'bank' }]);
+  assert.equal(play(first, 'flip'), first);
+  const second = flips(next(bank(first)), 2);
+  assert.equal(play(second, 'steer', 1), second);
+  const choice = play(second, 'steer', 2);
+  assert.equal(overswingPayout(choice.encounter.engineState, journeyRules(choice)), 144);
+  assert.deepEqual(
+    journeyActions(choice).map((a) => a.index),
+    [0, 2],
+  );
+  for (const i of [0, 2]) {
+    const ready = play(choice, 'steer', i);
+    assert.deepEqual(journeyActions(ready), [{ type: 'bank' }]);
+    assert.equal(bank(ready).phase, 'choosing_relic');
+  }
+});
+
+test('boss gives eight flips and can finish from the hand without dead ends', () => {
+  for (let seed = 1; seed <= 64; seed++) {
+    let r = flips(boss(seed), 8);
+    assert.equal(play(r, 'flip'), r);
+    for (let i = 0; i < 50 && r.phase === 'playing'; i++) {
+      const actions = journeyActions(r);
+      assert.ok(actions.length);
+      const action = actions.find((a) => a.type === 'bank') || actions[0];
+      r = stepJourney(r, { type: 'PLAY', action });
+    }
+    assert.ok(['choosing_wild', 'retry_offer'].includes(r.phase));
+  }
 });

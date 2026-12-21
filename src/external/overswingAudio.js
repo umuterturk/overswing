@@ -603,11 +603,16 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     return targetTension;
   }
   function play(action){
-    const cue=audioCueForAction(action);
+    const cue=action?.type==='forgeHit'?'forgeHit':audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
     switch(cue){
+      case 'forgeHit':
+        blast(time,.25,.23,sfxBus,2400);
+        tone(165,time,.34,.25,'triangle',sfxBus,38);
+        [740,1047,1770,2510].forEach((hz,i)=>tone(hz,time+i*.009,.55-i*.065,.054,'sine',sfxBus,hz*.97));
+        return;
       case 'summon':
         // Haunting Royal ritual: sub-bass portal, ascending dissonant chimes,
         // then a short resolving bell as the card reaches the hand.

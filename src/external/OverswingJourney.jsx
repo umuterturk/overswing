@@ -1,3 +1,5 @@
+import {Conquer} from '../forge/Effects.jsx';
+import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
 import {startOpening} from './overswingJourney.js';
 import React,{useEffect,useRef,useState} from 'react';
@@ -44,17 +46,18 @@ function GoldProgress({progress,compact=false}){
       {!compact&&<span>EARN AT CLEARED GATES</span>}</div>
   </section>;
 }
-function WildReward({run,onPick}){
-  return <main className="oj-shell oj-reward"><section className="oj-panel oj-recap">
-    <div className="oj-rune" aria-hidden="true">✦</div>
-    <p className="oj-eyebrow">LOCATION {run.levelNumber} CONQUERED</p>
+function WildReward({run,onPick,sound}){
+  const boss=run.opening;
+  return <main className="forge spoils">
+    {boss&&<Conquer sound={sound}/>}
+    <section className={boss?'afterBattle':''}>
+    <p>{opponentForLevel(run.levelNumber||1).name} DEFEATED</p>
     <h2>CHOOSE A WILD CARD</h2>
-    <p>First-clear reward: choose one Wild Card for your permanent inventory.
-      It can be saved for a later journey. No bonus Gold is awarded.</p>
+    <small>Keep it until you need it on a future run.</small>
     <div className="oj-wild-reward-options">{WILD_IDS.map(id=>
       <button type="button" key={id} className="oj-wild-reward-option"
         onClick={()=>onPick(id)}>
-        <span className="oj-wild-reward-symbol" aria-hidden="true">{WILD_RULES[id].symbol}</span>
+        <span className="oj-wild-reward-symbol" aria-hidden="true"><AbilityIcon kind={id}/></span>
         <strong>{WILD_RULES[id].name}</strong>
         <small>{WILD_RULES[id].description}</small>
         <b>CLAIM ×1</b>
@@ -124,6 +127,7 @@ function Recap({run,onNew,onMenu,progress}){
       <div className="oj-owned-relics">{(run.purchasedRelicIds||run.relicIds).map((id,index)=>
         <Relic id={id} key={id+'-'+index}/>)}</div></>}
     <p className="oj-record">Your record · {progress.wins} victories · Best <GoldAmount value={Math.max(progress.bestRunScore,journeyRunScore(run))}/></p>
+    {won&&run.levelNumber<12&&<div className="nextRival"><EnemyPortrait level={run.levelNumber+1} alt=""/>NEXT · {opponentForLevel(run.levelNumber+1).name}</div>}
     <div className="oj-choices"><button className="oj-primary" onClick={onNew}>{won?'NEXT LEVEL · MAP':'RETRY · MAP'}</button>
       <button className="oj-secondary" onClick={onMenu}>MENU</button></div>
   </div>;
@@ -381,7 +385,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   // The cinematic briefing is rendered in a body portal, never inside the
   // transformed FullscreenFit surface (which has zero flow-height here).
   if(run.phase==='choosing_relic')return null;
-  if(run.phase==='choosing_wild')return <WildReward run={run} onPick={claimWild}/>;
+  if(run.phase==='choosing_wild')return <WildReward sound={sound} run={run} onPick={claimWild}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
   if(['won','lost','abandoned'].includes(run.phase))return <main className="oj-shell">
     <Recap run={run} progress={progress} onNew={()=>setView('map')} onMenu={()=>setView('map')}/>

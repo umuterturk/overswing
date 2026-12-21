@@ -1,4 +1,4 @@
-import {openingDeal,openingRules} from '../forge/opening.js';
+import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 import {ROYAL_NAMES,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
@@ -138,7 +138,8 @@ export function journeyRules(run){
 }
 export function journeyActions(run){
   if(run?.phase!=='playing')return [];
-  return overswingActions(run.encounter.engineState,journeyRules(run));
+  const actions=overswingActions(run.encounter.engineState,journeyRules(run));
+  return run.opening?openingActions(run,actions):actions;
 }
 // BANK earnings are provisional gate score. Only successful gates deposit
 // into the one persistent spendable Gold balance.
@@ -286,6 +287,7 @@ export function stepJourney(run,command){
       !(()=>{const card=run.encounter.engineState.deal.hand[command.index];return Number.isInteger(card)&&(card<40||['J','K'].includes(royalRank(card)));})()))return run;
   if(!polarity&&(command.type!=='PLAY'||!command.action))return run;
   const action=polarity?{type:'steer',index:command.index}:command.action;
+  if(run.opening&&!journeyActions(run).some(a=>a.type===action.type&&(a.type!=='steer'||a.index===action.index)))return run;
   const old=run.encounter;
   const engine=stepOverswing(old.engineState,action,{
     ...journeyRules(run),polarityReverse:polarity,

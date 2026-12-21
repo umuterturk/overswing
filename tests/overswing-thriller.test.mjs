@@ -52,12 +52,8 @@ test('theme setting and manual thriller track persist independently from legacy 
     {theme:'synthwave',trackChoice:null});
   const read=name=>readFileSync(new URL('../src/external/'+name,import.meta.url),'utf8');
   const ui=read('OverswingSoundControls.jsx'),hook=read('useOverswingSound.js');
-  assert.match(ui,/GAMEPLAY MUSIC THEME/);
-  assert.match(ui,/HORROR \/ THRILLER/);
-  assert.match(ui,/sound\.setTheme/);
-  assert.match(hook,/readMusicThemePreferences/);
-  assert.match(hook,/persistMusicThemePreferences/);
-  assert.match(hook,/thrillerTrackForClassic/);
+  assert.doesNotMatch(ui,/THRILLER|SYNTHWAVE/);
+  assert.doesNotMatch(hook,/readMusicThemePreferences/);
 });
 
 test('thriller tracks render and accelerate without extra schedulers or losing crossfades',()=>{

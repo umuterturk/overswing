@@ -74,7 +74,7 @@ test('Achieving target resets tension to the calm baseline even in late gates',(
     target:800,gateLevel:36});
   const cleared=overswingTension({deal:{...d,T:800,pos:35,hand:[]},
     target:800,gateLevel:36});
-  assert.ok(tense>.6);
+  assert.ok(tense>.35);
   assert.equal(cleared,.06);
   assert.equal(overswingTension({deal:{...d,T:1200,pos:40,hand:[]},
     target:800,gateLevel:36}),.06);
@@ -87,11 +87,10 @@ test('Achieving target resets tension to the calm baseline even in late gates',(
 
 test('Gate track selection and crossfade are connected without creating audio on page load',()=>{
   const journey=read('OverswingJourney.jsx');
-  assert.match(journey,/trackForGate\(run\.runSeed,run\.levelNumber,run\.encounterIndex\)/);
+  assert.match(journey,/sound\.setAtmosphere\(run\.encounterIndex\+1\)/);
   const hook=read('useOverswingSound.js');
-  assert.match(hook,/audioRef\.current\.setTrack\(choiceRef\.current\?\?gateRef\.current\)/);
-  assert.match(hook,/if\(choiceRef\.current===null\)audioRef\.current\?\.setTrack\(index\)/);
-  assert.match(hook,/audioRef\.current\?\.setTrack\(index\)/);
+  assert.match(hook,/setScene\(sceneRef\.current\)/);
+  assert.match(hook,/audioRef\.current\?\.setScene/);
   const code=read('overswingAudio.js');
   assert.match(code,/TRACK_FADE_SECONDS=1\.8/);
   assert.match(code,/linearRampToValueAtTime\(0,end\)/);

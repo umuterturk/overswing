@@ -404,7 +404,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const payout=overswingPayout(s,rules),multiplier=overswingMultiplier(d);
   const gateTarget=isJourney?journey.encounter.effectiveTarget:3000;
   const goalMet=isJourney&&d.T>=gateTarget;
-  const tension=overswingTension({deal:d,target:gateTarget,
+  const tension=overswingTension({deal:d,target:gateTarget,rules,payout,multiplier,shield:journey?.wildShieldArmed,
     gateLevel:isJourney?(journey.levelNumber-1)*3+journey.encounterIndex+1:1});
   useEffect(()=>sound?.setTension(tension,{goalMet}),[tension,goalMet]);
   const total=s.dealTotals.reduce((a,b)=>a+b,0)+(s.status==='over'?0:d.T);

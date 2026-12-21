@@ -140,10 +140,10 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   assert.match(play,/sound\?\.play\(s\.lastAction\)/);
   assert.match(hook,/const \[musicVolume,setMusicVolumeState\]/);
   assert.match(hook,/const \[sfxVolume,setSfxVolumeState\]/);
-  assert.match(hook,/const \[trackChoice,setTrackChoiceState\]/);
+  assert.match(hook,/const \[scene,setScene\]/);
   assert.match(hook,/audioRef\.current\?\.setSfxVolume/);
   assert.match(component,/aria-label="Music and sound settings"/);
-  assert.match(component,/sound\.setTrackChoice/);
+  assert.match(component,/sound\.title/);
   assert.match(component,/onChange=\{sound\.setMusicVolume\}/);
   assert.match(component,/onChange=\{sound\.setSfxVolume\}/);
   assert.match(component,/role="dialog"/);

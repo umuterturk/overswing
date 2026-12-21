@@ -8,18 +8,16 @@ import {GROOVE_TEMPOS,tempoForGroove,approachTempo}
 
 const read=file=>readFileSync(new URL('../src/external/'+file,import.meta.url),'utf8');
 
-test('Settings replace two toggles with 0-100 volume controls and 16-track selector',()=>{
+test('Settings replace two toggles with 0-100 volume controls and scene score',()=>{
   assert.deepEqual([0,1,2,0].map(nextMusicLevel),[1,2,0,1],
     'legacy audio API remains compatible');
   assert.deepEqual(MUSIC_VOLUMES,[0,.80,3.20]);
   const controls=read('OverswingSoundControls.jsx');
   assert.match(controls,/Music and sound settings/);
-  assert.match(controls,/MUSIC TRACK/);
+  assert.match(controls,/SCORE ·/);
   assert.match(controls,/MUSIC VOLUME/);
   assert.match(controls,/SOUND EFFECTS/);
-  assert.match(controls,/MUSIC_TRACKS\.map/);
-  assert.match(controls,/value="auto"/);
-  assert.match(controls,/value=\{sound\.trackChoice===null\?'auto'/);
+  assert.doesNotMatch(controls,/value="auto"/);
   assert.match(controls,/onChange=\{sound\.setMusicVolume\}/);
   assert.match(controls,/onChange=\{sound\.setSfxVolume\}/);
   assert.match(controls,/createPortal\(/);
@@ -28,10 +26,10 @@ test('Settings replace two toggles with 0-100 volume controls and 16-track selec
   const hook=read('useOverswingSound.js');
   assert.match(hook,/setMusicVolumeState/);
   assert.match(hook,/setSfxVolumeState/);
-  assert.match(hook,/setTrackChoiceState/);
+  assert.match(hook,/setScene/);
   assert.match(hook,/musicRef\.current/);
   assert.match(hook,/sfxRef\.current/);
-  assert.match(hook,/trackChoice:choiceRef\.current/);
+  assert.match(hook,/trackChoice:null/);
   const css=read('overswingSoundControls.css');
   assert.match(css,/\.os-audio-modal-backdrop/);
   assert.match(css,/\.os-audio-music-icon/);

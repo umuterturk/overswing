@@ -18,7 +18,6 @@ import strongbox from '../forge/strongbox.webp';
 import RelicIcon from '../forge/RelicIcon.jsx';
 import {revealOffer} from './overswingReveal.js';
 import useOverswingSound from './useOverswingSound.js';
-import {trackForGate} from './overswingTracks.js';
 import OverswingSoundControls from './OverswingSoundControls.jsx';
 import {potCrackForAction} from './overswingFeedback.js';
 import GoldAmount from './GoldCoin.jsx';
@@ -178,30 +177,31 @@ export default function OverswingJourney({fullView=false}){
   const [progress,setProgress]=useState(()=>preview?.progress??
     restoreJourneyProgress(readSaved(PROFILE_KEY),readSaved(RUN_KEY)));
   const [run,setRun]=useState(()=>preview?null:restoreJourneyRun(readSaved(RUN_KEY),progress));
-  // Menu/briefing have their own longer horror loop, cinematic intro stays
-  // slower, and gameplay restores the selected gate track with a smooth fade.
   useEffect(()=>{
+    if(view==='market'){sound.setAtmosphere('market');return;}
     if(introVisible){sound.setAtmosphere('cinematic');return;}
     if(view==='journey'&&run?.phase==='playing'){
-      sound.setAtmosphere(null);return;
+      sound.setAtmosphere(run.encounterIndex+1);return;
     }
     sound.setAtmosphere('menu');
-  },[view,introVisible,run?.phase]);
+  },[view,introVisible,run?.phase,run?.encounterIndex]);
+
+  // Only score transitions, never re-award a restored result on mount.
+  const previousRun=useRef(run);
+  useEffect(()=>{
+    const prev=previousRun.current;
+    previousRun.current=run;
+    if(!run||prev?.phase!=='playing'||prev.runSeed!==run.runSeed)return;
+    if(run.wildShieldArmed&&!prev.wildShieldArmed)sound.play({type:'shield'});
+    if(run.phase==='retry_offer')sound.play({type:'defeat'});
+    if(run.phase==='choosing_relic')sound.play({type:'clear'});
+    if(run.phase==='won')sound.play({type:'boss'});
+  },[run]);
 
   const [selectedLevel,setSelectedLevel]=useState(()=>
     campaignNextLevel(progress.clearedChapterIds));
   useEffect(()=>setSelectedLevel(campaignNextLevel(progress.clearedChapterIds)),
     [progress.clearedChapterIds]);
-  // Choose one original track for each gate (including restored runs).
-  // Same run/level/gate -> same selection; the six-track shuffle bag avoids
-  // adjacent repeats without touching any gameplay RNG.
-  useEffect(()=>{
-    if(run){
-      sound.setTrack(trackForGate(run.runSeed,run.levelNumber,run.encounterIndex));
-    }else{
-      sound.setTrack(0);
-    }
-  },[run?.runSeed,run?.levelNumber,run?.encounterIndex]);
   // Keep the music calm on reward screens and after successful gates. The
   // action SFX and BANK coin celebration are independent from this reset.
   useEffect(()=>{

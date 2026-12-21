@@ -1,0 +1,14 @@
+# Overswing score
+
+The release includes the finished MP3 stems under public/score. There are no runtime music services or extra build dependencies. Home and Market play The Ritual (64 BPM), the two outer gates play The Butcher’s Furnace (80 BPM), and the boss plays Blood and Iron (128 BPM). The theme and percussion repeat at one minute. The color stem spans two minutes and introduces an answering phrase in its second half. All three start together at 24 kHz. The game retains one decoded set between gestures and briefly overlaps two during transitions.
+
+The original arrangements use synthesized percussion, ambience, metal and guitar with sampled instruments from TimGM6mb through FluidSynth. To render again on Linux, install FFmpeg, libfluidsynth, TimGM6mb as the default GM soundfont, and the Python packages numpy, scipy and pyfluidsynth. Run these commands from the repository root.
+
+```sh
+for piece in 0 1 2; do python scripts/score/render.py "$piece"; done
+python scripts/score/cues.py
+```
+
+Keep the cue timestamps in forgeScore.js synchronized with cues.py. The music volume controls the score and its phrases. The effects slider independently controls card, impact and coin sounds.
+
+Run npm test, npm run build and npm run verify. For touch and playback checks, install Python Playwright with Chromium and WebKit, then run python scripts/score/mobile.py. CHROME_BIN optionally selects an installed Chromium. The checks use mobile browser profiles, simulated page lifecycle events and a Web Audio analyser. Real phone speaker response, Bluetooth routing and OS interruptions require device testing.

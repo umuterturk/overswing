@@ -46,7 +46,7 @@ function Winnings({total,sound}){
         const t=(now-start)/1550;
         setAmount(countFrame(0,total,t));
         if(t<1)frame=requestAnimationFrame(tick);
-        else sound.play({type:'bank',points:total});
+        else sound.play({type:'bank',points:total,settlement:true});
       }
       frame=requestAnimationFrame(tick);
     },2200);

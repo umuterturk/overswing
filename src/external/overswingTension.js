@@ -1,43 +1,58 @@
-// Music tension is a deliberately slow, monotonic measure of the current
-// gate's progress. Only THREE game inputs influence it:
-// 1. percent of Gold still needed, 2. deck + hand cards left, 3. gate level.
-// Pendulum, Pot, SNAP, multipliers, bosses, and individual card values DO NOT
-// influence the music. Events may still play their own short sound effects.
-export const OVERSWING_CARD_POOL=40;
-export const OVERSWING_MAX_GATE_LEVEL=36; // 12 campaign levels × 3 gates
-const clamp=n=>Math.max(0,Math.min(1,Number.isFinite(n)?n:0));
+import { signed, overswingMultiplier, overswingPayout } from './engines.js';
+export const OVERSWING_CARD_POOL = 40;
+export const OVERSWING_MAX_GATE_LEVEL = 36;
+const clamp = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 
-export function overswingTension({
-  deal,target=3000,gateLevel=1,maxGateLevel=OVERSWING_MAX_GATE_LEVEL
-}={}){
-  if(!deal)return .06;
-  const goal=Number.isFinite(target)&&target>0?target:3000;
-  const scored=Math.max(0,Number.isFinite(deal.T)?deal.T:0);
-  // Successful gate: resolve the tension immediately. Neither the remaining
-  // deck nor campaign difficulty should keep the music in combat mode.
-  if(scored>=goal)return .06;
-  const goldRemainingPct=clamp((goal-scored)/goal);
-  const goldProgress=1-goldRemainingPct;
-  const deckLeft=Math.max(0,(deal.deck?.length||0)-(deal.pos||0));
-  const handLeft=Array.isArray(deal.hand)?deal.hand.length:0;
-  const cardDepletion=1-clamp((deckLeft+handLeft)/OVERSWING_CARD_POOL);
-  const levelProgress=clamp((gateLevel-1)/Math.max(1,maxGateLevel-1));
-
-  // Gold progress and card depletion each evolve through the whole gate.
-  // Gate level adds modest baseline intensity across the 36-gate campaign.
-  return Math.round(clamp(
-    .06+.42*goldProgress+.39*cardDepletion+.13*levelProgress
-  )*1000)/1000;
+// Estimate from public information alone. Never read the hidden deck order.
+export function snapProbability(deal, limit = 10, maxFlips = null) {
+  if (deal.pos >= deal.deck.length || (maxFlips != null && deal.flips >= maxFlips)) return 0;
+  const seen = new Set([...deal.hand, ...deal.pot, ...deal.discard]);
+  let total = 0,
+    unsafe = 0;
+  for (let id = 0; id < 40; id++) {
+    if (seen.has(id)) continue;
+    total++;
+    if (Math.abs(deal.S + signed(id)) > limit) unsafe++;
+  }
+  return total ? unsafe / total : 0;
 }
-
-export function musicLayerMix(tension){
-  const t=clamp(tension);
+export function overswingTension({
+  deal,
+  target = 3000,
+  gateLevel = 1,
+  rules = {},
+  shield = false,
+  payout,
+  multiplier,
+} = {}) {
+  if (!deal || deal.T >= target) return 0.06;
+  const remaining = target - deal.T;
+  const flips = Math.max(
+    0,
+    Math.min(deal.deck.length - deal.pos, (rules.maxFlips ?? 40) - deal.flips),
+  );
+  const depletion = 1 - clamp((flips + deal.hand.length) / 40);
+  const progress = clamp(deal.T / target);
+  const pressure = clamp(0.35 * progress + depletion * (1 - 0.45 * progress));
+  const gate = ((gateLevel - 1) % 3) / 2;
+  const campaign = clamp((gateLevel - 1) / 35);
+  const probability = snapProbability(deal, rules.snapLimit, rules.maxFlips);
+  const stake = clamp((payout ?? overswingPayout({ deal }, rules)) / remaining);
+  const leverage = clamp(Math.log2(multiplier ?? overswingMultiplier(deal)) / 3.5);
+  // Escalate near a coin toss. A protected pot retains strategic pressure.
+  const danger = 0.3 * clamp(probability * 2) + 0.25 * stake + 0.1 * leverage;
+  return +clamp(
+    0.06 + 0.2 * pressure + 0.1 * gate + 0.05 * campaign + danger * (shield ? 0.08 : 1),
+  ).toFixed(3);
+}
+export function musicLayerMix(tension) {
+  const t = clamp(tension);
   // Keep volume nearly flat. Musical intensity comes from bass sequencing,
   // syncopation, drum patterns, filter movement and arrangement changes.
   return {
-    bass:+(.84+.08*t).toFixed(4),
-    percussion:+(.84+.08*t).toFixed(4),
-    menace:+(.79+.10*t).toFixed(4),
-    melody:1
+    bass: +(0.84 + 0.08 * t).toFixed(4),
+    percussion: +(0.84 + 0.08 * t).toFixed(4),
+    menace: +(0.79 + 0.1 * t).toFixed(4),
+    melody: 1,
   };
 }

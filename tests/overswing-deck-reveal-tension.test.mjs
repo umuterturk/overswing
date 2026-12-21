@@ -69,7 +69,7 @@ test('Revealed deck UI is a single paid action and hides cards already drawn',()
   assert.match(journey,/stepJourney\(current,\{type:'BUY_REVEAL'\}\)/);
   assert.match(journey,/revealGoldSpent/);
 });
-test('Tension builds from gate Gold progress, cards remaining and gate level only',()=>{
+test('Tension builds from gate Gold progress, cards remaining, gate level and stakes',()=>{
   const deal=newOverswing({seed:110}).deal;
   const first=overswingTension({deal,target:3000,gateLevel:1});
   const halfway=overswingTension({deal:{...deal,T:1500},target:3000,gateLevel:1});
@@ -83,11 +83,10 @@ test('Tension builds from gate Gold progress, cards remaining and gate level onl
   });
   assert.equal(first,.06);
   assert.ok(first<halfway&&halfway<fewCards&&fewCards<lateGate);
-  // Changes to volatile Pot or pendulum state must not change the soundtrack.
-  assert.equal(overswingTension({
+  assert.ok(overswingTension({
     deal:{...deal,S:9,W:9,pot:[2,5,8],flipFactor:9,jackpotFactor:9},
     target:3000,gateLevel:1
-  }),first);
+  })>first);
   const a=musicLayerMix(first),b=musicLayerMix(lateGate);
   for(const k of ['percussion','menace','bass'])assert.ok(a[k]<b[k]);
   assert.equal(a.melody,1);assert.equal(b.melody,1);

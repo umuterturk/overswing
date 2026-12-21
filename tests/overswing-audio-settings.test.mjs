@@ -69,27 +69,21 @@ test('preferences persist both independent volumes, Auto/manual track and migrat
   assert.deepEqual(readSoundPreferences(storage),DEFAULT_SOUND_PREFS);
 });
 
-test('settings give all 16 tracks, Auto per gate and a single pixel-art gear',()=>{
+test('settings identify the adaptive score and retain independent controls',()=>{
   const ui=read('OverswingSoundControls.jsx'),hook=read('useOverswingSound.js');
-  assert.equal(MUSIC_TRACKS.length,16);
-  assert.match(ui,/MUSIC_TRACKS\.map/);
-  assert.match(ui,/AUTO · RANDOM EACH GATE/);
-  assert.match(ui,/value=\{sound\.trackChoice===null\?'auto'/);
+  assert.match(ui,/sound\.title/);
+  assert.doesNotMatch(ui,/RANDOM EACH GATE/);
   assert.match(ui,/aria-label="Music and sound settings"/);
   assert.match(ui,/aria-haspopup="dialog"/);
   assert.match(ui,/aria-modal="true"/);
   assert.match(ui,/createPortal\(/);
   assert.match(ui,/aria-valuetext=\{value===0\?'Off'/);
-  assert.match(ui,/sound\.setTrackChoice/);
+  assert.match(ui,/sound\.title/);
   assert.match(ui,/onChange=\{sound\.setMusicVolume\}/);
   assert.match(ui,/onChange=\{sound\.setSfxVolume\}/);
   assert.doesNotMatch(ui,/sound\.toggleMusic|sound\.toggleSfx/);
-  assert.match(hook,/const effectiveTrack=trackChoice\?\?gateTrack/);
-  assert.match(hook,/if\(choiceRef\.current===null\)audioRef\.current\?\.setTrack\(index\)/);
-  assert.match(hook,/audioRef\.current\?\.setTrack\(index\)/);
-  assert.match(hook,/const setTrackChoice=value=>/);
-  assert.match(hook,/const setTrack=index=>/);
-  assert.match(hook,/if\(musicRef\.current>0\)unlock\(\)/);
+  assert.match(hook,/adaptive:true/);
+  assert.match(hook,/setScene/);
   assert.match(hook,/readSoundPreferences\(window\.localStorage\)/);
   const css=read('overswingSoundControls.css');
   assert.match(css,/\.os-audio-settings-trigger/);

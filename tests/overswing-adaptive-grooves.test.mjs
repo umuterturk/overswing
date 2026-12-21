@@ -75,14 +75,14 @@ test('Grooves use hysteresis and never jump more than one tier',()=>{
   assert.throws(()=>grooveEvents(0,-1),RangeError);
 });
 
-test('Tension uses ONLY Gold left %, deck plus hand, and campaign gate level',()=>{
+test('Tension combines strategic progress with immediate risk',()=>{
   const d=newOverswing({seed:987}).deal;
   const base=overswingTension({deal:d,target:800,gateLevel:1});
   assert.equal(base,.06);
-  const unchanged=overswingTension({deal:{...d,S:9,W:30,flips:13,
+  const danger=overswingTension({deal:{...d,S:9,W:30,flips:13,
     flipFactor:8,jackpotFactor:8,pot:[1,2,3],plays:22},
     target:800,gateLevel:1,limit:8,boss:true});
-  assert.equal(unchanged,base,'no SNAP, Pot, multiplier or boss coupling');
+  assert.ok(danger>base+.4);
   assert.ok(overswingTension({deal:{...d,T:400},target:800,gateLevel:1})>base);
   assert.ok(overswingTension({deal:{...d,pos:d.pos+1},target:800,gateLevel:1})>base);
   assert.ok(overswingTension({deal:d,target:800,gateLevel:36})>base);

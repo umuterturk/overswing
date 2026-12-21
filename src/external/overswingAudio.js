@@ -1,5 +1,4 @@
-// Original, procedural 8-bit dark-metal score and arcade SFX.
-// No third-party music, recordings or samples. Browser Web Audio only.
+import {createForgeScore,createScoreCache} from './forgeScore.js';
 // Audio starts solely after a player's gesture and is cleaned up on unmount.
 import {multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
 import {musicLayerMix} from './overswingTension.js';
@@ -62,7 +61,10 @@ export function scoreNoteAt(step,trackId=0){
   return symbol?PITCH[symbol]:null;
 }
 
-export function createOverswingAudio(host=typeof window!=='undefined'?window:null){
+export function createOverswingAudio(host=typeof window!=='undefined'?window:null,{adaptive=false}={}){
+  const cache=adaptive?createScoreCache(host):null;
+  let score=null,scene='home';
+  function setScene(next){scene=next;score?.change(scene);}
   let context=null,master=null,musicBus=null,sfxBus=null,timer=null,trackBuses=null,cinemaBus=null;
   let nextStep=0,nextAt=0,musicOn=false,sfxOn=true,noise=null;
   let musicVolume=0,sfxVolume=100,backgrounded=false;
@@ -76,7 +78,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     // iOS may close a context during a long sleep or an audio interruption.
     // Recreate its nodes on the next gesture, keeping the user's mix/track.
     if(context?.state==='closed'){
-      clearScheduler();
+      clearScheduler();score?.dispose();score=null;
       context=null;master=null;musicBus=null;sfxBus=null;
       trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
       selectedTrack=requestedTrack;
@@ -88,27 +90,29 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     musicBus=context.createGain();
     musicBus.gain.value=musicOn?musicGainForVolume(musicVolume):0;
     sfxBus=context.createGain();sfxBus.gain.value=sfxGainForVolume(sfxVolume);
-    // Each track has its own channel under the music bus. The outgoing and
-    // incoming themes are rendered simultaneously only during a crossfade.
-    // The limiter continues protecting the combined music + SFX output.
-    trackBuses=MUSIC_TRACKS.map((track,i)=>{
-      const channel=context.createGain();
-      channel.gain.value=i===selectedTrack?1:0;
-      channel.connect(musicBus);
-      return channel;
-    });
-    // Preserve the original bus positions, including the cinematic bus, for
-    // interrupted iOS sessions and existing gameplay settings.
-    cinemaBus=context.createGain();
-    cinemaBus.gain.value=cinematic||menuMusic?1:0;
-    cinemaBus.connect(musicBus);
-    THRILLER_TRACKS.forEach((track,i)=>{
-      const channel=context.createGain();
-      channel.gain.value=selectedTrack===THRILLER_START+i?1:0;
-      channel.connect(musicBus);
-      trackBuses.push(channel);
-    });
-    if(cinematic||menuMusic)trackBuses[selectedTrack].gain.value=0;
+    if(!adaptive){
+      // Each track has its own channel under the music bus. The outgoing and
+      // incoming themes are rendered simultaneously only during a crossfade.
+      // The limiter continues protecting the combined music + SFX output.
+      trackBuses=MUSIC_TRACKS.map((track,i)=>{
+        const channel=context.createGain();
+        channel.gain.value=i===selectedTrack?1:0;
+        channel.connect(musicBus);
+        return channel;
+      });
+      // Preserve the original bus positions, including the cinematic bus, for
+      // interrupted iOS sessions and existing gameplay settings.
+      cinemaBus=context.createGain();
+      cinemaBus.gain.value=cinematic||menuMusic?1:0;
+      cinemaBus.connect(musicBus);
+      THRILLER_TRACKS.forEach((track,i)=>{
+        const channel=context.createGain();
+        channel.gain.value=selectedTrack===THRILLER_START+i?1:0;
+        channel.connect(musicBus);
+        trackBuses.push(channel);
+      });
+      if(cinematic||menuMusic)trackBuses[selectedTrack].gain.value=0;
+    }
     const limiter=context.createDynamicsCompressor();
     limiter.threshold.value=-16;limiter.knee.value=12;limiter.ratio.value=4;
     limiter.attack.value=.004;limiter.release.value=.12;
@@ -130,7 +134,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         // iOS WebKit sometimes never resolves resume() or reports "running"
         // while the audio graph is silent. Retire the broken graph entirely.
         releaseContext();
-      }else clearScheduler();
+      }else {clearScheduler();score?.dispose();score=null;}
     };
     return context;
   };
@@ -140,6 +144,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   function releaseContext(){
     const old=context;
     clearScheduler();
+    score?.dispose();score=null;
     context=null;master=null;musicBus=null;sfxBus=null;
     trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
     selectedTrack=requestedTrack;
@@ -154,12 +159,20 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   function startScheduler(){
     if(!context||!musicOn||backgrounded||context.state!=='running'||
       timer!==null)return;
+    if(adaptive){
+      score=createForgeScore(context,musicBus,cache,tone);
+      score.setRisk(targetTension);
+      score.change(scene);
+      timer=host.setInterval(()=>score?.tick(),65);
+      return;
+    }
     // Discard any old lookahead after sleep: never burst all missed notes.
     nextAt=context.currentTime+.05;
     schedule();
     timer=host.setInterval(schedule,80);
   }
   function wakeContext(){
+    score?.retry();
     const audio=ctx();
     if(!audio)return false;
     if(audio.state==='running')startScheduler();
@@ -512,6 +525,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   function stopMusic(){
     musicOn=false;musicLevel=0;musicVolume=0;
     clearScheduler();
+    score?.dispose();score=null;
     // OFF cancels any pending fade; next ON starts cleanly on the requested
     // theme without leaving muted channels running in the background.
     crossfade=null;selectedTrack=requestedTrack;
@@ -600,9 +614,11 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       smoothedTension=.06;
       goalResolved=true;
     }
+    score?.setRisk(targetTension);
     return targetTension;
   }
   function play(action){
+    score?.cue(action);
     const cue=['forgeHit','dealCard','victory','gateRumble'].includes(action?.type)?action.type:audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
@@ -756,7 +772,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     stopMusic();
     releaseContext();
   }
-  return {unlock,play,setMusic,setMusicLevel,setMusicVolume,
+  return {unlock,play,setScene,setMusic,setMusicLevel,setMusicVolume,
     setSfx,setSfxVolume,setTension,setTrack,setCinematic,setAtmosphere,suspend,resume,restart,dispose,
     get menuMusic(){return menuMusic;},
     get cinematic(){return cinematic;},

@@ -1,0 +1,156 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { newOverswing } from '../src/external/engines.js';
+import { overswingTension, snapProbability } from '../src/external/overswingTension.js';
+import {
+  scoreId,
+  scores,
+  arrangement,
+  phraseFor,
+  createForgeScore,
+} from '../src/external/forgeScore.js';
+
+test('the three scores ship with all stems and a cue sheet', () => {
+  assert.deepEqual(['menu', 'market', 'cinematic', 1, 2, 3].map(scoreId), [
+    'ritual',
+    'ritual',
+    'ritual',
+    'furnace',
+    'furnace',
+    'iron',
+  ]);
+  const names = [
+    'responses',
+    ...Object.keys(scores).flatMap((id) =>
+      ['theme', 'drums', 'color'].map((layer) => id + '-' + layer),
+    ),
+  ];
+  for (const name of names) {
+    const file = readFileSync(new URL('../public/score/' + name + '.mp3', import.meta.url));
+    assert.equal(file.subarray(0, 3).toString(), 'ID3');
+    assert.ok(file.length > 200000);
+  }
+  assert.ok(arrangement(2, 0.1)[1] > arrangement(1, 0.1)[1]);
+  assert.ok(arrangement(3, 0.1)[1] > arrangement(2, 0.1)[1]);
+  assert.ok(arrangement('market', 0)[0] < arrangement('menu', 0)[0]);
+  for (const gate of [1, 2, 3]) {
+    const build = arrangement(gate, 0.6),
+      risk = arrangement(gate, 0.96);
+    assert.ok(risk[1] < build[1] && risk[3] > build[3]);
+    assert.notDeepEqual(build, arrangement(gate, 0.6, true));
+  }
+});
+
+test('risk counts unseen cards, observes strict boundaries, shields, flip caps and bankable wins', () => {
+  const d = { ...newOverswing({ seed: 42 }).deal, deck: { length: 40 }, pos: 0, hand: [], S: 9 };
+  assert.equal(snapProbability(d), 18 / 40);
+  assert.equal(snapProbability({ ...d, S: 0 }, 8), 8 / 40);
+  assert.equal(snapProbability({ ...d, pos: 40 }), 0);
+  assert.equal(snapProbability({ ...d, flips: 4 }, 10, 4), 0);
+  assert.equal(snapProbability({ ...d, hand: [9], discard: [8], pot: [7] }), 15 / 37);
+  const danger = { deal: d, gateLevel: 3, target: 800, payout: 800, multiplier: 12 };
+  const risk = overswingTension(danger);
+  assert.ok(risk > 0.75);
+  assert.ok(overswingTension({ ...danger, shield: true }) < 0.25);
+  assert.ok(overswingTension({ ...danger, payout: 30 }) < risk);
+  assert.ok(overswingTension({ ...danger, multiplier: 1 }) < risk);
+  assert.equal(overswingTension({ ...danger, deal: { ...d, T: 800 } }), 0.06);
+});
+test('musical cues respect Shield, jackpot, and settlement', () => {
+  assert.equal(phraseFor({ type: 'flip', snap: true, shielded: true }), 'block');
+  assert.equal(phraseFor({ type: 'flip', snap: true }), 'snap');
+  assert.equal(phraseFor({ type: 'flip', jackpotTierGained: true }), 'jackpot');
+  assert.equal(phraseFor({ type: 'bank', points: 999, settlement: true }), null);
+  assert.equal(phraseFor({ type: 'bank', points: 0 }), null);
+  assert.equal(phraseFor({ type: 'bank', points: 99 }), 'bank');
+  for (const type of ['summon', 'shield', 'clear', 'boss', 'defeat'])
+    assert.equal(phraseFor({ type }), type);
+});
+
+function graph() {
+  const starts = [],
+    stops = [],
+    pulses = [],
+    ramps = [];
+  const ctx = {
+    currentTime: 1,
+    createGain() {
+      return {
+        connect() {},
+        disconnect() {},
+        gain: {
+          cancelScheduledValues() {},
+          setTargetAtTime(...args) {
+            ramps.push(args);
+          },
+        },
+      };
+    },
+    createBufferSource() {
+      return {
+        connect() {},
+        start(...args) {
+          starts.push([this, ...args]);
+        },
+        stop(t) {
+          stops.push(t);
+        },
+      };
+    },
+  };
+  const cache = {
+    get: async (name) => ({ name, duration: (name.endsWith('color') ? 120 : 60) + 0.048 }),
+    select() {},
+    preload() {},
+  };
+  const score = createForgeScore(ctx, {}, cache, (...args) => pulses.push(args));
+  return { ctx, starts, stops, score, cache, pulses, ramps };
+}
+test('sample alignment, unchanged transport across gates 1 and 2, beat mixing and crossfade', async () => {
+  const { ctx, starts, stops, score, pulses, ramps } = graph();
+  await score.change(1);
+  assert.deepEqual(
+    starts.map(([s]) => s.loopEnd - s.loopStart),
+    [60, 60, 120],
+  );
+  assert.ok(starts.every(([, t, d]) => t === 1.05 && d === 1105 / 24000));
+  ctx.currentTime = 1.7;
+  await score.change(2);
+  assert.equal(starts.length, 3);
+  score.setRisk(0.99);
+  assert.ok(ramps.slice(-3).every(([, t]) => t === 1.8));
+  score.tick();
+  score.tick();
+  assert.equal(pulses.length, 2);
+  await score.change(3);
+  assert.equal(stops.length, 3);
+  assert.equal(starts.length, 6);
+  assert.ok(starts[3][0].buffer.name.startsWith('iron'));
+  score.cue({ type: 'boss' });
+  assert.equal(starts.at(-1)[3], 6);
+  score.dispose();
+  assert.equal(stops.length, 6);
+});
+test('late downloads cannot revive superseded or disposed scores', async () => {
+  const { score, cache, starts } = graph();
+  let finish;
+  const wait = new Promise((resolve) => {
+    finish = resolve;
+  });
+  const get = cache.get;
+  cache.get = async (name) => {
+    if (name.startsWith('ritual')) await wait;
+    return get(name);
+  };
+  const slow = score.change('menu');
+  await score.change(1);
+  finish();
+  await slow;
+  assert.equal(starts.length, 3);
+  assert.ok(starts.every(([s]) => s.buffer.name.startsWith('furnace')));
+  const late = score.change(3);
+  score.dispose();
+  await late;
+  assert.equal(starts.length, 3);
+});

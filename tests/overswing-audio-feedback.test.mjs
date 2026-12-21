@@ -179,7 +179,7 @@ test('STEER source, retro SFX controls, Bank fountain and gate-clear timing are 
   assert.match(jsx,/OverswingSoundControls sound=\{sound\}/);
   assert.match(controls,/aria-label="Music and sound settings"/);
   assert.match(controls,/role="dialog"/);
-  assert.match(controls,/sound\.setTrackChoice/);
+  assert.match(controls,/sound\.title/);
   assert.match(controls,/onChange=\{sound\.setMusicVolume\}/);
   assert.match(controls,/onChange=\{sound\.setSfxVolume\}/);
   assert.doesNotMatch(controls,/sound\.toggleMusic|sound\.toggleSfx/);

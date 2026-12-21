@@ -1,8 +1,6 @@
 .forge.triumph {
-  overflow:hidden;
-  display:grid;
-  place-items:center;
-  background:linear-gradient(#13031688,#4e080e33 40%,#0d020afa 90%),url(./forge.webp) center/cover;
+  overflow:hidden; display:grid; place-items:center;
+  background:linear-gradient(#13031666,#4e080e22 35%,#16020ad9 66%,#0d020afa 90%),url(./forge.webp) center/cover;
 }
 .triumph .conquer {animation-duration:2.15s}
 .triumph .conquer strong {font-size:7.4cqw}
@@ -10,24 +8,73 @@
   width:90%; display:grid; justify-items:center;
   animation:announce .36s 2s both;
 }
-.stars {display:flex;align-items:end;gap:2cqw;z-index:1}
-.stars svg {
-  width:12cqw;
-  filter:drop-shadow(0 0 2cqw orange);
-  animation:strikeStar .33s calc(2.22s + .16s * var(--i)) both;
+.prize h1 {
+  margin:0 0 11cqw; font:10cqw/1 Forge; color:#fff1bf;
+  text-shadow:0 .7cqw #a23e09,0 1.2cqw #340302,0 0 5cqw #ff5c00;
 }
-.stars svg:nth-child(2){width:16cqw;margin-bottom:5cqw}
-.cup {position:relative;width:49cqw;margin:2cqw auto 6cqw}
-.cup:before {
-  content:"";position:absolute;inset:-85% -65%;z-index:-1;
-  background:repeating-conic-gradient(#ffca514f 0deg 9deg,transparent 10deg 23deg);
-  mask-image:radial-gradient(black,transparent 68%);
-  animation:rays 42s linear infinite;
+.hoard {position:relative; width:82cqw; isolation:isolate; pointer-events:none}
+.hoard img {display:block;width:100%;height:auto;position:relative;filter:drop-shadow(0 2cqw 1cqw #190309)}
+.hoard .forgeFlame {
+  position:absolute; width:124%; height:104%; top:-9%; left:-12%; image-rendering:pixelated;
+  mask-image:linear-gradient(transparent 4%,black 56% 76%,transparent);
 }
-.cup svg {display:block;filter:drop-shadow(0 1cqw #490905) drop-shadow(0 0 5cqw #ff9200)}
-.prize h1 {font:10cqw/1 Forge;margin:0;color:#fff4bc;text-shadow:0 .8cqw #982900,0 1.6cqw #340302,0 0 4cqw #fc6500}
-.prizeGold {font:10cqw/1 Forge;margin:5cqw auto 12cqw;color:#ffcf53}
-.prizeGold .os-gold-coin {width:8cqw;height:8cqw}
+.hoard .smoke {
+  position:absolute; bottom:40%; width:24%; aspect-ratio:1;
+  background:radial-gradient(#b0847a80,transparent 70%);
+  animation:forgeSmoke 4.8s linear infinite;
+}
+.hoard .cinder {
+  position:absolute;bottom:19%;width:.65cqw;height:1.15cqw;
+  background:#fff9b6;box-shadow:0 0 1cqw .4cqw #ff7100;
+  animation:liftAsh linear infinite;
+}
+.hoard .glint {
+  position:absolute; width:6cqw;height:8cqw; background:#ffffdb;
+  clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);
+  animation:treasureShine 4.75s infinite both;
+}
+.spill {position:absolute;inset:-40% -12% 0;overflow:hidden}
+.spill i,.spill b {position:absolute;display:block}
+.spill i {left:47%;top:58%; animation:scatterX var(--time) var(--wait) linear both}
+.spill b {animation:scatterY var(--time) var(--wait) both}
+.spill .os-gold-coin {font-size:5.7cqw;animation:hoardCoinSpin .38s var(--wait) linear 3}
+@keyframes scatterX {
+  from {opacity:0;transform:translateX(0)}
+  8%,76% {opacity:1}
+  94% {opacity:0}
+  to {opacity:0;transform:translateX(var(--dx));visibility:hidden}
+}
+@keyframes scatterY {
+  from {transform:translateY(0);animation-timing-function:cubic-bezier(.33,.66,.66,1)}
+  41% {transform:translateY(var(--rise));animation-timing-function:cubic-bezier(.33,0,.66,.33)}
+  to {transform:translateY(25cqw)}
+}
+@keyframes hoardCoinSpin {to {transform:rotate(180deg) rotateY(360deg)}}
+@keyframes liftAsh {
+  from {transform:translate(0,0);opacity:0}
+  20% {opacity:1}
+  55% {transform:translate(3cqw,-36cqw)}
+  to {transform:translate(-3cqw,-73cqw);opacity:0}
+}
+@keyframes forgeSmoke {
+  from {transform:scale(.5);opacity:0}
+  40% {opacity:.85}
+  to {transform:translate(4cqw,-48cqw) scale(2.25);opacity:0}
+}
+@keyframes treasureShine {
+  0%,18%,100% {transform:translate(-50%,-50%) scale(0)}
+  8% {transform:translate(-50%,-50%) scale(1)}
+}
+.prizeGold {
+  height:26cqw;display:grid;place-items:center; margin:2cqw auto 8cqw;
+  font:20cqw/1 Forge; color:#ffdf65; text-shadow:0 .65cqw #bc5309,0 1.3cqw #4d1404,0 0 5cqw #ed6400;
+  animation:goldSettle .36s 3.75s both;
+}
+.prizeGold .os-gold-coin {font-size:.76em}
+@keyframes goldSettle {35% {transform:scale(1.09);color:#ffffea}}
+@media(prefers-reduced-motion:reduce){
+  .hoard :is(.spill,.glint,.cinder,.smoke){display:none}
+}
 .spoils .solo button.oj-wild-reward-option,
 .triumph button.nextRival {
   width:98%; padding:2cqw;gap:2cqw;
@@ -54,7 +101,5 @@
   display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5cqw;
 }
 .campaign .os8-abilities:has(:last-child:nth-child(-n+2)) button.os8-ability span:not(.os-gold-amount) {font-size:4.5cqw}
-@keyframes strikeStar {from{opacity:0;transform:scale(2.5) rotate(-20deg)}70%{transform:scale(.8)}to{opacity:1;transform:scale(1)}}
-@keyframes rays {to{transform:rotate(360deg)}}
 @keyframes arrive {from{opacity:0;visibility:hidden;transform:translateY(5cqw)}to{opacity:1;visibility:visible;transform:none}}
 @media(prefers-reduced-motion:reduce){.triumph *, .starter {animation:none!important}}

@@ -1,5 +1,5 @@
-import {opponentForLevel} from '../external/overswingEnemies.js';
-import {enemyArtUrl} from '../external/OverswingEnemy.jsx';
+import { opponentForLevel } from '../external/overswingEnemies.js';
+import { enemyArtUrl } from '../external/OverswingEnemy.jsx';
 import React, { useState, useEffect, useRef } from 'react';
 
 export function reduced() {
@@ -49,15 +49,15 @@ export function Finger() {
 }
 
 // Ballistic streaks in board coordinates. Each spark bounces off the lower rim.
-export function Weld({ boss = false }) {
+export function Weld({ boss = false, swing = false }) {
   const ref = useRef(null);
   useEffect(() => {
     if (reduced()) return;
     const c = ref.current,
       ctx = c.getContext('2d');
     if (!ctx) return;
-    const x = boss ? 390 : 580,
-      y = boss ? 655 : 1440;
+    const x = boss ? 390 : swing ? 265 : 580,
+      y = boss ? 655 : swing ? 932 : 1440;
     const particles = Array.from({ length: boss ? 145 : 90 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
       return {
@@ -103,7 +103,7 @@ export function Weld({ boss = false }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [boss]);
+  }, [boss, swing]);
   return <canvas aria-hidden="true" className="weld" width="780" height="1680" ref={ref} />;
 }
 
@@ -131,7 +131,7 @@ export function useArrival(ready, sound) {
   return ready && !initial.current && !reduced() ? stage || 'zoom' : '';
 }
 
-export function Conquer({ sound,level }) {
+export function Conquer({ sound, level }) {
   const [hit, set] = useState(false);
   useEffect(() => {
     if (reduced()) return;
@@ -148,7 +148,7 @@ export function Conquer({ sound,level }) {
           key={i}
           className="shard"
           style={{
-            backgroundImage:'url('+enemyArtUrl(level)+')',
+            backgroundImage: 'url(' + enemyArtUrl(level) + ')',
             '--offset': (i - 2) * 15 + '%',
             '--spin': (i - 2) * 17 + 'deg',
             clipPath:
@@ -180,4 +180,22 @@ export function Conquer({ sound,level }) {
       </strong>
     </div>
   );
+}
+
+// Reopening a saved hand skips the deal and restores the actionable hint.
+export function useDeal(active, sound) {
+  const resumed = useRef(active);
+  const [finished, setFinished] = useState(false);
+  const audio = useRef(sound);
+  audio.current = sound;
+  const dealing = active && !resumed.current && !finished && !reduced();
+  useEffect(() => {
+    if (!dealing) return;
+    const timers = [450, 580, 710, 840].map((ms) =>
+      setTimeout(() => audio.current.play({ type: 'dealCard' }), ms),
+    );
+    timers.push(setTimeout(() => setFinished(true), 1280));
+    return () => timers.forEach(clearTimeout);
+  }, [dealing]);
+  return dealing;
 }

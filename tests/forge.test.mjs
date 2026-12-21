@@ -127,3 +127,44 @@ test('level links isolate a fresh campaign and unlock only the intended levels',
     assert.equal(campaignNextLevel(progress.clearedChapterIds), level);
   }
 });
+
+import { countFrame, steeringStep } from '../src/forge/lesson.js';
+
+test('Gate 2 introduces the hand, then Swing, then a second independent crossing', () => {
+  let r = next(bank(flips(startOpening(21), 4)));
+  assert.equal(steeringStep(r), 'flip');
+  r = flips(r, 1);
+  assert.equal(steeringStep(r), 'flip');
+  r = flips(r, 1);
+  assert.equal(steeringStep(r), 'hand');
+  assert.equal(overswingPayout(r.encounter.engineState, journeyRules(r)), 21);
+  r = play(r, 'steer', 2);
+  assert.equal(steeringStep(r), 'swing');
+  const restored = restoreJourneyRun(JSON.parse(JSON.stringify(r)));
+  assert.equal(steeringStep(restored), 'swing');
+  const d = restored.encounter.engineState.deal;
+  assert.equal(d.W + 1, 3);
+  assert.equal(d.flipFactor, 3);
+  assert.equal(overswingPayout(restored.encounter.engineState, journeyRules(restored)), 144);
+  r = play(r, 'steer', 2);
+  assert.equal(steeringStep(r), 'practice');
+  assert.equal(steeringStep(bank(r)), 'banked');
+  assert.equal(steeringStep(next(bank(r))), null);
+});
+
+test('score counters use exact monotonic integers from a delayed start through interrupted gains', () => {
+  for (const [a, b] of [
+    [1, 2],
+    [7, 16],
+    [3, 9],
+    [21, 144],
+    [144, 228],
+    [990, 3102],
+  ]) {
+    const steps = Array.from({ length: 33 }, (_, n) => countFrame(a, b, (n - 1) / 30));
+    assert.equal(steps[0], a);
+    assert.equal(steps.at(-1), b);
+    assert.ok(steps.every((x, i) => Number.isInteger(x) && (!i || x >= steps[i - 1]) && x <= b));
+    assert.equal(countFrame(steps[12], b + 50, 1), b + 50);
+  }
+});

@@ -1,3 +1,4 @@
+import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
@@ -356,6 +357,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     const style=flipFlightPoints(
       source,destination.getBoundingClientRect(),
       {width:window.innerWidth,height:window.innerHeight});
+    // Keep the revealed face below the equation as the numbers roll.
+    if(journey&&event.destination==='pot'&&potSectionRef.current&&flipButtonRef.current){
+      const tray=potSectionRef.current.getBoundingClientRect();
+      const space=flipButtonRef.current.getBoundingClientRect().top-tray.top;
+      style['--flip-center-y']=Math.round(tray.top+space/2-58)+'px';
+      style['--face-scale']=Math.min(1,space/216);
+    }
     setFlight({...event,style,serial:++flightSerial.current});
   },[s.lastAction,s.dealIndex,s.seed]);
   useLayoutEffect(()=>{
@@ -620,7 +628,6 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   </>;
   if(isJourney)return <>
     <ForgeBoard
-    bankedGold={<GoldAmount value={d.T}/>}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
@@ -651,9 +658,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     <div className="os8-legend"><span className="os8-redtext">♥ ♦ POSITIVE</span><span>♠ ♣ NEGATIVE</span><span>0 = RESET</span><span>±{limit} = SNAP</span></div>
     <div className="os8-scoreline">
       <div ref={goldTargetRef}><small>{isJourney?'GATE GOLD':'GOLD'}</small><b><GoldAmount value={total}/></b></div>
-      <div><small>♨ POT</small><b>{pot}</b></div>
-      <div><small>× MULTIPLIER</small><b>×{multiplier.toLocaleString('en-US')}</b></div>
-      <div><small>BANK NOW</small><b><GoldAmount value={payout} prefix="+"/></b></div>
+      <div><small>♨ POT</small><b><Score value={pot}/></b></div>
+      <div><small>× MULTIPLIER</small><b><Score value={multiplier} delay={50} format>×</Score></b></div>
+      <div><small>BANK NOW</small><b><Score value={payout} delay={100} gold prefix="+"/></b></div>
     </div>
     <section className="os8-meter" ref={meterRef} aria-label={'Swing '+val(d.S)}>
         <DoomFire className="os8-meter-fire" width={92} height={36}/>

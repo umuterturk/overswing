@@ -603,11 +603,15 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     return targetTension;
   }
   function play(action){
-    const cue=action?.type==='forgeHit'?'forgeHit':audioCueForAction(action);
+    const cue=['forgeHit','dealCard'].includes(action?.type)?action.type:audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
     switch(cue){
+      case 'dealCard':
+        blast(time,.064,.048,sfxBus,3800);
+        tone(420,time+.04,.045,.04,'triangle',sfxBus,170);
+        return;
       case 'forgeHit':
         blast(time,.25,.23,sfxBus,2400);
         tone(165,time,.34,.25,'triangle',sfxBus,38);

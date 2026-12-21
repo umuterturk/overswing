@@ -1,0 +1,132 @@
+.board .math > span {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.board .math > span:last-child small {
+  color: #ffda7b;
+}
+.board .math small {
+  left: 0;
+}
+.board .goal > span > span {
+  display: inline-flex;
+  align-items: center;
+}
+.board.beforeHand .tray .prompt {
+  max-width: 100%;
+}
+.board .fan .paper:has(.finger) {
+  overflow: visible;
+}
+.board.dealing .fan .paper {
+  --wait: calc(450ms + 130ms * var(--card-index));
+  animation: dealReserve 0.42s var(--wait) cubic-bezier(0.19, 0.78, 0.29, 1) backwards;
+  transform-origin: center;
+}
+.board.dealing .paper:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px double #ffe8bb;
+  border-radius: 1cqw;
+  background: repeating-conic-gradient(#ac1f1e 0 25%, #6c1012 0 50%) center/1.65cqw 1.65cqw;
+  animation: turnReserve 0.42s var(--wait) both;
+}
+@keyframes dealReserve {
+  from {
+    opacity: 0;
+    transform: translate(calc(66cqw - var(--card-index) * 22cqw), -27cqw) rotate(15deg) scale(0.31);
+  }
+  15% {
+    opacity: 1;
+  }
+  54% {
+    transform: translate(1cqw, -5cqw) perspective(480px) rotateY(90deg) scale(0.95);
+  }
+  86% {
+    transform: translateY(0.7cqw) scale(1.03);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes turnReserve {
+  0%,
+  53% {
+    opacity: 1;
+  }
+  54%,
+  100% {
+    opacity: 0;
+  }
+}
+.board.firstSwing:is(.zoom, .land) .tiers,
+.board.firstSwing:is(.zoom, .land) .math,
+.board.firstSwing:is(.zoom, .land) .tray {
+  position: relative;
+  z-index: 7;
+}
+.board.firstSwing:is(.zoom, .land) footer {
+  z-index: auto;
+}
+.board.firstSwing.zoom .FLIP {
+  animation: slideFactor 0.51s both;
+}
+.board.firstSwing.zoom .SWING {
+  animation: forgeSwing 0.72s both;
+  z-index: 9;
+}
+.board.firstSwing.land .SWING {
+  animation: heat 0.43s;
+}
+.board.firstSwing.done .SWING {
+  box-shadow:
+    inset 0 0 2cqw #ff912152,
+    0 0 1.4cqw #ff61007a;
+}
+@keyframes slideFactor {
+  0%,
+  52% {
+    transform: translateX(-53%);
+  }
+}
+@keyframes forgeSwing {
+  0%,
+  57% {
+    opacity: 0;
+    transform: translate(34%, -66%) scale(4) rotate(-9deg);
+    filter: blur(4px);
+  }
+  76% {
+    opacity: 1;
+  }
+  100% {
+    transform: none;
+    filter: brightness(2);
+  }
+}
+body:has(.gate2.dealing) .os8-flip-flight-pot {
+  animation-duration: 430ms;
+}
+body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
+  animation-duration: 480ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  .board .fan .paper:after {
+    animation: none;
+    display: none;
+  }
+}
+.os8-flip-flight-pot .os8-flip-face {
+  scale: var(--face-scale, 1);
+}
+.os8-scoreline b > span {
+  display: inline-flex;
+  align-items: center;
+}
+.board.firstSwing .holding > div:first-child {
+  position: relative;
+  z-index: 7;
+  color: #ffd773;
+}

@@ -177,8 +177,7 @@
     inset 0 -0.7cqw #30010547,
     0 0.7cqw 0.6cqw #100206;
 }
-.board .tiers .gained,
-.math > span:last-child {
+.board .tiers .gained {
   animation: rewardPop 0.38s;
 }
 @keyframes rewardPop {
@@ -355,7 +354,7 @@
 .forge.land {
   animation: quake 0.24s both;
 }
-.forge.land .bank:disabled {
+.forge.gate1.land .bank:disabled {
   animation: heat 0.43s;
   filter: none;
 }
@@ -615,7 +614,7 @@
 .board.lesson .paper:disabled,
 .board.choosing .bank:disabled,
 .board.zoom .bank:disabled,
-.board.land .bank:disabled {
+.board.gate1.land .bank:disabled {
   opacity: 1;
 }
 

@@ -53,7 +53,8 @@ test('main page, journey preparation, purchases, retries and results show the sa
 test('gameplay Gold score, BANK button, gate goals and game-over results share the coin',()=>{
   const jsx=get('OverswingPlay.jsx');
   assert.match(jsx,/import GoldAmount(?:,\{GoldCoin\})? from '\.\/GoldCoin\.jsx';/);
-  assert.match(jsx,/<GoldAmount value=\{d\.T\}\/>/);
+  assert.match(get('../forge/Forge.jsx'),/<Score value=\{d\.T\}[^>]*gold/);
+  assert.match(get('../forge/Scoring.jsx'),/<GoldAmount value=\{display\}/);
   assert.match(jsx,/<GoldAmount value=\{total\}\/>/);
   assert.match(jsx,/<GoldAmount value=\{payout\} prefix="\+"\/>/);
   assert.match(jsx,/<GoldAmount value=\{e\.points\} prefix="\+"\/>/);

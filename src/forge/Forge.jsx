@@ -7,8 +7,12 @@ import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
 import { label, signed, suit, applySwing } from '../external/engines.js';
 import './forge.css';
-import { Finger, Weld, useArrival, useHint } from './Effects.jsx';
+import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
+import { Score } from './Scoring.jsx';
+import { steeringStep } from './lesson.js';
+
+import './lesson.css';
 
 const sign = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
 function Sparks() {
@@ -99,7 +103,7 @@ export function Furnace({ position, limit = 10, guide = false, preview, reaction
       <Sparks />
       {reaction && (
         <div key={position} className={'watcher ' + reaction} aria-hidden="true">
-          <EnemyPortrait level={level} alt=""/>
+          <EnemyPortrait level={level} alt="" />
         </div>
       )}
       <svg viewBox="0 0 941 600" preserveAspectRatio="none" aria-hidden="true">
@@ -287,7 +291,7 @@ export function ForgeBoard({
   idle,
   children,
   impact,
-  bankedGold,
+
   campaignControls,
   rules,
   carry,
@@ -309,7 +313,11 @@ export function ForgeBoard({
   ];
   const guided = run.opening && run.encounter.guided;
   const ready = run.opening && canBank && d.T + payout >= goal;
-  const arrival = useArrival(gate === 1 && ready, sound);
+  const step = steeringStep(run);
+  const beforeHand = step === 'flip';
+  const dealing = useDeal(step === 'hand', sound);
+  const swingIntro = step === 'swing';
+  const arrival = useArrival((gate === 1 && ready) || swingIntro, sound);
   const locked = arrival === 'zoom' || arrival === 'land';
   const elapsed = useHint([d.pos, d.hand.join(','), d.T, discardPick].join('/'), run.opening);
   const crosses = legal.filter(
@@ -317,15 +325,15 @@ export function ForgeBoard({
   );
   const lesson = guided && gate === 2 && !ready && crosses.length > 0 && d.flips >= 2;
   const first = lesson && d.plays === 2;
-  const guide = lesson && (first || elapsed >= 3000);
-  const suggest = lesson && elapsed >= (first ? 3000 : 8000);
+  const guide = lesson && !dealing && !locked && (first || elapsed >= 3000);
+  const suggest = guide && (first || elapsed >= 8000);
   const crossing = guide || (!guided && gate === 2 && crosses.length > 0);
   const point = discardPick
     ? legal.find((a) => a.type === 'bank')?.dropIndex
     : suggest || (!ready && gate === 3 && run.opening && elapsed >= 8000)
       ? crosses[0]?.index
       : null;
-  const preview = first || suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
+  const preview = suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
   const flipCue =
     guided &&
     canFlip &&
@@ -334,6 +342,13 @@ export function ForgeBoard({
     ((gate < 3 && (!d.flips || elapsed >= 2000)) ||
       (gate === 3 && !d.flips && elapsed >= 3000 && point == null));
   const jackpot = gate === 3 && last?.swung && last.type === 'flip';
+  function handLesson() {
+    if (dealing) return 'DEALING';
+    if (first && point != null) return 'TAP ' + sign(signed(d.hand[point]));
+    if (swingIntro && elapsed < 3000)
+      return 'SWING ' + (d.W + 1) + ' × FLIP ' + d.flipFactor + ' = ×' + multiplier;
+    return 'TAP A CARD';
+  }
   function prompt() {
     if (discardPick) return 'CHOOSE A CARD TO DISCARD';
     if (run.wildShieldArmed) return 'SHIELD ARMED';
@@ -344,7 +359,9 @@ export function ForgeBoard({
     if (last?.type === 'bank') return '+' + last.points + ' BANKED';
     if (gate === 1) return !d.plays ? 'TAP FLIP' : d.S === 9 ? 'DON’T PASS +10' : 'STAY INSIDE ±10';
     if (guided && gate === 2 && d.flips < 2) return 'TAP FLIP';
-    if (lesson && !first && elapsed < 3000) return 'SWING +' + last.gain + ' · CROSS AGAIN';
+    if (dealing) return 'YOUR HAND';
+    if (swingIntro && locked) return 'CROSSING BUILDS SWING';
+    if (lesson && !first && elapsed < 3000) return 'CROSS AGAIN';
     if (crossing) return d.S > 0 ? '← CROSS THE CENTER' : 'CROSS THE CENTER →';
     if (guided && gate === 3) {
       if (elapsed >= 5000 && crosses.length) return 'STEER ACROSS ZERO';
@@ -366,6 +383,9 @@ export function ForgeBoard({
         (run.opening ? '' : ' campaign') +
         ' ' +
         arrival +
+        (beforeHand ? ' beforeHand' : '') +
+        (dealing ? ' dealing' : '') +
+        (swingIntro ? ' firstSwing' : '') +
         (discardPick ? ' choosing' : '') +
         (lesson ? ' lesson' : '') +
         (ready ? ' ready' : '') +
@@ -388,7 +408,7 @@ export function ForgeBoard({
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          {bankedGold} / {goal}
+          <Score value={d.T} delay={335} emphasis={level === 1} gold /> / {goal}
         </span>
       </div>
       {!run.opening && (
@@ -430,26 +450,34 @@ export function ForgeBoard({
           </strong>
         )}
       </section>
-      <div className="math">
-        <span>
+      <div
+        className="math"
+        role="group"
+        aria-label={'Pot ' + pot + ', multiplier ' + multiplier + ', payout ' + payout}
+      >
+        <Score value={pot} emphasis={level === 1}>
           <small>POT</small>
-          {pot}
-        </span>
+        </Score>
         ×
-        <span>
+        <Score
+          value={multiplier}
+          emphasis={level === 1}
+          delay={swingIntro ? 720 : level === 1 ? 110 : 50}
+        >
           <small>MULTIPLIER</small>
-          {multiplier}
-        </span>
+        </Score>
         {payout === pot * multiplier ? '=' : '→'}
-        <span key={payout} className={payout > 999 ? 'long' : ''}>
+        <Score value={payout} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
+          <small>PAYOUT</small>
           <Coin />
-          {payout}
-        </span>
+        </Score>
       </div>
       <div className="tiers">
         {factors.map(
           ([title, n, help], i) =>
-            (i === 1 || (i === 0 && gate >= 2) || (i === 2 && gate === 3)) && (
+            (i === 1 ||
+              (i === 0 && gate >= 2 && !beforeHand && step !== 'hand') ||
+              (i === 2 && gate === 3)) && (
               <button
                 key={title + n}
                 className={title + (n > 1 ? ' gained' : '')}
@@ -466,7 +494,7 @@ export function ForgeBoard({
       </div>
       <section className="tray" ref={refs.pot}>
         <div className="pile" ref={refs.cards}>
-          {gate > 1 && 'POT'}
+          {gate > 1 && !beforeHand && 'POT'}
           {cards.map((id, i) => (
             <PlayingCard
               key={id}
@@ -477,7 +505,9 @@ export function ForgeBoard({
               style={{ '--angle': (i - (cards.length - 1) / 2) * 11 + 'deg' }}
             />
           ))}
-          {!cards.length && gate === 1 && <div className="backs" aria-label="Face-down deck" />}
+          {!cards.length && (gate === 1 || beforeHand) && (
+            <div className="backs" aria-label="Face-down deck" />
+          )}
         </div>
         <div className={'prompt' + (jackpot ? ' bigHit' : '')} role="status">
           {prompt()}
@@ -488,7 +518,7 @@ export function ForgeBoard({
           {d.deck.length - d.pos}
         </div>
       </section>
-      {gate > 1 && (
+      {gate > 1 && !beforeHand && (
         <section className="holding">
           <div>
             {discardPick ? (
@@ -497,7 +527,7 @@ export function ForgeBoard({
               gate === 3 ? (
                 'HAND · ' + (rules.maxFlips - d.flips) + ' FLIPS LEFT'
               ) : lesson ? (
-                'TAP A CARD'
+                handLesson()
               ) : (
                 'YOUR HAND'
               )
@@ -529,6 +559,7 @@ export function ForgeBoard({
                 <PlayingCard
                   key={id}
                   cue={point === index}
+                  style={dealing ? { '--card-index': index } : undefined}
                   id={id}
                   kind={kind + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
@@ -539,7 +570,7 @@ export function ForgeBoard({
                     (mirror ? '±12' : sign(signed(id))) +
                     (discardPick ? ' remove' : o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
                   }
-                  disabled={!enabled}
+                  disabled={!enabled || dealing || locked}
                   onClick={(e) => steer(index, e.currentTarget)}
                 />
               );
@@ -586,7 +617,7 @@ export function ForgeBoard({
           )}
         </footer>
       )}
-      {arrival === 'land' && <Weld />}
+      {arrival === 'land' && <Weld swing={swingIntro} />}
       {children}
     </main>
   );

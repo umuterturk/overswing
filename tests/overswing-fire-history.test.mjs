@@ -117,11 +117,11 @@ test('Doom flames run at low FPS and pause for visibility and reduced motion',()
   assert.match(component,/cancelAnimationFrame/);
   assert.match(component,/observer\?\.disconnect/);
   const jsx=source('OverswingPlay.jsx');
-  const home=source('OverswingJourney.jsx');
+  const victory=source('../forge/Victory.jsx');
   const map=source('OverswingCampaignMap.jsx');
   assert.match(jsx,/os8-meter-fire/);
-  assert.match(home,/oj-title-doom-fire/);
-  assert.match(map,/ocm-embers/);
+  assert.match(victory,/DoomFire className="forgeFlame"/);
+  assert.match(map,/trailSparks/);
 });
 
 test('pixel pendulum advances in discrete frames, with SNAP rebound and endpoint stability',()=>{

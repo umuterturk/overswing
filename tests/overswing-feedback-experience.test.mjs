@@ -133,7 +133,7 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   const hook=read('useOverswingSound.js');
   const component=read('OverswingSoundControls.jsx');
   assert.match(map,/const sound=useOverswingSound\(\)/);
-  assert.match(map,/OverswingSoundControls sound=\{sound\} className="oj-main-audio"/);
+  assert.match(map,/OverswingSoundControls sound=\{sound\}/);
   assert.match(map,/fullView=\{fullView\} sound=\{sound\}/);
   assert.match(map,/sound=\{sound\}/);
   assert.match(play,/OverswingSoundControls sound=\{sound\}/);
@@ -150,7 +150,7 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   assert.match(hook,/readSoundPreferences\(window\.localStorage\)/);
   assert.match(hook,/audioRef\.current\?\.dispose/);
   const css=read('overswingSoundControls.css');
-  assert.match(css,/\.oj-home \.oj-title \.oj-main-audio/);
+  assert.ok(read("overswingCampaignMap.css").includes(".trailHead .os-audio-settings-trigger"));
   assert.match(css,/\.os-audio-modal-backdrop/);
   assert.deepEqual(DEFAULT_SOUND_PREFS,{
     musicVolume:25,sfxVolume:50,trackChoice:null

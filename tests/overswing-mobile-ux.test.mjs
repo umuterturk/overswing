@@ -52,7 +52,7 @@ test('mobile gate briefing uses compact rule chips and Market holds Royals',()=>
   assert.doesNotMatch(journey,/view==='prepare'/);
   assert.match(briefing,/og-rules/);
   assert.match(briefing,/campaignRuleLabels\(level\)/);
-  assert.match(market,/TAP OWNED TO EQUIP/);
+  assert.match(market,/UNEQUIP/);
   assert.match(controls,/<MusicNoteIcon\/>/);
   assert.match(controls,/sound\.restartAudio/);
 });

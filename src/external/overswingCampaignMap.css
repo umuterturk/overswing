@@ -39,11 +39,19 @@
   flex:1;display:flex;align-items:center;justify-content:center;gap:2cqw;
   font:6cqw/1 Forge;background:linear-gradient(#431c1d,#1f090f);border:2px ridge #b36a39;border-radius:1cqw
 }
-.trailTools small{display:block;font:4.2cqw/1 Forge;color:#f5bb74;margin-top:1cqw}
-.trailTools svg{width:8cqw;height:8cqw}
-.trailTools .oj-hell-pendulum{width:14cqw;height:auto}
-.trailTools .oj-hell-pendulum-arm{transform-origin:120px 15px;animation:oj-hell-pendulum-swing 3.2s steps(15,end) infinite}
-.trailTools .oj-market-button{padding:0;position:static;box-shadow:none;min-height:0;width:auto}
+.trailTools .oj-market-button{
+  display:grid;grid-template-columns:24cqw 1fr 24cqw;gap:0;padding:0;min-height:0;width:100%;
+  background:radial-gradient(ellipse 35% 110% at 12% 70%,#c3461375,transparent),linear-gradient(#511d19,#21070c);
+  border:3px ridge #e79b53;border-radius:1.8cqw;font:7.4cqw/1 Forge;color:#ffefbd;
+  text-shadow:0 2px #531409;box-shadow:inset 0 0 0 2px #280b0b,0 3px #090205
+}
+.trailTools .oj-market-button img{width:22cqw;justify-self:end;filter:drop-shadow(0 0 1.5cqw #ff8b2680)}
+.trailTools small{display:block;font:4.6cqw/1 Forge;color:#ffbe73;margin-top:1cqw}
+.trailTools svg,.trailTools i{width:8cqw;height:8cqw;justify-self:end;margin-right:4cqw}
+.trailTools i{font:10cqw/.75 Forge;color:#ffd787}
+.trailTools .oj-market-button:disabled{opacity:1;filter:saturate(.5);cursor:default;border-color:#966548;background:#2b1418}
+.trailTools .oj-market-button:disabled img{opacity:.65;filter:none}
+.trailTools .oj-market-button:disabled:active{transform:none}
 .trail .oj-market-button::before{display:none}
 .trailActions .trailPlay,.exitLevel .trailPlay{
   flex:4;font:8.8cqw/1 Forge;color:#fff0c5;background:linear-gradient(#f98e21,#ba410a 43%,#711507);
@@ -54,7 +62,7 @@
 .trailSparks i{position:absolute;bottom:0;width:3px;height:4px;background:#ffce70;box-shadow:0 0 5px #ff4500;animation:trailRise 5s linear infinite}
 @keyframes trailRise{0%{opacity:0}22%{opacity:1}100%{transform:translate(12px,-110cqw);opacity:0}}
 @keyframes rivalBreath{to{transform:scale(1.035) translateY(-1%);filter:brightness(1.1)}}
-@media(prefers-reduced-motion:reduce){.trail .rivalStage .oe-portrait,.trailSparks i,.trailTools .oj-hell-pendulum-arm{animation:none}}
+@media(prefers-reduced-motion:reduce){.trail .rivalStage .oe-portrait,.trailSparks i{animation:none}}
 .board header .leaveLabel{display:grid;place-items:center;position:absolute;inset:15% 10%;background:#250b10;color:#ffdc96;font:5cqw/1 Forge}
 .storyExit{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,calc(50vw - min(28vh,264px)));
   border:2px ridge #bb743c;background:#25050a;color:#ffdeb3;font:21px Forge;z-index:3010;min-width:68px;min-height:44px;cursor:pointer}

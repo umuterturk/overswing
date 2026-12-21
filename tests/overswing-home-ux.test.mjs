@@ -110,12 +110,11 @@ test('purchased Royals are equipped in the Market and summoned during gameplay',
   assert.match(read('OverswingMarket.jsx'),/UNEQUIP/);
 });
 
-test('homepage still has ambient hell pendulum and no Royal store',()=>{
-  const jsx=read('OverswingJourney.jsx'),home=read('HellPendulum.jsx');
-  const css=read('overswingJourney.css');
-  const page=jsx.slice(jsx.indexOf("if(!run||view==='menu'||view==='map')"),jsx.indexOf("if(run.phase==='playing')"));
-  assert.match(page,/<HellPendulum\/>/);
-  assert.match(home,/className="oj-hell-pendulum-arm"/);
-  assert.match(home,/shapeRendering="crispEdges"/);
-  assert.match(css,/oj-hell-pendulum-swing 3\.2s steps\(15,end\)/);
+test('campaign tools offer the strongbox Market without a legacy practice route',()=>{
+  const jsx=read('OverswingJourney.jsx');
+  assert.doesNotMatch(jsx,/quickRestart|view==='quick'|PRACTICE/);
+  assert.ok(jsx.includes('src={strongbox}'));
+  assert.ok(jsx.includes('disabled={frontier<6}'));
+  assert.ok(jsx.includes('UNLOCKS AT LEVEL 6'));
+  assert.ok(jsx.includes("setView('market')"));
 });

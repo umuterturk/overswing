@@ -134,7 +134,7 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   const component=read('OverswingSoundControls.jsx');
   assert.match(map,/const sound=useOverswingSound\(\)/);
   assert.match(map,/OverswingSoundControls sound=\{sound\}/);
-  assert.match(map,/fullView=\{fullView\} sound=\{sound\}/);
+  assert.ok(map.includes("journey={run} fullView={fullView}"));
   assert.match(map,/sound=\{sound\}/);
   assert.match(play,/OverswingSoundControls sound=\{sound\}/);
   assert.match(play,/sound\?\.play\(s\.lastAction\)/);

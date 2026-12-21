@@ -14,7 +14,8 @@ import OverswingGateBriefing from './OverswingGateBriefing.jsx';
 import OverswingEnemyIntro from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
-import HellPendulum from './HellPendulum.jsx';
+import strongbox from '../forge/strongbox.webp';
+import RelicIcon from '../forge/RelicIcon.jsx';
 import {revealOffer} from './overswingReveal.js';
 import useOverswingSound from './useOverswingSound.js';
 import {trackForGate} from './overswingTracks.js';
@@ -140,7 +141,7 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
     <button className="oj-secondary" type="button" onClick={onDecline} disabled={!!pendingPurchase}>ACCEPT DEFEAT</button>
   </div></main>;
 }
-export default function OverswingJourney({quickState,quickAct,quickRestart,fullView=false}){
+export default function OverswingJourney({fullView=false}){
   const [preview]=useState(()=>debugSession(globalThis.location?.search));
   const [exitTo,setExitTo]=useState(null);
   const [view,setView]=useState(preview?.view||'journey');
@@ -181,7 +182,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   // slower, and gameplay restores the selected gate track with a smooth fade.
   useEffect(()=>{
     if(introVisible){sound.setAtmosphere('cinematic');return;}
-    if(view==='quick'||(view==='journey'&&run?.phase==='playing')){
+    if(view==='journey'&&run?.phase==='playing'){
       sound.setAtmosphere(null);return;
     }
     sound.setAtmosphere('menu');
@@ -351,11 +352,6 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   const screen=(()=>{
   if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
     gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
-  if(view==='quick')return <div className="oj-shell oj-quick">
-    <button type="button" className="oj-back" onClick={()=>setView('map')}>‹ LEVEL MAP</button>
-    <OverswingPlay s={quickState} act={quickAct} restart={quickRestart}
-      fullView={fullView} sound={sound}/>
-  </div>;
   if(view==='market')return <OverswingMarket progress={progress}
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
@@ -379,12 +375,10 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
       onExit={()=>askExit()} pausedLevel={run?.levelNumber}/>
     <nav className="trailTools">
       <button type="button" className="oj-market-button" disabled={frontier<6}
-        onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label="Open Market">
-        <svg viewBox="0 0 30 28" aria-hidden="true"><path fill="#ffcc75" d="M2 5h26v4h2v4H0V9h2zM5 2h20v3H5zM2 15h4v8h8v-8h13v10h2v2H1v-2h1z"/><path fill="#be4814" d="M6 5h5v8H6zm12 0h5v8h-5z"/></svg>
-        <span>MARKET<small>{frontier<6?'LEVEL 6':frontier<7?'ROYAL CARDS':'ROYALS & WILDS'}</small></span>
-      </button>
-      <button type="button" onClick={()=>{sound.unlock();quickRestart('tutorial');setView('quick');}}>
-        <HellPendulum/><span>PRACTICE<small>TUTORIAL</small></span>
+        onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label={frontier<6?'Market unlocks at Level 6':'Open Market'}>
+        <img src={strongbox} alt=""/>
+        <span>MARKET<small>{frontier<6?'UNLOCKS AT LEVEL 6':frontier<7?'ROYAL CARDS':'ROYALS & WILDS'}</small></span>
+        {frontier<6?<RelicIcon id="vault_seal"/>:<i aria-hidden="true">›</i>}
       </button>
     </nav>
   </main>;

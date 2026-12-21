@@ -8,8 +8,8 @@ import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
 import {journeyRules,journeyActions} from './overswingJourney.js';
-import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
-import {journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
+import {WILD_RULES} from './overswingWilds.js';
+import {unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
 import DoomFire from './DoomFire.jsx';
 import GoldAmount,{GoldCoin} from './GoldCoin.jsx';
@@ -411,6 +411,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const canCarry=legal.some(a=>a.type==='carry');
   const royalRemaining=(d.royalQueue||[]).length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
+  const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
   const wildCounts=isJourney?journeyWildBalance(journey):null;
   const nextCap=Math.max(2,d.handCap-(isJourney?journeyRules(journey).bankCapacityLoss:1)),mustDiscard=d.hand.filter(id=>royalRank(id)!=='K').length>nextCap;
   // Only enabled gameplay actions pulse after five seconds without input.
@@ -519,8 +520,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       </button>
     </div>
     {isJourney&&<div className={'os8-abilities '+(isJourney?'os8-abilities-journey':'os8-abilities-quick')}
-      aria-label="Wild Cards and revealed cards">
-      {isJourney&&WILD_IDS.map(id=><button type="button" key={id}
+      style={{gridTemplateColumns:'repeat('+(wilds.length+1)+',1fr)'}} aria-label="Deck tools" >
+      {isJourney&&wilds.map(id=><button type="button" key={id}
         className={'os8-ability os8-wild-action os8-ability-'+id}
         title={WILD_RULES[id].description}
         aria-label={WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
@@ -567,15 +568,18 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   if(fullView&&helpOpen)return <section className="os8 os8-full os8-help-screen" aria-label="How to play Overswing">
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2><button type="button" onClick={()=>setHelpOpen(false)}>✕ CLOSE</button></div>
     <h3>FLIP · STEER · BANK</h3>
-    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. <b>SUMMON</b> calls a Royal into a free hand slot. <b>BANK</b> secures your points.</p>
+    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>After refilling your hand, <b>SUMMON</b> a Royal into a free slot.</>} <b>BANK</b> secures your points.</p>
     <h3>THE PENDULUM</h3>
     <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>
     <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). SNAP loses your Pot.</p>
     <h3>THE JOURNEY</h3>
     <p>Follow the level map. Each level changes visible rules: hand size, SNAP limit, FLIP cap or BANK tax. Buy relics between gates or skip. Boss SNAPs increase the target.</p>
-    <h3>WILD CARDS &amp; REVEALED</h3>
-    <p>SHUFFLE, POLARITY and SHIELD are Tactics: use up to two different ones per gate. REVEALED lets
+    {wilds.length>0&&<><h3>WILD CARDS</h3>
+      {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
+      <p>{wilds.length===1?'Once per gate.':'Use two different cards per gate.'}</p></>}
+    <h3>REVEALED</h3>
+    <p>REVEALED lets
       you buy all remaining deck card identities, sorted by rank and suit—not draw order.
       The fewer cards remain, the higher the Gold price.</p>
     <button type="button" className="os8-help-return" onClick={()=>setHelpOpen(false)}>BACK TO GAME</button>

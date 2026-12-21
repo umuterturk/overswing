@@ -11,7 +11,7 @@ import {WILD_IDS,EMPTY_WILD_INVENTORY} from '../src/external/overswingWilds.js';
 
 const inventory=(id,count=1)=>({...EMPTY_WILD_INVENTORY,[id]:count});
 const start=(seed,id,options={})=>startJourney(seed,0,1,options.royals||[],{
-  wildInventory:inventory(id),rewardAvailable:options.rewardAvailable||false
+  wildInventory:inventory(id)
 });
 function alterDeal(run,patch){
   return {...run,encounter:{...run.encounter,
@@ -140,8 +140,8 @@ test('Wild inventory settles once and cannot be spent twice across retries',()=>
   assert.equal(journeyCanUseWild(nextGate,'polarity'),false,'second consumption persists');
 });
 
-test('first cleared location awards exactly one chosen Wild with no bonus Gold',()=>{
-  let run=start(319,'shuffle',{rewardAvailable:true});
+test('first location settles without a Wild or extra gold',()=>{
+  let run=start(319,'shuffle');
   run=finish(run,800);
   assert.equal(run.phase,'choosing_relic');
   run=stepJourney(run,{type:'SKIP_RELIC'});
@@ -149,26 +149,19 @@ test('first cleared location awards exactly one chosen Wild with no bonus Gold',
   assert.equal(run.phase,'choosing_relic');
   run=stepJourney(run,{type:'SKIP_RELIC'});
   run=finish(run,3000);
-  assert.equal(run.phase,'choosing_wild');
+  assert.equal(run.phase,'won');
   assert.equal(run.completedEncounters.length,3);
   let progress=recordJourneyGold(EMPTY_JOURNEY_PROGRESS,run);
   assert.equal(progress.lifetimeGold,5600);
   assert.deepEqual(progress.wildInventory,EMPTY_WILD_INVENTORY);
-  assert.equal(recordJourneyProgress(progress,run).totalRuns,0,
-    'victory not finalized until a reward is chosen');
-  assert.strictEqual(stepJourney(run,{type:'CHOOSE_WILD',wildId:'unknown'}),run);
-  const awarded=stepJourney(run,{type:'CHOOSE_WILD',wildId:'shield'});
-  assert.equal(awarded.phase,'won');
-  assert.equal(awarded.wildRewardId,'shield');
-  assert.strictEqual(stepJourney(awarded,{type:'CHOOSE_WILD',wildId:'shield'}),awarded);
-  progress=recordJourneyGold(progress,awarded);
-  assert.equal(progress.lifetimeGold,5600,'rewards do not add extra Gold');
-  assert.equal(progress.wildInventory.shield,1);
-  assert.strictEqual(recordJourneyGold(progress,awarded),progress);
-  progress=recordJourneyProgress(progress,awarded);
+  assert.strictEqual(stepJourney(run,{type:'CHOOSE_WILD',wildId:'shield'}),run);
+  progress=recordJourneyProgress(progress,run);
+  assert.equal(progress.totalRuns,1);
+  assert.strictEqual(recordJourneyProgress(progress,run),progress);
+  assert.equal(restoreJourneyRun({...run,phase:'choosing_wild',wildRewardAvailable:true}).phase,'won');
   assert.ok(progress.clearedChapterIds.includes('first_ember'));
   const replay=startJourney(320,progress.lifetimeGold,1,[],{
-    wildInventory:progress.wildInventory,rewardAvailable:false});
+    wildInventory:progress.wildInventory});
   assert.equal(replay.wildRewardAvailable,false);
   assert.deepEqual(journeyWildBalance(replay),progress.wildInventory);
   let replayGate=finish(replay,800);
@@ -205,4 +198,22 @@ test('gameplay UI has no STEER button, supports Wild picker and idle/reduced mot
   assert.match(css,/os8-idle-embers/);
   assert.match(homeCss,/oj-idle-flame/);
   assert.match(css,/prefers-reduced-motion:reduce/);
+});
+
+test('Royal awards follow clears 5, 8 and 11 and respect a manual unequip on replay',()=>{
+  let progress=EMPTY_JOURNEY_PROGRESS;
+  for(let level=1;level<=12;level++){
+    let run=startJourney(920+level,0,level);
+    for(let gate=0;gate<3;gate++){
+      if(gate)run=stepJourney(run,{type:'SKIP_RELIC'});
+      run=finish(run,9000);
+    }
+    assert.equal(run.phase,'won');
+    progress=recordJourneyProgress(progress,run);
+    const expected=['J','Q','K'].slice(0,[5,8,11].filter(x=>level>=x).length);
+    assert.deepEqual(progress.ownedRoyalIds,expected);
+    assert.deepEqual(progress.equippedRoyalIds,expected);
+    const replay=recordJourneyProgress({...progress,equippedRoyalIds:[]},{...run,runId:'replay-'+level});
+    assert.deepEqual(replay.equippedRoyalIds,[]);
+  }
 });

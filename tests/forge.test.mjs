@@ -8,6 +8,7 @@ import {
   journeyActions,
   restoreJourneyRun,
   journeyRules,
+  starterOptions, resetJourneyAtLevel, recordJourneyGold, recordJourneyProgress,
 } from '../src/external/overswingJourney.js';
 import { overswingPayout } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
@@ -51,11 +52,11 @@ test('a failed lesson offers the same deal again without a fee', () => {
   const retry = stepJourney(r, { type: 'REPLAY_GATE' });
   assert.deepEqual(retry, start);
 });
-test('a fresh player can win, reload and receive the campaign reward only once', () => {
+test('a fresh player wins immediately and reloads without a card prompt', () => {
   let r = next(bank(flips(startOpening(74), 4)));
   r = next(bank(play(play(flips(r, 2), 'steer', 2), 'steer', 2)));
   r = bank(play(play(play(flips(r, 2), 'steer', 3), 'steer', 0), 'steer', 3));
-  assert.equal(r.phase, 'choosing_wild');
+  assert.equal(r.phase, 'won');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
     [60, 180, 450],
@@ -65,6 +66,10 @@ test('a fresh player can win, reload and receive the campaign reward only once',
   assert.equal(won.phase, 'won');
   assert.equal(stepJourney(won, claim), won);
   assert.equal(won.treasuryEvents.length, 3);
+  const progress=recordJourneyProgress(levelPreview('?level=1').progress,won);
+  assert.deepEqual(progress.ownedRoyalIds,[]);
+  assert.equal(campaignNextLevel(progress.clearedChapterIds),2);
+  assert.deepEqual(won.wildEvents,[]);
 });
 
 function boss(seed) {
@@ -104,7 +109,7 @@ test('boss gives eight flips and can finish from the hand without dead ends', ()
       const action = actions.find((a) => a.type === 'bank') || actions[0];
       r = stepJourney(r, { type: 'PLAY', action });
     }
-    assert.ok(['choosing_wild', 'retry_offer'].includes(r.phase));
+    assert.ok(['won', 'retry_offer'].includes(r.phase));
   }
 });
 
@@ -118,9 +123,9 @@ test('level links isolate a fresh campaign and unlock only the intended levels',
     assert.equal(run.levelNumber, level);
     assert.equal(run.encounterIndex, 0);
     assert.equal(run.phase, 'choosing_relic');
-    assert.equal(run.wildRewardAvailable, true);
+    assert.equal(run.wildRewardAvailable, [3,4,5,7,8,10,11].includes(level));
     assert.equal(progress.wins, level - 1);
-    assert.equal(progress.ownedRoyalIds.length, 1 + Number(level > 4) + Number(level > 8));
+    assert.equal(progress.ownedRoyalIds.length, Number(level > 5) + Number(level > 8) + Number(level > 11));
     assert.equal(progress.lifetimeGold, run.goldStart);
     assert.ok(progress.lifetimeGold > 0);
     assert.ok(!progress.clearedChapterIds.includes(campaignLevel(level).id));
@@ -166,5 +171,25 @@ test('score counters use exact monotonic integers from a delayed start through i
     assert.equal(steps.at(-1), b);
     assert.ok(steps.every((x, i) => Number.isInteger(x) && (!i || x >= steps[i - 1]) && x <= b));
     assert.equal(countFrame(steps[12], b + 50, 1), b + 50);
+  }
+});
+
+test('a single new Wild is taught at each start, claims survive reloads and restarts',()=>{
+  for(const [level,expected] of [[3,'shield'],[4,'shuffle'],[5,'polarity'],[7,'shield']]){
+    const {run,progress}=levelPreview('?level='+level,80);
+    if(level<6)assert.deepEqual(starterOptions(level),[expected]);
+    else assert.equal(starterOptions(level).length,3);
+    assert.equal(next(run),run);
+    assert.equal(stepJourney(run,{type:'CHOOSE_WILD',wildId:'bad'}),run);
+    const claim={type:'CHOOSE_WILD',wildId:expected};
+    const taken=restoreJourneyRun(JSON.parse(JSON.stringify(stepJourney(run,claim))),progress);
+    assert.equal(stepJourney(taken,claim),taken);
+    assert.equal(next(taken).phase,'playing');
+    const updated=recordJourneyGold(progress,taken);
+    assert.equal(updated.wildInventory[expected],progress.wildInventory[expected]+1);
+    assert.equal(recordJourneyGold(updated,taken),updated);
+    const replay=resetJourneyAtLevel(updated,taken,level,88);
+    assert.equal(replay.run.wildRewardAvailable,false);
+    assert.equal(replay.progress.lifetimeGold,progress.lifetimeGold);
   }
 });

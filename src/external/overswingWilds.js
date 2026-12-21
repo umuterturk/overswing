@@ -3,11 +3,11 @@ import {seeded,shuffle} from './engines.js';
 export const WILD_IDS=Object.freeze(['shuffle','polarity','shield']);
 export const WILD_RULES=Object.freeze({
   shuffle:{name:'WILD SHUFFLE',symbol:'⟳',
-    description:'Replace ordinary hand cards from the unseen deck. Royals stay put.'},
+    description:'Swap ordinary hand cards for fresh cards.'},
   polarity:{name:'POLARITY SWITCH',symbol:'±',
-    description:'Reverse one ordinary, Jack, or King card and immediately STEER it.'},
+    description:'Reverse a signed card and play it immediately.'},
   shield:{name:'EMBER SHIELD',symbol:'◇',
-    description:'Protect your Pot from the next FLIP SNAP. Resets multipliers; boss SNAP tax still applies.'}
+    description:'Keep your Pot if the next FLIP snaps. Multipliers reset. Boss penalties still apply.'}
 });
 export const EMPTY_WILD_INVENTORY=Object.freeze({shuffle:0,polarity:0,shield:0});
 export function wildInventory(value){

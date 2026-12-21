@@ -1,0 +1,60 @@
+.forge.triumph {
+  overflow:hidden;
+  display:grid;
+  place-items:center;
+  background:linear-gradient(#13031688,#4e080e33 40%,#0d020afa 90%),url(./forge.webp) center/cover;
+}
+.triumph .conquer {animation-duration:2.15s}
+.triumph .conquer strong {font-size:7.4cqw}
+.triumph .prize {
+  width:90%; display:grid; justify-items:center;
+  animation:announce .36s 2s both;
+}
+.stars {display:flex;align-items:end;gap:2cqw;z-index:1}
+.stars svg {
+  width:12cqw;
+  filter:drop-shadow(0 0 2cqw orange);
+  animation:strikeStar .33s calc(2.22s + .16s * var(--i)) both;
+}
+.stars svg:nth-child(2){width:16cqw;margin-bottom:5cqw}
+.cup {position:relative;width:49cqw;margin:2cqw auto 6cqw}
+.cup:before {
+  content:"";position:absolute;inset:-85% -65%;z-index:-1;
+  background:repeating-conic-gradient(#ffca514f 0deg 9deg,transparent 10deg 23deg);
+  mask-image:radial-gradient(black,transparent 68%);
+  animation:rays 42s linear infinite;
+}
+.cup svg {display:block;filter:drop-shadow(0 1cqw #490905) drop-shadow(0 0 5cqw #ff9200)}
+.prize h1 {font:10cqw/1 Forge;margin:0;color:#fff4bc;text-shadow:0 .8cqw #982900,0 1.6cqw #340302,0 0 4cqw #fc6500}
+.prizeGold {font:10cqw/1 Forge;margin:5cqw auto 12cqw;color:#ffcf53}
+.prizeGold .os-gold-coin {width:8cqw;height:8cqw}
+.spoils .solo button.oj-wild-reward-option,
+.triumph button.nextRival {
+  width:98%; padding:2cqw;gap:2cqw;
+  background:linear-gradient(#e7761d,#a6360a 53%,#651108);
+  border:1.6cqw ridge #ffb03c; box-shadow:0 1cqw #541206,0 0 5cqw #ff790069;
+  border-radius:2cqw; font:6cqw/1 Forge;
+  animation:arrive .35s 2.77s both;
+}
+.triumph .nextRival .oe-portrait {width:16cqw;height:16cqw;flex:none;background:#290309}
+.triumph .nextRival span {flex:1}
+.triumph .nextRival small {display:block;font:4.5cqw/1 Forge;color:#ffe09e;margin-bottom:1cqw}
+.triumph .nextRival b {font:11cqw/1 Forge}
+.triumph button.toMap {margin-top:3cqw;padding:4cqw 8cqw;font:5cqw/1 Forge;color:#ffc889}
+.triumph button:active {filter:brightness(1.35)}
+.starter {animation:arrive .36s both}
+.starterIcon {width:32cqw;margin:9cqw auto;filter:drop-shadow(0 0 6cqw #ff9200)}
+.starterIcon svg {width:100%;height:auto}
+.spoils .solo {width:82%;line-height:1.24}
+.spoils .solo h2 {margin-bottom:4cqw}
+.spoils .solo button.oj-wild-reward-option {
+  display:block; text-align:center; padding:4cqw; margin:9cqw auto 0; font-size:7cqw;
+}
+.campaign .os8-abilities:has(:last-child:nth-child(-n+2)) button.os8-ability {
+  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5cqw;
+}
+.campaign .os8-abilities:has(:last-child:nth-child(-n+2)) button.os8-ability span:not(.os-gold-amount) {font-size:4.5cqw}
+@keyframes strikeStar {from{opacity:0;transform:scale(2.5) rotate(-20deg)}70%{transform:scale(.8)}to{opacity:1;transform:scale(1)}}
+@keyframes rays {to{transform:rotate(360deg)}}
+@keyframes arrive {from{opacity:0;visibility:hidden;transform:translateY(5cqw)}to{opacity:1;visibility:visible;transform:none}}
+@media(prefers-reduced-motion:reduce){.triumph *, .starter {animation:none!important}}

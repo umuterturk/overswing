@@ -78,7 +78,7 @@ test('history tracks real engine after BANK and after SNAP',()=>{
   assert.equal(snapHistory.states[nextCard],'out');
   assert.equal(snapHistory.states[potCard],'out');
 });
-test('gameplay has exactly two primary actions and the four secondary abilities',()=>{
+test('gameplay has exactly two primary actions and progressively unlocked abilities',()=>{
   const jsx=source('OverswingPlay.jsx');
   const controls=jsx.split('const actionButtons=')[1].split('const multiplierDetails=')[0];
   assert.match(controls,/os8-actions-primary/);
@@ -86,7 +86,7 @@ test('gameplay has exactly two primary actions and the four secondary abilities'
   assert.match(controls,/os8-bank/);
   assert.doesNotMatch(controls,/os8-steer/);
   assert.match(controls,/os8-abilities-journey/);
-  assert.match(controls,/WILD_IDS\.map/);
+  assert.match(controls,/wilds\.map/);
   assert.match(controls,/os8-history-button/);
   assert.ok(controls.indexOf('os8-actions-primary')<controls.indexOf('os8-abilities'));
   assert.match(jsx,/import RevealedCards from '\.\/RevealedCards\.jsx'/);

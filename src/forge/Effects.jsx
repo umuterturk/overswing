@@ -174,7 +174,7 @@ export function Conquer({ sound, level }) {
       ))}
       {hit && <Weld boss />}
       <strong>
-        THE ASH BUTCHER
+        {opponentForLevel(level).name}
         <br />
         <em>DEFEATED</em>
       </strong>

@@ -1,15 +1,15 @@
-import {Conquer} from '../forge/Effects.jsx';
+import Victory from '../forge/Victory.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
-import {startOpening,levelPreview} from './overswingJourney.js';
+import {startOpening,levelPreview,starterOptions} from './overswingJourney.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import OverswingPlay from './OverswingPlay.jsx';
 import OverswingCampaignMap from './OverswingCampaignMap.jsx';
 import OverswingMarket from './OverswingMarket.jsx';
 import OverswingGateBriefing from './OverswingGateBriefing.jsx';
-import OverswingEnemyIntro,{EnemyPortrait} from './OverswingEnemy.jsx';
-import {opponentForLevel} from './overswingEnemies.js';
+import OverswingEnemyIntro from './OverswingEnemy.jsx';
+
 import DoomFire from './DoomFire.jsx';
 import HellPendulum from './HellPendulum.jsx';
 import {revealOffer} from './overswingReveal.js';
@@ -30,7 +30,7 @@ import {
   journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,MARKET_WILD_PRICES,resetJourneyAtLevel
 } from './overswingJourney.js';
 import {ROYAL_RULES,ROYAL_NAMES,ROYAL_PRICES} from './overswingRoyals.js';
-import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
+import {WILD_RULES} from './overswingWilds.js';
 import './overswingJourney.css';
 import './overswingVisualFix.css';
 
@@ -44,21 +44,31 @@ function GoldProgress({progress,compact=false}){
       {!compact&&<span>EARN AT CLEARED GATES</span>}</div>
   </section>;
 }
-function WildReward({run,onPick,sound}){
-
+function WildReward({run,onPick}){
+  const options=starterOptions(run.levelNumber);
+  if(options.length===1){
+    const id=options[0],card=WILD_RULES[id];
+    return <main className="forge spoils">
+      <section className="starter solo">
+        <p>WILD CARD UNLOCKED</p>
+        <div className="starterIcon"><AbilityIcon kind={id}/></div>
+        <h2>{card.name}</h2>
+        <div>{card.description}</div>
+        <button type="button" className="oj-wild-reward-option" onClick={()=>onPick(id)}>TAKE ×1</button>
+      </section>
+    </main>;
+  }
   return <main className="forge spoils">
-    <Conquer level={run.levelNumber} sound={sound}/>
-    <section className="afterBattle">
-    <p>{opponentForLevel(run.levelNumber||1).name} DEFEATED</p>
+    <section className="starter">
+    <p>LEVEL {run.levelNumber}</p>
     <h2>CHOOSE A WILD CARD</h2>
-    <small>Keep it until you need it on a future run.</small>
-    <div className="oj-wild-reward-options">{WILD_IDS.map(id=>
+    <div className="oj-wild-reward-options">{options.map(id=>
       <button type="button" key={id} className="oj-wild-reward-option"
         onClick={()=>onPick(id)}>
         <span className="oj-wild-reward-symbol" aria-hidden="true"><AbilityIcon kind={id}/></span>
         <strong>{WILD_RULES[id].name}</strong>
         <small>{WILD_RULES[id].description}</small>
-        <b>CLAIM ×1</b>
+        <b>TAKE ×1</b>
       </button>)}</div>
   </section></main>;
 }
@@ -66,14 +76,14 @@ function RoyalReveal({id,onContinue}){
   const royal=ROYAL_RULES[id];
   return createPortal(<div className="oj-royal-overlay" role="presentation">
     <section className="oj-royal-modal" role="dialog" aria-modal="true" aria-labelledby="oj-royal-name">
-      <p className="oj-eyebrow">ROYAL CARD OWNED FOREVER</p>
+      <p className="oj-eyebrow">ROYAL UNLOCKED</p>
       <div className={'oj-royal-card oj-royal-card-'+id.toLowerCase()} aria-hidden="true">
           <span className="oj-royal-large-insignia">♛</span>
           <span>{id}</span><strong>{royal.value}</strong><small>ROYAL</small>
         </div>
       <h2 id="oj-royal-name">{royal.title}</h2>
       <p>{royal.description}</p>
-      <p className="oj-royal-note">Equip it in the Market. During a gate, SUMMON it into an empty hand slot. The Royal order is fixed throughout the three gates.</p>
+      <p className="oj-royal-note">After your first hand refill, SUMMON into an empty slot.</p>
       <button type="button" className="oj-primary" onClick={onContinue} autoFocus>CONTINUE</button>
     </section>
   </div>,document.body);
@@ -105,15 +115,12 @@ function Route({run,compact=false}){
     </React.Fragment>)}
   </div>;
 }
-function Recap({run,onNew,onMenu,progress}){
-  const won=run.phase==='won';
-  const next=won&&campaignLevel(run.levelNumber+1);
+function Recap({run,onMenu,progress}){
   return <div className="oj-panel oj-recap">
-    <div className="oj-rune">{won?'♛':'✕'}</div>
-    <p className="oj-eyebrow">{won?'THE FLAME ENDURES':'THE FLAME FADES'}</p>
-    <h2>{won?'RUN COMPLETE':'RUN ENDED'}</h2>
-    <p>{won?(next?'Level '+run.levelNumber+' cleared!':'All gates cleared. The flame is yours.'):
-      run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
+    <div className="oj-rune">✕</div>
+    <p className="oj-eyebrow">THE FLAME FADES</p>
+    <h2>RUN ENDED</h2>
+    <p>{run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
       'The gate demanded more fire than you could bank.'}</p>
     <div className="oj-recap-total"><small>RUN GOLD · AFTER PURCHASES</small><strong><GoldAmount value={journeyRunScore(run)} size="lg"/></strong></div>
     <p className="oj-gold-accounting">Cleared gates <GoldAmount value={journeyEarnedGold(run)}/> · Relics <GoldAmount value={run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}/> · Deck reveal <GoldAmount value={run.revealGoldSpent||0}/> · Retries <GoldAmount value={run.retryGoldSpent}/></p>
@@ -126,12 +133,7 @@ function Recap({run,onNew,onMenu,progress}){
         <Relic id={id} key={id+'-'+index}/>)}</div></>}
     <p className="oj-record">Your record · {progress.wins} {progress.wins===1?'victory':'victories'} · Best <GoldAmount value={Math.max(progress.bestRunScore,journeyRunScore(run))}/></p>
     <div className="oj-choices">
-      {next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
-        <EnemyPortrait level={next.number} alt=""/>
-        <span><small>NEXT · LEVEL {next.number}</small>{opponentForLevel(next.number).name}</span>
-        <b aria-hidden="true">›</b>
-      </button>}
-      <button className={next?'oj-secondary':'oj-primary'} onClick={onMenu}>{won?'LEVEL MAP':'RETRY · MAP'}</button>
+      <button className="oj-primary" onClick={onMenu}>RETRY · MAP</button>
     </div>
   </div>;
 }
@@ -143,7 +145,7 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
     <p className="oj-eyebrow">LEVEL {run.levelNumber} · GATE {run.encounterIndex+1} OF 3</p>
     <h2>THE FLAME FADES</h2>
     <p>{LAST_FLAME.encounters[run.encounterIndex].title}: <GoldAmount value={last.finalScore}/> / <GoldAmount value={last.target}/></p>
-    <p>Gold BANKed in this failed gate is lost. Earlier cleared gates remain credited. Your Relic, Royal order and spent Tactics are restored for a paid retry.</p>
+    <p>Retry with the same deck. Gold from earlier gates is safe.</p>
     <div className="oj-shop-wallet">
       <span>AVAILABLE GOLD <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></span>
       <span>RETRIES LEFT <strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></span>
@@ -327,7 +329,10 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
       ()=>setProgress(current=>buyMarketWild(current,id)));
   };
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
-  const newRoyal=(progress.ownedRoyalIds||[]).find(id=>!(progress.seenRoyalIds||[]).includes(id));
+  const frontier=campaignNextLevel(progress.clearedChapterIds);
+  const starting=view==='journey'&&run?.phase==='choosing_relic'&&run.shopForGate===0;
+  const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber).length>0;
+  const newRoyal=((view==='market'&&frontier>=6)||(starting&&!starter&&run.levelNumber>=6))&&(progress.ownedRoyalIds||[]).find(id=>!(progress.seenRoyalIds||[]).includes(id));
   const reveal=newRoyal?<RoyalReveal id={newRoyal} onContinue={()=>setProgress(old=>({
     ...old,seenRoyalIds:[...(old.seenRoyalIds||[]),newRoyal]
   }))}/>:null;
@@ -354,9 +359,9 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
       <h1>OVER<span>SWING</span></h1>
       <p className="oj-subtitle">THE LAST FLAME</p></header>
     <div className="oj-home-purse"><GoldProgress progress={progress} compact/>
-      <button type="button" className="oj-market-button" onClick={()=>{
+      {frontier>=3&&<button type="button" className="oj-market-button" onClick={()=>{
         sound.unlock();setView('market');
-      }} aria-label="Open Market to buy Royal and Wild cards">
+      }} aria-label="Open Market">
         <svg className="oj-market-emblem" viewBox="0 0 32 30" shapeRendering="crispEdges" aria-hidden="true">
           <path d="M7 14H25V27H7Z" fill="#6f3929"/>
           <path d="M10 20H22V27H10Z" fill="#d3954e"/>
@@ -366,8 +371,8 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
           <path d="M8 2H24V5H8Z" fill="#ffdc88"/>
           <path d="M9 10H13V14H9ZM19 10H23V14H19Z" fill="#ffd68c"/>
         </svg>
-        <span className="oj-market-copy"><strong>MARKET</strong><small>CARDS · WILDS</small></span>
-      </button></div>
+        <span className="oj-market-copy"><strong>MARKET</strong><small>{frontier>=6?'CARDS · WILDS':'WILDS'}</small></span>
+      </button>}</div>
     <OverswingCampaignMap progress={progress} selected={selectedLevel}
       onSelect={setSelectedLevel} onStart={()=>enterLevel(selectedLevel)}
       onQuick={()=>{sound.unlock();quickRestart('tutorial');setView('quick');}}
@@ -387,15 +392,16 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   </div>;
   // The cinematic briefing is rendered in a body portal, never inside the
   // transformed FullscreenFit surface (which has zero flow-height here).
+  if(starter)return <WildReward run={run} onPick={claimWild}/>;
   if(run.phase==='choosing_relic')return null;
-  if(run.phase==='choosing_wild')return <WildReward sound={sound} run={run} onPick={claimWild}/>;
+  if(run.phase==='won')return <Victory run={run} sound={sound} onNew={enterLevel} onMenu={()=>setView('map')}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
-  if(['won','lost','abandoned'].includes(run.phase))return <main className="oj-shell">
-    <Recap run={run} progress={progress} onNew={enterLevel} onMenu={()=>setView('map')}/>
+  if(['lost','abandoned'].includes(run.phase))return <main className="oj-shell">
+    <Recap run={run} progress={progress} onMenu={()=>setView('map')}/>
   </main>;
   return null;
   })();
-  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
+  return <>{saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} gate={(run.shopForGate??run.encounterIndex+1)+1} prepared={!introVisible||briefingReady}
         onContinue={()=>{sound.setAtmosphere('menu');setBriefingReady(true);}}

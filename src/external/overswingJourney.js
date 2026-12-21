@@ -505,11 +505,12 @@ export function recordJourneyGold(progress,run){
     creditedWildEventIds:[...old.creditedWildEventIds,...pendingWild.map(e=>e.id)]};
 }
 // Idempotent: a completed run may be observed repeatedly across React render or reload.
+const royalReward=level=>({1:'J',4:'Q',8:'K'})[level];
 export function recordJourneyProgress(progress,run){
   if(!isValidJourney(run)||!['won','lost','abandoned'].includes(run.phase))return progress;
   const old=restoreJourneyProgress(progress);
   if(old.recordedRunIds.includes(run.runId))return old;
-  const freeUnlock=run.phase==='won'?({1:'J',4:'Q',8:'K'})[run.levelNumber]:null;
+  const freeUnlock=run.phase==='won'?royalReward(run.levelNumber):null;
   const newlyOwned=freeUnlock&&!old.ownedRoyalIds.includes(freeUnlock)?
     [...old.ownedRoyalIds,freeUnlock]:old.ownedRoyalIds;
   return {...old,totalRuns:old.totalRuns+1,wins:old.wins+(run.phase==='won'?1:0),
@@ -528,4 +529,23 @@ export function recordJourneyProgress(progress,run){
 export function startOpening(seed=Date.now()){
   const run=startJourney(seed,0,1,[],{rewardAvailable:true});
   return {...run,opening:true,encounter:openingDeal(run.encounter,0)};
+}
+
+// A URL preview starts from a clean, in-memory profile on every page load.
+export function levelPreview(search,seed=Date.now()){
+  const params=new URLSearchParams(search);
+  const raw=params.get('level');
+  const stage=CAMPAIGN_LEVELS.find(item=>String(item.number)===raw);
+  if(!stage&&params.get('opening')!=='1')return null;
+  if(!stage||stage.number===1)return {progress:EMPTY_JOURNEY_PROGRESS,run:null};
+
+  const cleared=CAMPAIGN_LEVELS.slice(0,stage.number-1);
+  const royals=cleared.map(item=>royalReward(item.number)).filter(Boolean);
+  // Assume previous gates earned their targets. No optional purchases or Wild picks.
+  const gold=cleared.reduce((total,item)=>total+(item.number===1?60+180+450:
+    LAST_FLAME.encounters.reduce((sum,gate)=>sum+Math.round(gate.target*item.targetScale),0)),0);
+  const progress={...EMPTY_JOURNEY_PROGRESS,totalRuns:cleared.length,wins:cleared.length,
+    lifetimeGold:gold,ownedRoyalIds:royals,equippedRoyalIds:royals,seenRoyalIds:royals,
+    clearedChapterIds:[LAST_FLAME.id,...cleared.map(item=>item.id)]};
+  return resetJourneyAtLevel(progress,null,stage.number,seed);
 }

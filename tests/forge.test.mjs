@@ -1,7 +1,9 @@
+import { campaignLevel, campaignNextLevel } from '../src/external/overswingCampaign.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startOpening,
+  levelPreview,
   stepJourney,
   journeyActions,
   restoreJourneyRun,
@@ -103,5 +105,25 @@ test('boss gives eight flips and can finish from the hand without dead ends', ()
       r = stepJourney(r, { type: 'PLAY', action });
     }
     assert.ok(['choosing_wild', 'retry_offer'].includes(r.phase));
+  }
+});
+
+test('level links isolate a fresh campaign and unlock only the intended levels', () => {
+  for (const search of ['', '?level=0', '?level=13', '?level=2.5', '?level=3abc', '?level='])
+    assert.equal(levelPreview(search), null);
+  assert.deepEqual(levelPreview('?level=1'), levelPreview('?opening=1'));
+  assert.equal(levelPreview('?level=1').run, null);
+  for (let level = 2; level <= 12; level++) {
+    const { progress, run } = levelPreview('?level=' + level, 123);
+    assert.equal(run.levelNumber, level);
+    assert.equal(run.encounterIndex, 0);
+    assert.equal(run.phase, 'choosing_relic');
+    assert.equal(run.wildRewardAvailable, true);
+    assert.equal(progress.wins, level - 1);
+    assert.equal(progress.ownedRoyalIds.length, 1 + Number(level > 4) + Number(level > 8));
+    assert.equal(progress.lifetimeGold, run.goldStart);
+    assert.ok(progress.lifetimeGold > 0);
+    assert.ok(!progress.clearedChapterIds.includes(campaignLevel(level).id));
+    assert.equal(campaignNextLevel(progress.clearedChapterIds), level);
   }
 });

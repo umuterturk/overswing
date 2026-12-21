@@ -1,7 +1,7 @@
 import {Conquer} from '../forge/Effects.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
-import {startOpening} from './overswingJourney.js';
+import {startOpening,levelPreview} from './overswingJourney.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import OverswingPlay from './OverswingPlay.jsx';
@@ -34,8 +34,6 @@ import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
 import './overswingJourney.css';
 import './overswingVisualFix.css';
 
-// Replay the introduction on demand without replacing a player's campaign.
-const replayOpening=new URLSearchParams(globalThis.location?.search).get('opening')==='1';
 const RUN_KEY='card-game-lab.overswing.journey.v1';
 const PROFILE_KEY='card-game-lab.overswing.journey-profile.v1';
 const fmt=n=>Number(n).toLocaleString('en-US');
@@ -82,7 +80,6 @@ function RoyalReveal({id,onContinue}){
 }
 
 function readSaved(key){
-  if(replayOpening)return null;
   try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}
 }
 function Relic({id,selected=false,used=false,onClick,price=0,affordable=true}){
@@ -155,10 +152,11 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   </div></main>;
 }
 export default function OverswingJourney({quickState,quickAct,quickRestart,fullView=false}){
+  const [preview]=useState(()=>levelPreview(globalThis.location?.search));
   const [view,setView]=useState('journey');
   const [saveFailure,setSaveFailure]=useState(false);
-  const [introVisible,setIntroVisible]=useState(false);
-  const [briefingReady,setBriefingReady]=useState(true);
+  const [introVisible,setIntroVisible]=useState(!!preview?.run);
+  const [briefingReady,setBriefingReady]=useState(!preview?.run);
   const [bankTransition,setBankTransition]=useState(false);
   const [lossTransition,setLossTransition]=useState(false);
   const [purchaseFlight,setPurchaseFlight]=useState(null);
@@ -185,10 +183,9 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   const sound=useOverswingSound();
   // The cinematic image remains mounted in exactly the same position while
   // PREPARE fades away and the gate rules/relic controls fade in below it.
-  const [progress,setProgress]=useState(()=>
+  const [progress,setProgress]=useState(()=>preview?.progress??
     restoreJourneyProgress(readSaved(PROFILE_KEY),readSaved(RUN_KEY)));
-  const [run,setRun]=useState(()=>restoreJourneyRun(
-    readSaved(RUN_KEY),restoreJourneyProgress(readSaved(PROFILE_KEY),readSaved(RUN_KEY))));
+  const [run,setRun]=useState(()=>preview?preview.run:restoreJourneyRun(readSaved(RUN_KEY),progress));
   // Menu/briefing have their own longer horror loop, cinematic intro stays
   // slower, and gameplay restores the selected gate track with a smooth fade.
   useEffect(()=>{
@@ -200,7 +197,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
   },[view,introVisible,run?.phase]);
 
   const [selectedLevel,setSelectedLevel]=useState(()=>
-    campaignNextLevel(readSaved(PROFILE_KEY)?.clearedChapterIds));
+    campaignNextLevel(progress.clearedChapterIds));
   useEffect(()=>setSelectedLevel(campaignNextLevel(progress.clearedChapterIds)),
     [progress.clearedChapterIds]);
   // Choose one original track for each gate (including restored runs).
@@ -232,7 +229,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     return ()=>window.clearTimeout(timer);
   },[lossTransition,run?.encounter?.engineState?.lastAction]);
   useEffect(()=>{
-    if(replayOpening)return;
+    if(preview)return;
     try{
       if(run)localStorage.setItem(RUN_KEY,JSON.stringify(run));
       else localStorage.removeItem(RUN_KEY);
@@ -240,7 +237,7 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     }catch{setSaveFailure(true);}
   },[run]);
   useEffect(()=>{
-    if(replayOpening)return;
+    if(preview)return;
     try{localStorage.setItem(PROFILE_KEY,JSON.stringify(progress));}
     catch{setSaveFailure(true);}
   },[progress]);

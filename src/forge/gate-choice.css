@@ -1,0 +1,32 @@
+.board .tray .cashGate,.gateChoice .claimGate {
+  border:2px solid #ffcb64;
+  border-radius:1.6cqw;
+  background:linear-gradient(#ee891f,#b33c0e 47%,#7a1b0e);
+  box-shadow:inset 0 0 0 2px #8c3614,0 3px #45130d,0 0 15px #ff68064d;
+  text-shadow:0 2px #651609;
+  color:#fff1c5;
+}
+.board .tray .cashGate {font:5.4cqw/1 Forge;padding:1.2cqw 3cqw;position:relative;z-index:2}
+.forge .gateChoice {
+  position:fixed;inset:0;margin:auto;padding:0;width:min(87vw,52vh,460px);
+  max-height:94dvh;border:2px solid #ffbc51;background:#270609;color:#ffdc92;
+  box-shadow:0 0 0 4px #3c1307,0 0 40px #ff50094a;
+  container-type:inline-size;text-align:center;text-shadow:0 3px #240006;
+}
+.gateChoice::backdrop {background:#090006ba}
+.gatePlaque {
+  padding:6cqw 6cqw 7cqw;
+  background:radial-gradient(ellipse at 50% 30%,#a8421566,#190307eb 78%),url(./forge.webp) center/cover;
+  box-shadow:inset 0 0 0 1cqw #773118,inset 0 0 0 1.4cqw #ffb84d;
+}
+.gatePlaque small {font:6cqw/1 Forge;letter-spacing:.4cqw}
+.gatePlaque h2 {font:11cqw/1 Forge;color:#fff0bf;margin:2cqw 0 4cqw}
+.gatePlaque strong {display:flex;align-items:center;justify-content:center;gap:2cqw;font:16cqw/1 Forge;color:#ffe077;text-shadow:0 3px #54170a,0 0 15px #ff7908}
+.gatePlaque .mint {height:10cqw;width:10cqw}
+.gatePlaque p {font:6cqw/1 Forge;color:#ffdfb0;margin:2cqw 0 6cqw}
+.forge .gatePlaque button {display:block;width:100%;min-height:44px;padding:3.4cqw 1cqw;font:7.6cqw/1 Forge}
+.forge .gatePlaque .moreGold {margin-top:3.6cqw;border:1px solid #cc874c;background:#280c11;font-size:6.4cqw;color:#ffda8b}
+.gateChoice.arriving {animation:gateClaim .32s .88s both}
+.gateChoice.arriving::backdrop {animation:claimShade .32s .88s both}
+@keyframes gateClaim {from{opacity:0;transform:translateY(10px) scale(.93);pointer-events:none}to{opacity:1;transform:none;pointer-events:auto}}
+@keyframes claimShade {from{opacity:0}to{opacity:1}}

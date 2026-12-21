@@ -93,6 +93,16 @@ function overswingEffectiveRules(input={}){
      rules.maxConsecutiveSummons>3)throw new RangeError('Invalid Overswing rule: maxConsecutiveSummons');
   return rules;
 }
+// Separate from the draw stream so the effect, replay and rules always agree.
+export function bankBreakCard(s,rules={}){
+  const d=s.deal;
+  const capacity=Math.max(2,d.handCap-(rules.bankCapacityLoss??1));
+  const remaining=d.hand.filter(id=>royalRank(id)!=='K');
+  if(remaining.length<=capacity)return null;
+  const random=seeded(s.seed ^ Math.imul(d.bankCount+1,0x9e3779b1) ^ s.dealIndex);
+  return remaining[Math.floor(random()*remaining.length)];
+}
+
 export function overswingActions(s,rules={}){
   if(s.status!=='playing'||(s.mode==='tutorial'&&!s.tutorialIntroDone))return [];
   const effective=overswingEffectiveRules(rules);
@@ -108,12 +118,7 @@ export function overswingActions(s,rules={}){
     }else a.push({type:'steer',index});
   });
   if(d.pot.length&&(d.plays>=2||(d.pos>=d.deck.length&&!d.hand.some(id=>!isRoyal(id))))){
-    const newCap=Math.max(2,d.handCap-effective.bankCapacityLoss);
-    const remaining=d.hand.filter(id=>royalRank(id)!=='K').length;
-    if(remaining>newCap)d.hand.forEach((id,dropIndex)=>{
-      if(royalRank(id)!=='K')a.push({type:'bank',dropIndex});
-    });
-    else a.push({type:'bank'});
+    a.push({type:'bank'});
   }
   if(s.mode==='tutorial'){
     const expected=overswingTutorialExpectedAction(d,s.tutorialStep);
@@ -189,7 +194,7 @@ export function stepOverswing(s,a,rules={}){
     const gain=overswingPayout(s,effective);
     const crownBonus=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
     d.T+=gain;d.discard.push(...d.pot);d.resonancePoints=0;
-    const requestedDrop=a.dropIndex==null?null:d.hand[a.dropIndex];
+    const requestedDrop=bankBreakCard(s,effective);
     const crowned=d.hand.filter(id=>royalRank(id)==='K');
     d.hand=d.hand.filter(id=>royalRank(id)!=='K');
     d.discard.push(...crowned);

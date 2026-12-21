@@ -264,6 +264,11 @@ export default function OverswingJourney({quickState,quickAct,quickRestart,fullV
     setIntroVisible(true);
   };
   const play=action=>{
+    if(action?.type==='finishGate'){
+      setBankTransition(false);
+      setRun(current=>stepJourney(current,{type:'FINISH_GATE'}));
+      return;
+    }
     if(action?.type==='bank')setBankTransition(true);
     if(run&&action?.type!=='bank'){
       const next=stepJourney(run,{type:'PLAY',action});

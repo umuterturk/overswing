@@ -14,7 +14,8 @@ import { overswingPayout } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
 const flips = (r, n) => Array.from({ length: n }).reduce((run) => play(run, 'flip'), r);
 const bank = (r) => play(r, 'bank');
-const next = (r) => stepJourney(r, { type: 'SKIP_RELIC' });
+const finish = r => stepJourney(r,{type:'FINISH_GATE'});
+const next = (r) => stepJourney(finish(r), { type: 'SKIP_RELIC' });
 test('opening gates use the full deck, preserve progress and teach the reference decisions', () => {
   let r = startOpening(90);
   assert.deepEqual(journeyActions(r), [{ type: 'flip' }]);
@@ -23,6 +24,8 @@ test('opening gates use the full deck, preserve progress and teach the reference
   assert.equal(r.encounter.engineState.deal.T, 0);
   assert.equal(r.encounter.engineState.deal.hand.length, 0);
   r = bank(flips(restoreJourneyRun(JSON.parse(JSON.stringify(r))), 1));
+  assert.equal(r.phase, 'playing');
+  r = finish(r);
   assert.equal(r.phase, 'choosing_relic');
   assert.equal(r.completedEncounters[0].finalScore, 70);
   r = flips(next(r), 2);
@@ -32,6 +35,8 @@ test('opening gates use the full deck, preserve progress and teach the reference
   r = play(r, 'steer', 2);
   assert.equal(overswingPayout(r.encounter.engineState, journeyRules(r)), 228);
   r = bank(r);
+  assert.equal(r.phase, 'playing');
+  r = finish(r);
   assert.equal(r.phase, 'choosing_relic');
   r = flips(next(r), 2);
   assert.equal(r.encounterIndex, 2);
@@ -52,10 +57,11 @@ test('a failed lesson offers the same deal again without a fee', () => {
   const retry = stepJourney(r, { type: 'REPLAY_GATE' });
   assert.deepEqual(retry, start);
 });
-test('a fresh player wins immediately and reloads without a card prompt', () => {
+test('a fresh player can claim the win and reload without a card prompt', () => {
   let r = next(bank(flips(startOpening(74), 4)));
   r = next(bank(play(play(flips(r, 2), 'steer', 2), 'steer', 2)));
   r = bank(play(play(play(flips(r, 2), 'steer', 3), 'steer', 0), 'steer', 3));
+  r = finish(r);
   assert.equal(r.phase, 'won');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
@@ -95,7 +101,7 @@ test('first BANK is the only move at 70, and either second crossing wins Gate 2'
   for (const i of [0, 2]) {
     const ready = play(choice, 'steer', i);
     assert.deepEqual(journeyActions(ready), [{ type: 'bank' }]);
-    assert.equal(bank(ready).phase, 'choosing_relic');
+    assert.equal(finish(bank(ready)).phase, 'choosing_relic');
   }
 });
 

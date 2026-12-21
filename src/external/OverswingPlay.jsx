@@ -1,9 +1,10 @@
+import {useCardBreak} from '../forge/CardBreak.jsx';
 import {Finger} from '../forge/Effects.jsx';
 import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
-import {rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
+import {bankBreakCard,rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
 import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
@@ -281,7 +282,6 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
   </button>;
 }
 export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,purchasePending=false,journey=null,onBack=null,fullView=false,sound=null}){
-  const [discardPick,setDiscardPick]=useState(false);
   const [openFactor,setOpenFactor]=useState(null);
   const [polarityPick,setPolarityPick]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -299,6 +299,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const potTargetRef=useRef(null),potSectionRef=useRef(null);
   const meterRef=useRef(null),goldTargetRef=useRef(null);
   const discardTargetRef=useRef(null),handContainerRef=useRef(null);
+  const breakCard=useCardBreak(handContainerRef,s.lastAction);
   const steerSourceRef=useRef(null);
   const previousFlightAction=useRef(s.lastAction),flightSerial=useRef(0),summonSerial=useRef(0),bankSerial=useRef(0);
   const previousFeedbackAction=useRef(s.lastAction),bonusSerial=useRef(0),crackSerial=useRef(0);
@@ -412,11 +413,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const canCarry=legal.some(a=>a.type==='carry');
   const royalRemaining=(d.royalQueue||[]).length;
   const guideScout=isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
-    canSummon&&!discardPick&&!d.summonedRoyals?.length;
+    canSummon&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
   const wildCounts=isJourney?journeyWildBalance(journey):null;
-  const nextCap=Math.max(2,d.handCap-(isJourney?journeyRules(journey).bankCapacityLoss:1)),mustDiscard=d.hand.filter(id=>royalRank(id)!=='K').length>nextCap;
+  const nextCap=Math.max(2,d.handCap-(rules.bankCapacityLoss??1));
   // Only enabled gameplay actions pulse after five seconds without input.
   // Reset on any interaction or game move; never count time spent offscreen
   // or with a help/choice dialog open. No recurring timers while inactive.
@@ -447,7 +448,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   },[s.lastAction,s.dealIndex,s.seed,s.status,s.tutorialStep,s.tutorialIntroDone,
     journey?.encounterIndex,journey?.retryCount,historyOpen,polarityPick,
     queenPick,helpOpen,legal.length]);
-  useEffect(()=>{setDiscardPick(false);setQueenPick(null);},[s.dealIndex,d.bankCount,s.status]);
+  useEffect(()=>{setQueenPick(null);},[s.dealIndex,d.bankCount,s.status]);
   useEffect(()=>{setHistoryOpen(false);setPolarityPick(false);},
     [journey?.encounterIndex,journey?.retryCount,s.dealIndex]);
   const triggerWild=(wildId,index)=>{
@@ -461,11 +462,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     setPolarityPick(false);
   };
   const doSteer=(index,element)=>{
-    if(discardPick){
-      if(legal.some(a=>a.type==='bank'&&a.dropIndex===index)){
-        dispatch({type:'bank',dropIndex:index});setDiscardPick(false);
-      }
-    }else if(royalRank(d.hand[index])==='Q'){
+    if(royalRank(d.hand[index])==='Q'){
       saveSteerSource(index,element);
       const safeDirections=legal.filter(a=>a.type==='steer'&&
         a.index===index&&Math.abs(d.S+a.direction*12)<=limit);
@@ -481,7 +478,12 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       dispatch({type:'steer',index});
     }
   };
-  const bank=()=>{if(mustDiscard){sound?.unlock();setDiscardPick(true);}else dispatch({type:'bank'});};
+  const bank=()=>{
+    if(!canBank)return;
+    const id=bankBreakCard(s,rules);
+    if(id!=null)breakCard(id);
+    dispatch({type:'bank'});
+  };
   const playQueen=direction=>{
     if(queenPick!=null&&legal.some(a=>a.type==='steer'&&a.index===queenPick&&a.direction===direction))
       dispatch({type:'steer',index:queenPick,direction});
@@ -492,7 +494,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
-      <button type="button" ref={flipButtonRef} disabled={!canFlip||discardPick}
+      <button type="button" ref={flipButtonRef} disabled={!canFlip}
         className={'os8-flip '+(tutorial&&canFlip?'os8-guide-action':'')}
         onClick={()=>dispatch({type:'flip'})}>
         {scoutedFlip!=null?
@@ -505,7 +507,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <small>{scoutedFlip!=null?'SCOUTED · NEXT CARD':rules.maxFlips?'USED '+d.flips+'/'+rules.maxFlips:'RANDOM CARD'}</small>
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
-        disabled={!canSummon||discardPick}
+        disabled={!canSummon}
         title={!royalRemaining?'No Royals left':!(d.ordinaryRefills>0)?
           'Unlocks after your first ordinary hand refill':d.hand.length>=d.handCap?'Hand full':
           !canSummon?'Summon chain limit reached':'Summon the next Royal'}
@@ -516,11 +518,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <small>{guideScout?'THE SCOUT':!royalRemaining?'NONE LEFT':!(d.ordinaryRefills>0)?'AFTER REFILL':
           d.hand.length>=d.handCap?'HAND FULL':'ROYALS '+royalRemaining+' · '+(d.consecutiveSummons||0)+'/'+journeyRules(journey).maxConsecutiveSummons}</small>
       </button>}
-      <button type="button" ref={bankButtonRef} disabled={!canBank||discardPick}
+      <button type="button" ref={bankButtonRef} disabled={!canBank}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true">▰</span><b>BANK</b>
         <small><GoldAmount value={payout} prefix="+"/></small>
-        {isJourney&&nextCap<d.handCap&&<em>−1 HAND SLOT</em>}
+        {isJourney&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
       </button>
     </div>
     {isJourney&&<div className={'os8-abilities '+(isJourney?'os8-abilities-journey':'os8-abilities-quick')}
@@ -529,7 +531,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         className={'os8-ability os8-wild-action os8-ability-'+id}
         title={WILD_RULES[id].description}
         aria-label={WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
-        disabled={discardPick||!journeyCanUseWild(journey,id)}
+        disabled={!journeyCanUseWild(journey,id)}
         onClick={()=>id==='polarity'?setPolarityPick(true):triggerWild(id)}>
         <AbilityIcon kind={id}/>
         <span>{id==='shuffle'?'SHUFFLE':id==='polarity'?'POLARITY':'SHIELD'}</span>
@@ -572,7 +574,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   if(fullView&&helpOpen)return <section className="os8 os8-full os8-help-screen" aria-label="How to play Overswing">
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2><button type="button" onClick={()=>setHelpOpen(false)}>✕ CLOSE</button></div>
     <h3>FLIP · STEER · BANK</h3>
-    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>After refilling your hand, <b>SUMMON</b> a Royal into a free slot.</>} <b>BANK</b> secures your points.</p>
+    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>After refilling your hand, <b>SUMMON</b> a Royal into a free slot.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
     <h3>THE PENDULUM</h3>
     <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>
@@ -643,7 +645,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
       discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
     canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
-    bank={bank} steer={doSteer} discardPick={discardPick} cancel={()=>setDiscardPick(false)}
+    bank={bank} steer={doSteer} finishGate={()=>dispatch({type:'finishGate'})}
     pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
     <span className="os8-flip-a11y" role="status">{journey.opening&&!s.lastAction?"Tap FLIP":<Outcome e={s.lastAction}/>}</span>
   </ForgeBoard>
@@ -656,11 +658,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       <div className="os8-settings">
         <OverswingSoundControls sound={sound}/>
         {fullView&&<button type="button" aria-label="How to play" title="How to play" onClick={()=>setHelpOpen(true)}>?</button>}
-            {!isJourney&&!tutorial&&<button className="os8-tutorial-launch" type="button" onClick={()=>{setDiscardPick(false);setOpenFactor(null);restart('tutorial');}}>TRAIN</button>}
-        {!isJourney&&<select value={s.mode} aria-label="Game mode" onChange={e=>{setDiscardPick(false);setOpenFactor(null);restart(e.target.value);}}>
+            {!isJourney&&!tutorial&&<button className="os8-tutorial-launch" type="button" onClick={()=>{setOpenFactor(null);restart('tutorial');}}>TRAIN</button>}
+        {!isJourney&&<select value={s.mode} aria-label="Game mode" onChange={e=>{setOpenFactor(null);restart(e.target.value);}}>
           <option value="short">QUICK</option><option value="match">3 DECKS</option><option value="tutorial">TRAIN</option>
         </select>}
-        {!isJourney&&<button title="Restart" aria-label="Restart" onClick={()=>{setDiscardPick(false);restart(s.mode);}} type="button">↻</button>}
+        {!isJourney&&<button title="Restart" aria-label="Restart" onClick={()=>{restart(s.mode);}} type="button">↻</button>}
       </div>
     </header>
     <div className="os8-legend"><span className="os8-redtext">♥ ♦ POSITIVE</span><span>♠ ♣ NEGATIVE</span><span>0 = RESET</span><span>±{limit} = SNAP</span></div>
@@ -688,7 +690,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       </div>:tutorialStep?<><div className="os8-tutorial-head"><strong>STEP {s.tutorialStep+1} / {OVERSWING_TUTORIAL_STEPS.length}</strong><span>FOLLOW THE HIGHLIGHT</span></div>
         <div className="os8-tutorial-progress"><span style={{width:((s.tutorialStep+1)/OVERSWING_TUTORIAL_STEPS.length*100)+'%'}}/></div>
         <h3>{tutorialStep.title}</h3>
-        <p>{discardPick?'Choose the highlighted card to finish banking.':tutorialStep.instruction}</p>
+        <p>{tutorialStep.instruction}</p>
         <small>{tutorialStep.why}</small>
       </>:<><h3>TUTORIAL COMPLETE!</h3><p>You know all three multipliers, the STEER cost, and the risks. Ready to play?</p>
         <button type="button" onClick={()=>restart('short')}>PLAY A GAME</button>
@@ -710,8 +712,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       </div>
     </section>
     <section className="os8-hand">
-      <div className="os8-section-heading"><h3>{discardPick?'BANK · REMOVE 1 CARD':'YOUR HAND · STEER'}</h3><span>DECK {deckRemaining} · HAND {d.hand.length}/{d.handCap}{discardPick?' · BANK CAP '+nextCap:''}</span></div>
-      {discardPick&&<p className="os8-attention">Hand limit {d.handCap} → {nextCap}. {tutorial?'Remove only the highlighted card.':'Tap the card to discard.'} <button type="button" onClick={()=>setDiscardPick(false)}>CANCEL</button></p>}
+      <div className="os8-section-heading"><h3>YOUR HAND · STEER</h3><span>DECK {deckRemaining} · HAND {d.hand.length}/{d.handCap}</span></div>
+
       <div className="os8-handcards" ref={handContainerRef}>
         {Array.from({length:MAX_HAND_SLOTS},(_,index)=>{
           const id=d.hand[index];
@@ -727,11 +729,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
           const royal=royalRank(id);
           const snapRisk=royal==='Q'?
             Math.abs(d.S+12)>limit&&Math.abs(d.S-12)>limit:o.snap;
-          const caption=discardPick?'REMOVE':snapRisk?'SNAP':royal==='K'?'CROWN +'+(d.crownBonus||0)+'%':royal==='J'?'SCOUT':royal==='Q'?'MIRROR':d.S!==0&&o.S===0?'ZERO BREAK':d.plays===0||o.swung?'POT +'+rank(id):d.W>0?'SWING −1':'DISCARD';
-          const allowed=discardPick?legal.some(a=>a.type==='bank'&&a.dropIndex===index):legal.some(a=>a.type==='steer'&&a.index===index);
+          const caption=snapRisk?'SNAP':royal==='K'?'CROWN +'+(d.crownBonus||0)+'%':royal==='J'?'SCOUT':royal==='Q'?'MIRROR':d.S!==0&&o.S===0?'ZERO BREAK':d.plays===0||o.swung?'POT +'+rank(id):d.W>0?'SWING −1':'DISCARD';
+          const allowed=legal.some(a=>a.type==='steer'&&a.index===index);
           const highlighted=tutorial&&allowed;
           return <span className="os8-hand-slot os8-hand-slot-occupied" key={id}>
-            <Card id={id} handCard chosen={highlighted||(!tutorial&&discardPick)}
+            <Card id={id} handCard chosen={highlighted}
               onClick={allowed?event=>doSteer(index,event.currentTarget):null}
               caption={caption} flightHidden={summonFlight?.card===id}/>
           </span>;
@@ -753,7 +755,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <p>ZERO BREAK: Land exactly on zero to reset all multipliers to ×1, but keep the Pot. SNAP: Go outside ±{limit} and lose the Pot.</p>
         <p>STEER ends the current FLIP streak but preserves FLIP and JACKPOT tiers. Every noncrossing FLIP or STEER costs 1 SWING tier (minimum ×1).</p>
         <p>The first STEER of a Pot, crossing STEER, and ZERO BREAK STEER enter the Pot; other STEER cards are discarded.</p>
-        <p>BANK becomes available after at least 2 card actions. Each BANK reduces hand capacity from 8 toward 2 (unless a relic prevents it). Choose which card to discard if necessary.</p>
+        <p>BANK becomes available after at least 2 card actions. Each BANK reduces hand capacity from 8 toward 2 (unless a relic prevents it). If the new limit is exceeded, one random card breaks.</p>
         <p>After your first ordinary hand refill, SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror whose ±12 moves both SNAP plays automatically.</p>
       </details>
     </footer>

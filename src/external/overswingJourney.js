@@ -289,6 +289,10 @@ export function stepJourney(run,command){
       encounter:run.opening?openingDeal(encounter,nextIndex):encounter};
   }
   if(run.phase!=='playing')return run;
+  if(command.type==='FINISH_GATE'){
+    if(!canFinishGate(run))return run;
+    return settleGate(run);
+  }
   if(command.type==='BUY_REVEAL'){
     const offer=revealOffer(run);
     if(!offer||journeyGoldBalance(run)<offer.price)return run;
@@ -336,19 +340,29 @@ export function stepJourney(run,command){
   const snapCount=old.snapCount+(engine.lastAction?.snap?1:0);
   const content=LAST_FLAME.encounters[run.encounterIndex];
   const objective=content.objective;
-  const effectiveTarget=run.opening?old.effectiveTarget:gateGoal(run.levelNumber,run.encounterIndex)+
+  const effectiveTarget=run.opening||canFinishGate(run)?old.effectiveTarget:gateGoal(run.levelNumber,run.encounterIndex)+
     (objective?.type==='snap_target_tax'?snapCount*bossPenalty(run.levelNumber):0);
   const encounter={...old,engineState:engine,relicUses:uses,snapCount,effectiveTarget};
   const advanced={...run,encounter,wildEvents:nextWildEvents,
     wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
-  if(engine.status!=='over'&&!(run.opening&&engine.deal.T>=effectiveTarget))return advanced;
+  return engine.status==='over'?settleGate(advanced):advanced;
+}
+
+// Once the banked score qualifies, a bonus swing cannot take the win away.
+export function canFinishGate(run){
+  return run?.phase==='playing'&&run.encounter.engineState.deal.T>=run.encounter.effectiveTarget;
+}
+function settleGate(advanced){
+  const run=advanced;
+  const {engineState:engine,effectiveTarget,snapCount}=run.encounter;
+  const content=LAST_FLAME.encounters[run.encounterIndex];
   const finalScore=overswingFinal(engine);
   const result={id:content.id,finalScore,target:effectiveTarget,
     snaps:snapCount,passed:finalScore>=effectiveTarget};
   if(run.campaign&&run.levelNumber>1){
     const losses=[...(run.gateLosses||[0,0,0])];
     losses[run.encounterIndex]=result.passed?0:(losses[run.encounterIndex]||0)+1;
-    advanced.gateLosses=losses;
+    advanced={...advanced,gateLosses:losses};
   }
   const completedEncounters=[...run.completedEncounters,result];
   if(!result.passed)return {...advanced,phase:'retry_offer',completedEncounters};

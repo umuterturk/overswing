@@ -34,6 +34,7 @@ export function openingActions(run, actions) {
   if (!encounter.guided || index > 1) return actions;
   const { engineState: s, effectiveTarget } = encounter;
   const d = s.deal;
+  if (d.T >= effectiveTarget) return actions;
   const ready = d.T + overswingPayout(s, openingRules(index)) >= effectiveTarget;
   const allowed = actions.filter((a) => {
     if (ready) return a.type === 'bank';

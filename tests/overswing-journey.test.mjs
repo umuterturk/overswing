@@ -159,7 +159,7 @@ test('swing coil triggers only on strict STEER crossing, not on exact zero',()=>
   assert.equal(n.encounter.engineState.deal.W,2,'base +1 and extra +1');
   assert.equal(n.encounter.relicUses.swing_coil,1);
 });
-test('vault seal preserves capacity and changes legal BANK action shape',()=>{
+test('Vault Seal protects one full hand before automatic breakage',()=>{
   let run=forceRelic(startJourney(31),'vault_seal');
   const hand=run.encounter.engineState.deal.hand;
   run=withDeal(run,{pot:[30],plays:2,hand,handCap:8});
@@ -170,7 +170,8 @@ test('vault seal preserves capacity and changes legal BANK action shape',()=>{
   assert.equal(n.encounter.engineState.deal.handCap,8);
   assert.equal(n.encounter.relicUses.vault_seal,1);
   n=withDeal(n,{pot:[30],plays:2});
-  assert.equal(journeyActions(n).filter(x=>x.type==='bank').length,8);
+  assert.deepEqual(journeyActions(n).filter(x=>x.type==='bank'),[{type:'bank'}]);
+  assert.equal(n.encounter.engineState.lastAction.dropped,null);
   const bank=journeyActions(n).find(x=>x.type==='bank');
   n=stepJourney(n,{type:'PLAY',action:bank});
   assert.equal(n.encounter.engineState.deal.handCap,7);

@@ -1,3 +1,4 @@
+import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
 import {bossPenalty} from '../external/overswingCampaign.js';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
@@ -283,8 +284,7 @@ export function ForgeBoard({
   flip,
   bank,
   steer,
-  discardPick,
-  cancel,
+  finishGate,
   pot,
   multiplier,
   payout,
@@ -313,8 +313,9 @@ export function ForgeBoard({
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
     ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
   ];
-  const guided = run.opening && run.encounter.guided;
-  const ready = run.opening && canBank && d.T + payout >= goal;
+  const cleared = d.T >= goal && run.phase === 'playing';
+  const guided = !cleared && run.opening && run.encounter.guided;
+  const ready = !cleared && run.opening && canBank && d.T + payout >= goal;
   const step = steeringStep(run);
   const beforeHand = step === 'flip';
   const dealing = useDeal(step === 'hand', sound);
@@ -322,12 +323,12 @@ export function ForgeBoard({
   const arrival = useArrival((gate === 1 && ready) || swingIntro, sound);
   const locked = arrival === 'zoom' || arrival === 'land';
   const tier = run.encounter.recoveryTier || 0;
-  const elapsed = useHint([d.pos, d.hand.join(','), d.T, discardPick, run.wildUsedIds].join('/'), !!(run.opening || tier));
+  const elapsed = useHint([d.pos, d.hand.join(','), d.T, run.wildUsedIds].join('/'), !!(run.opening || tier));
   const move = a => a.direction ? 12 * a.direction : signed(d.hand[a.index]);
   const crosses = legal.filter(
     a => a.type === 'steer' && applySwing(d.S, d.W, move(a), limit).swung,
   );
-  const hint = tier && !discardPick && !flight && run.phase === 'playing' && d.T < goal &&
+  const hint = tier && !flight && run.phase === 'playing' && d.T < goal &&
     elapsed >= (tier === 4 ? 2000 : 3000);
   const protect = hint && canBank && (d.T + payout >= goal || payout >= 740 ||
     (!crosses.length && Math.abs(d.S) >= 7 && payout >= 140));
@@ -340,16 +341,13 @@ export function ForgeBoard({
   const guide = lesson && !dealing && !locked && (first || elapsed >= 3000);
   const suggest = guide && (first || elapsed >= 8000);
   const crossing = !!path || guide || (!guided && gate === 2 && crosses.length > 0);
-  const point = discardPick
-    ? legal.find((a) => a.type === 'bank')?.dropIndex
-    : suggest || (!ready && gate === 3 && run.opening && elapsed >= 8000)
+  const point = suggest || (!ready && gate === 3 && run.opening && elapsed >= 8000)
       ? crosses[0]?.index
       : tier >= 3 && tip && level !== 12 ? tip.index : null;
   const preview = path ? path.S : suggest ? d.S + signed(d.hand[crosses[0].index]) : null;
   const flipCue =
     guided &&
     canFlip &&
-    !discardPick &&
     !ready &&
     ((gate < 3 && (!d.flips || elapsed >= 2000)) ||
       (gate === 3 && !d.flips && elapsed >= 3000 && point == null));
@@ -362,7 +360,6 @@ export function ForgeBoard({
     return 'TAP A CARD';
   }
   function prompt() {
-    if (discardPick) return 'CHOOSE A CARD TO DISCARD';
     if (protect) return 'BANK +' + payout;
     if (path) return 'CROSS → ×' + overswingMultiplier({...d, W:path.W + (rules.steerCrossSwingBonus || 0)});
     if (tip) return 'CROSS ZERO';
@@ -379,7 +376,6 @@ export function ForgeBoard({
     }
     if (run.wildShieldArmed) return 'SHIELD ARMED';
     if (ready) return 'BANK TO WIN';
-    if (d.T >= goal && !run.opening) return 'TARGET MET · FINISH DECK';
     if (last?.snap) return 'SNAP · POT LOST';
     if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
     if (last?.type === 'bank') return '+' + last.points + ' BANKED';
@@ -413,7 +409,6 @@ export function ForgeBoard({
         (dealing ? ' dealing' : '') +
         (swingIntro ? ' firstSwing' : '') +
         (protect ? ' protect' : '') +
-        (discardPick ? ' choosing' : '') +
         (lesson ? ' lesson' : '') +
         (ready ? ' ready' : '') +
         (d.T >= goal && run.opening ? ' brokenGate' : '')
@@ -443,7 +438,7 @@ export function ForgeBoard({
           </span>
           {rules.bankTax > 0 && <span>TAX {rules.bankTax}%</span>}
           {rules.maxFlips && <span>FLIPS {rules.maxFlips - d.flips}</span>}
-          {run.encounterIndex === 2 && <span>SNAP +{bossPenalty(level)}</span>}
+          {!cleared && run.encounterIndex === 2 && <span>SNAP +{bossPenalty(level)}</span>}
           {relic && (
             <button
               onClick={(e) => {
@@ -535,7 +530,7 @@ export function ForgeBoard({
           )}
         </div>
         <div className={'prompt' + (jackpot ? ' bigHit' : '')} role="status">
-          {prompt()}
+          {cleared ? <GateChoice run={run} finish={finishGate} /> : prompt()}
         </div>
         <div className="stack" ref={run.opening ? refs.discard : null}>
           DECK
@@ -546,9 +541,7 @@ export function ForgeBoard({
       {gate > 1 && !beforeHand && (
         <section className="holding">
           <div>
-            {discardPick ? (
-              <button onClick={cancel}>CANCEL</button>
-            ) : run.opening ? (
+            {run.opening ? (
               gate === 3 ? (
                 'HAND · ' + (rules.maxFlips - d.flips) + ' FLIPS LEFT'
               ) : lesson ? (
@@ -568,17 +561,13 @@ export function ForgeBoard({
               const value = mirror ? (d.S > 0 ? -12 : 12) : signed(id);
               const o = applySwing(d.S, d.W, value, limit);
 
-              const kind = discardPick
-                ? 'pick'
-                : o.snap
+              const kind = o.snap
                   ? 'unsafe'
                   : o.swung && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
                     ? 'good'
                     : '';
               const enabled = legal.some((a) =>
-                discardPick
-                  ? a.type === 'bank' && a.dropIndex === index
-                  : a.type === 'steer' && a.index === index,
+                a.type === 'steer' && a.index === index,
               );
               return (
                 <PlayingCard
@@ -593,7 +582,7 @@ export function ForgeBoard({
                     label(id) +
                     ' ' +
                     (mirror ? '±12' : sign(signed(id))) +
-                    (discardPick ? ' remove' : o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
+                    (o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
                   }
                   disabled={!enabled || dealing || locked}
                   onClick={(e) => steer(index, e.currentTarget)}
@@ -601,7 +590,7 @@ export function ForgeBoard({
               );
             })}
           </div>
-          {!discardPick && legal.some((a) => a.type === 'carry') && (
+          {legal.some((a) => a.type === 'carry') && (
             <div className="keep-royal">
               {legal
                 .filter((a) => a.type === 'carry')
@@ -620,7 +609,7 @@ export function ForgeBoard({
             className="metal flip"
             aria-label="FLIP"
             ref={refs.flip}
-            disabled={!canFlip || discardPick}
+            disabled={!canFlip}
             onClick={flip}
           >
             {flipCue && <Finger />}
@@ -629,7 +618,7 @@ export function ForgeBoard({
             <button
               className="metal bank"
               ref={refs.bank}
-              disabled={!canBank || discardPick || locked}
+              disabled={!canBank || locked}
               onClick={bank}
             >
               BANK
@@ -637,7 +626,7 @@ export function ForgeBoard({
                 <Coin />+{payout}
               </span>
               {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
-              {ready && !discardPick && !locked && <Finger />}
+              {ready && !locked && <Finger />}
             </button>
           )}
         </footer>

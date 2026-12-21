@@ -158,7 +158,7 @@ export function isValidJourney(run){
 export function journeyRules(run){
   if(run.opening)return {...BASE_RELIC_RULES,...openingRules(run.encounterIndex)};
   const stage=campaignLevel(run.levelNumber||1);
-  const rules={...BASE_RELIC_RULES,...(stage?.rules||{})};
+  const rules={...BASE_RELIC_RULES,...(stage?.rules||{}),summonBeforeRefill:run.levelNumber>=6};
   const available=new Set(run.relicIds.filter(id=>!(run.encounter.relicUses[id]>0)));
   if(available.has('steady_hand'))rules.steerNoncrossPenalty=0;
   if(available.has('jackpot_spark'))rules.flipCrossJackpotGain=2;

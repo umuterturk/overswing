@@ -39,7 +39,9 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
  transition:bottom .48s cubic-bezier(.2,.8,.25,1),padding .4s
 }
 .oe-intro-words:before,.oe-intro-words:after{content:'';display:block;height:2px;background:linear-gradient(90deg,transparent,#ae511a,#ffd989,#ae511a,transparent);margin:2cqw auto;width:90%}
-.oe-intro-words h2{margin:0;font:10cqw/1 Forge;color:#ffdb8f;text-shadow:0 .7cqw #701e07,0 1cqw 2cqw #140005;transition:font-size .45s}
+.oe-rival-gate{display:flex;align-items:center;justify-content:center;gap:3cqw;padding:0 3cqw}
+.oe-rival-gate span{white-space:nowrap;border-left:1px solid #bc6830;padding:1cqw 0 1cqw 3cqw;color:#ffdfa2;font:5.5cqw/1 Forge}
+.oe-intro-words h2{margin:0;font:8.5cqw/1 Forge;color:#ffdb8f;text-shadow:0 .7cqw #701e07,0 1cqw 2cqw #140005;transition:font-size .45s}
 .oe-intro-words p{font:5.7cqw/1.1 Forge;color:#ffedcc;margin:1.5cqw 0;transition:opacity .15s,max-height .28s;max-height:14cqw}
 .oe-intro-continue,.oe-stage button.og-fight,.oj-recap button.nextRival{
  border:4px ridge #ffc05b;background:linear-gradient(#c95912,#7c1909 78%,#541009);
@@ -114,6 +116,8 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
  .oe-stage header{font-size:17px}
  .oe-stage .oe-intro-words{bottom:8%;width:48%}
  .oe-stage .oe-intro-words h2{font-size:4cqw}
+ .oe-stage .oe-rival-gate{gap:1cqw;padding:0}
+ .oe-stage .oe-rival-gate span{font-size:2.8cqw;padding-left:1cqw}
  .oe-stage .oe-intro-words p{font-size:3cqw}
  .oe-intro-back,.oe-intro-continue{font-size:21px}
  .oe-intro-continue{left:51%;width:46%;bottom:35%;height:17%}

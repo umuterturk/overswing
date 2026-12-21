@@ -62,8 +62,7 @@ export function pickRoyalCards(tier,seed,index){
   });
 }
 
-// Every purchased Royal is owned forever and automatically joins future journeys. They enter at randomized future hand
-// refills, never in the initial hand or the ordinary FLIP deck.
+// Equipped Royals wait in a separate queue until summoned into an open slot.
 // Choose suits and ordering once per game. Both remain identical at each gate.
 // The rank loadout is unchanged; this does not introduce any new Royal types.
 export function royalCardsForLoadout(equipped,seed,index=0){

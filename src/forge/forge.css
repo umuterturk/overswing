@@ -1103,3 +1103,17 @@
     font-size: 3.25cqw;
   }
 }
+
+/* Keep the instruction legible while the summon action is unavailable. */
+.campaign .os8-actions button.os8-summon:disabled {
+  opacity: 1;
+  filter: none;
+  background: #281524;
+  color: #ae879c;
+  border-color: #745465;
+}
+.campaign .os8-actions button.os8-summon small {
+  margin-top: 1cqw;
+  font-size: 4.5cqw;
+  color: #ffe3a9;
+}

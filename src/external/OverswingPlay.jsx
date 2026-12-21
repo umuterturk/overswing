@@ -412,7 +412,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const canSummon=legal.some(a=>a.type==='summon');
   const canCarry=legal.some(a=>a.type==='carry');
   const royalRemaining=(d.royalQueue||[]).length;
-  const guideScout=isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
+  const nextRoyal=royalRank(d.royalQueue?.[0]);
+  const summonHint=!royalRemaining?'NONE LEFT':canSummon?
+    ({J:'JACK',Q:'QUEEN',K:'KING'}[nextRoyal]+' · '+royalRemaining+' LEFT'):
+    d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
+  const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
@@ -508,15 +512,12 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
         disabled={!canSummon}
-        title={!royalRemaining?'No Royals left':!(d.ordinaryRefills>0)?
-          'Unlocks after your first ordinary hand refill':d.hand.length>=d.handCap?'Hand full':
-          !canSummon?'Summon chain limit reached':'Summon the next Royal'}
+        title={canSummon?'Summon the next Royal':summonHint}
         onClick={()=>dispatch({type:'summon'})}>
         <span className="os8-action-icon" aria-hidden="true">♛</span>
         <b>SUMMON</b>
         {guideScout&&<Finger/>}
-        <small>{guideScout?'THE SCOUT':!royalRemaining?'NONE LEFT':!(d.ordinaryRefills>0)?'AFTER REFILL':
-          d.hand.length>=d.handCap?'HAND FULL':'ROYALS '+royalRemaining+' · '+(d.consecutiveSummons||0)+'/'+journeyRules(journey).maxConsecutiveSummons}</small>
+        <small>{guideScout?'THE SCOUT':summonHint}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
@@ -574,7 +575,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   if(fullView&&helpOpen)return <section className="os8 os8-full os8-help-screen" aria-label="How to play Overswing">
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2><button type="button" onClick={()=>setHelpOpen(false)}>✕ CLOSE</button></div>
     <h3>FLIP · STEER · BANK</h3>
-    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>After refilling your hand, <b>SUMMON</b> a Royal into a free slot.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
+    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>Play a hand card, then <b>SUMMON</b> a Royal into its slot.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
     <h3>THE PENDULUM</h3>
     <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
     <h3>MULTIPLIERS</h3>
@@ -756,7 +757,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         <p>STEER ends the current FLIP streak but preserves FLIP and JACKPOT tiers. Every noncrossing FLIP or STEER costs 1 SWING tier (minimum ×1).</p>
         <p>The first STEER of a Pot, crossing STEER, and ZERO BREAK STEER enter the Pot; other STEER cards are discarded.</p>
         <p>BANK becomes available after at least 2 card actions. Each BANK reduces hand capacity from 8 toward 2 (unless a relic prevents it). If the new limit is exceeded, one random card breaks.</p>
-        <p>After your first ordinary hand refill, SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror whose ±12 moves both SNAP plays automatically.</p>
+        <p>SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror whose ±12 moves both SNAP plays automatically.</p>
       </details>
     </footer>
     {effects}

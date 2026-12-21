@@ -368,10 +368,9 @@ export function ForgeBoard({
     if (last?.modifiersApplied?.includes('steady_hand')) return 'SWING SAVED';
     if (level === 6 && run.encounterIndex === 0 && run.equippedRoyals.includes('J')) {
       if (last?.scouted != null) return 'NEXT FLIP REVEALED';
-      if (last?.type === 'summon') return 'JACK · PLAY SAFELY';
-      if (legal.some(a => a.type === 'summon') && !last?.snap) return 'SUMMON THE SCOUT';
-      if (!d.plays && !d.ordinaryRefills) return 'EMPTY HAND TO REFILL';
-      if (d.ordinaryRefills && !d.summonedRoyals?.length && d.hand.length === d.handCap && !last?.snap)
+      if (last?.type === 'summon' && royalRank(last.card) === 'J') return 'JACK · PLAY SAFELY';
+      if (legal.some(a => a.type === 'summon') && !last?.snap && royalRank(d.royalQueue[0]) === 'J') return 'SUMMON THE SCOUT';
+      if (!d.summonedRoyals?.length && d.hand.length === d.handCap && !last?.snap)
         return 'FREE A SLOT TO SUMMON';
     }
     if (run.wildShieldArmed) return 'SHIELD ARMED';

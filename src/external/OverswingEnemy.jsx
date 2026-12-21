@@ -55,10 +55,12 @@ export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,dire
       <header>
         {onBack&&<button type="button" className="oe-intro-back" onClick={onBack}>‹ MAP</button>}
         <span>LEVEL {level}</span>
-        <span>GATE {gate} / 3</span>
       </header>
       <div className="oe-intro-words">
-        <h2>{enemy.name}</h2>
+        <div className="oe-rival-gate">
+          <h2>{enemy.name}</h2>
+          <span>GATE {gate} / 3</span>
+        </div>
         <p aria-hidden={prepared}>{direct||enemy.line}</p>
       </div>
       {children&&<div className="oe-intro-preparation" ref={panel} aria-hidden={!prepared} inert={!prepared}>

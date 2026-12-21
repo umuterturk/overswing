@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {debugSession,exitJourney,buyRoyal,buyMarketWild,restoreJourneyProgress,
-  resetJourneyAtLevel,startJourney} from '../src/external/overswingJourney.js';
+  resetJourneyAtLevel,startJourney,stepJourney,journeyActions,recordJourneyProgress,starterOptions} from '../src/external/overswingJourney.js';
 import {campaignNextLevel} from '../src/external/overswingCampaign.js';
 
 test('explicit jumps seed a restorable campaign, leaving unrelated URLs alone',()=>{
@@ -41,4 +41,40 @@ test('exiting credits a secured gate just once and discards an unfinished gate',
   const settled=exitJourney(progress,run);
   assert.equal(settled.lifetimeGold,progress.lifetimeGold+target);
   assert.equal(exitJourney(settled,run).lifetimeGold,settled.lifetimeGold);
+});
+
+test('a Level 7 purchase stays equipped and summonable in the opening hand of each Level 8 gate',()=>{
+  const profile=buyRoyal(debugSession('?level=7').progress,'Q');
+  const clear=run=>{
+    run.encounter.engineState.deal.T=run.encounter.effectiveTarget;
+    return stepJourney(run,{type:'FINISH_GATE'});
+  };
+  let seven=resetJourneyAtLevel(profile,null,7,717).run;
+  seven=stepJourney(seven,{type:"CHOOSE_WILD",wildId:starterOptions(7)[0]});
+  for(let i=0;i<3;i++)seven=clear(stepJourney(seven,{type:'SKIP_RELIC'}));
+  assert.equal(seven.phase,'won');
+  const saved=restoreJourneyProgress(JSON.parse(JSON.stringify(recordJourneyProgress(profile,seven))));
+  let eight=resetJourneyAtLevel(saved,seven,8,818).run;
+  eight=stepJourney(eight,{type:"EQUIP_TRIAL"});
+  const play=action=>{eight=stepJourney(eight,{type:'PLAY',action});};
+  const ready=()=>journeyActions(eight).some(action=>action.type==='summon');
+  for(let i=0;i<3;i++){
+    eight=stepJourney(eight,{type:'SKIP_RELIC'});
+    assert.deepEqual(eight.equippedRoyals,['J','Q']);
+    const queue=eight.encounter.engineState.deal.royalQueue.slice();
+    assert.equal(queue.length,2);
+    assert.equal(ready(),false);
+    for(const card of queue){
+      play({type:'steer',index:0});
+      assert.equal(ready(),true);
+      play({type:'summon'});
+      assert.equal(eight.encounter.engineState.deal.hand.at(-1),card);
+      assert.equal(eight.encounter.engineState.deal.ordinaryRefills,0);
+      assert.equal(ready(),false);
+    }
+    play({type:'steer',index:0});
+    assert.equal(ready(),false);
+    eight=clear(eight);
+  }
+  assert.equal(eight.phase,'won');
 });

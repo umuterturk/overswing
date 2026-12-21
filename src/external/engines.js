@@ -73,7 +73,7 @@ const OVERSWING_BASE_RULES=Object.freeze({
   steerNoncrossPenalty:1,flipCrossJackpotGain:1,bankCapacityLoss:1,steerAlwaysToPot:false,
   steerCrossSwingBonus:0,flipNoncrossPenalty:1,snapLimit:10,
   maxFlips:null,bankTax:0,polarityReverse:false,shieldNextFlip:false,
-  maxConsecutiveSummons:1,
+  maxConsecutiveSummons:1,summonBeforeRefill:false,
   // Opt-in teaching gates; defaults preserve the original Overswing engine.
   enableSwingFactor:true,enableFlipFactor:true,enableJackpotFactor:true,enableResonance:true
 });
@@ -84,7 +84,7 @@ function overswingEffectiveRules(input={}){
     bankCapacityLoss:[0,1],steerCrossSwingBonus:[0,1],
     flipNoncrossPenalty:[0,1],snapLimit:[8,9,10],
     bankTax:[0,5,10,15],polarityReverse:[false,true],shieldNextFlip:[false,true],
-    enableSwingFactor:[false,true],enableFlipFactor:[false,true],
+    summonBeforeRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
     enableJackpotFactor:[false,true],enableResonance:[false,true]
   }))if(!allowed.includes(rules[name]))throw new RangeError('Invalid Overswing rule: '+name);
   if(rules.maxFlips!==null&&(!Number.isInteger(rules.maxFlips)||rules.maxFlips<1||rules.maxFlips>40))
@@ -108,7 +108,7 @@ export function overswingActions(s,rules={}){
   const effective=overswingEffectiveRules(rules);
   const d=s.deal,a=[];
   if(d.pos<d.deck.length&&(effective.maxFlips===null||d.flips<effective.maxFlips))a.push({type:'flip'});
-  if((d.ordinaryRefills||0)>0&&(d.royalQueue?.length||0)>0&&d.hand.length<d.handCap&&
+  if((effective.summonBeforeRefill||d.ordinaryRefills>0)&&(d.royalQueue?.length||0)>0&&d.hand.length<d.handCap&&
       (d.consecutiveSummons||0)<effective.maxConsecutiveSummons)a.push({type:'summon'});
   if(d.pos<d.deck.length&&d.hand.length>1&&d.hand.every(isRoyal))
     d.hand.forEach((_,index)=>a.push({type:'carry',index}));

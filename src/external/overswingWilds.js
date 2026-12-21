@@ -7,7 +7,7 @@ export const WILD_RULES=Object.freeze({
   polarity:{name:'POLARITY SWITCH',symbol:'±',
     description:'Reverse a signed card and play it immediately.'},
   shield:{name:'EMBER SHIELD',symbol:'◇',
-    description:'Save your Pot on the next SNAP this gate, from a FLIP or hand card. Multipliers reset. Boss penalties still apply.'}
+    description:'Keep your Pot and multipliers on the next SNAP this gate, from a FLIP or hand card. Boss penalties still apply.'}
 });
 export const EMPTY_WILD_INVENTORY=Object.freeze({shuffle:0,polarity:0,shield:0});
 export function wildInventory(value){

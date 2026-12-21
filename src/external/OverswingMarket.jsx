@@ -8,7 +8,7 @@ import {marketWildPrice,unlockedWilds} from './overswingJourney.js';
 import './overswingMarket.css';
 
 const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
-  shield:'Save the Pot on the next SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
+  shield:'Save Pot & multipliers on SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
 export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle,disabled=false,pendingPurchase=null}){
   const level=campaignNextLevel(progress.clearedChapterIds);
   const balance=progress.lifetimeGold,owned=progress.ownedRoyalIds,equipped=progress.equippedRoyalIds;

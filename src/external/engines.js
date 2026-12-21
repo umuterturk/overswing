@@ -237,7 +237,7 @@ export function stepOverswing(s,a,rules={}){
         lostPayout:shielded?0:previousPot*previousMultiplier};
       if(a.type==='flip')n.lastFlip=n.lastAction;
       d.discard.push(...(shielded?[]:d.pot),c);
-      msg=shielded?'EMBER SHIELD! SNAP contained. Pot saved, multipliers reset.':
+      msg=shielded?'EMBER SHIELD! SNAP contained. Pot and multipliers saved.':
         'SNAP! '+label(c)+' exceeded the limit. Pot lost.';
       ended=true;
     }else{
@@ -307,8 +307,9 @@ export function stepOverswing(s,a,rules={}){
   if(ended){
     if(n.lastAction?.shielded){
       // A protected SNAP still counts as a SNAP (including boss penalties).
-      // The offending card is discarded but the Pot remains intact.
-      d.S=0;d.plays=0;resetMultipliers(d);d.swingNo++;
+      // Recenter without ending the swing. Keep the Pot, multiplier streak
+      // and play count so the saved payout remains available to BANK.
+      d.S=0;
     }else clearSwing(d);
   }
   const refill=refillEmptyHand(d);

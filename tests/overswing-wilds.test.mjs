@@ -77,7 +77,7 @@ test('Polarity Switch reverses exactly one ordinary STEER and applies ZERO BREAK
     'invalid hand index must not consume a card');
 });
 
-test('Ember Shield saves Pot from SNAP, resets multipliers and preserves boss SNAP tax',()=>{
+test('Ember Shield saves Pot and multipliers on a FLIP SNAP while preserving boss SNAP tax',()=>{
   const base=start(316,'shield');
   const boss={...base,encounterIndex:2,
     encounter:{...base.encounter,encounterId:'ember_keeper',
@@ -89,7 +89,7 @@ test('Ember Shield saves Pot from SNAP, resets multipliers and preserves boss SN
   const d=armed.encounter.engineState.deal;
   const pending=signed(d.deck[d.pos]);
   const ready=alterDeal(armed,{S:pending>0?10:-10,W:4,pot:[1,2],
-    plays:2,flipFactor:3,jackpotFactor:2});
+    plays:2,flipStreak:2,flipFactor:3,jackpotFactor:2});
   const result=stepJourney(ready,{type:'PLAY',action:{type:'flip'}});
   const action=result.encounter.engineState.lastAction;
   assert.equal(action.snap,true);
@@ -99,9 +99,17 @@ test('Ember Shield saves Pot from SNAP, resets multipliers and preserves boss SN
   assert.equal(action.lostPayout,0);
   assert.deepEqual(result.encounter.engineState.deal.pot,[1,2]);
   assert.equal(result.encounter.engineState.deal.S,0);
-  assert.equal(result.encounter.engineState.deal.W,0);
-  assert.equal(result.encounter.engineState.deal.flipFactor,1);
-  assert.equal(result.encounter.engineState.deal.jackpotFactor,1);
+  const saved=result.encounter.engineState.deal;
+  assert.equal(saved.W,4);
+  assert.equal(saved.flipStreak,2);
+  assert.equal(saved.flipFactor,3);
+  assert.equal(saved.jackpotFactor,2);
+  const resumed=restoreJourneyRun(JSON.parse(JSON.stringify(result)));
+  const banked=stepJourney(resumed,{type:'PLAY',action:{type:'bank'}});
+  assert.equal(banked.encounter.engineState.lastAction.points,5*5*3*2);
+  assert.equal(banked.encounter.engineState.deal.W,0);
+  assert.equal(banked.encounter.engineState.deal.flipFactor,1);
+  assert.equal(banked.encounter.engineState.deal.jackpotFactor,1);
   assert.equal(result.encounter.snapCount,1);
   assert.equal(result.encounter.effectiveTarget,3200,
     'a saved Pot must not cancel the boss SNAP tax');
@@ -118,7 +126,7 @@ test('Shield survives safe FLIPs and a reload, then saves one hand-card SNAP',()
   const restored=restoreJourneyRun(JSON.parse(JSON.stringify(done)));
   assert.equal(journeyCanUseWild(restored,'shield'),false);
   const snap=r=>stepJourney(alterDeal(r,{
-    S:signed(r.encounter.engineState.deal.hand[0])>0?10:-10,pot:[1,2],plays:2
+    S:signed(r.encounter.engineState.deal.hand[0])>0?10:-10,pot:[1,2],plays:2,W:2,flipFactor:4,jackpotFactor:3
   }),{type:'PLAY',action:{type:'steer',index:0}});
   const saved=snap(restored);
   assert.equal(saved.encounter.engineState.lastAction.shielded,true);
@@ -127,7 +135,12 @@ test('Shield survives safe FLIPs and a reload, then saves one hand-card SNAP',()
   assert.deepEqual(saved.encounter.engineState.deal.pot,[1,2]);
   assert.equal(saved.wildShieldArmed,false);
   assert.equal(journeyWildBalance(saved).shield,0);
+  const banked=stepJourney(saved,{type:'PLAY',action:{type:'bank'}});
+  assert.equal(banked.encounter.engineState.lastAction.points,5*3*4*3);
   const lost=snap(saved);
+  assert.equal(lost.encounter.engineState.deal.W,0);
+  assert.equal(lost.encounter.engineState.deal.flipFactor,1);
+  assert.equal(lost.encounter.engineState.deal.jackpotFactor,1);
   assert.equal(lost.encounter.engineState.lastAction.shielded,false);
   assert.deepEqual(lost.encounter.engineState.deal.pot,[]);
   assert.deepEqual(done.wildUsedIds,['shield']);

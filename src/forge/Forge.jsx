@@ -363,7 +363,7 @@ export function ForgeBoard({
   }
   function prompt() {
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
-    if (last?.shielded) return 'POT SAVED · ×1';
+    if (last?.shielded) return 'POT SAVED · ×' + multiplier;
     if (protect) return 'BANK +' + payout;
     if (path) return 'CROSS → ×' + overswingMultiplier({...d, W:path.W + (rules.steerCrossSwingBonus || 0)});
     if (tip) return 'CROSS ZERO';

@@ -1,0 +1,29 @@
+{
+  "name": "overswing",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build && node scripts/finalize-release.mjs dist standalone",
+    "preview": "vite preview --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
+    "predev": "node scripts/generate-overswing-icons.mjs",
+    "verify": "node scripts/verify-release.mjs dist standalone",
+    "prebuild": "node scripts/generate-overswing-icons.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "pixi.js": "^8.12.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@fontsource/dm-sans": "^5.2.5",
+    "@fontsource/press-start-2p": "^5.2.5",
+    "@fontsource/space-grotesk": "^5.2.5",
+    "@fontsource/vt323": "^5.2.5",
+    "puppeteer-core": "^24.20.0",
+    "vite": "^7.1.0"
+  }
+}

@@ -1,0 +1,41 @@
+/* One infernal opponent at a time, with replay navigation instead of a zigzag. */
+.ocm{width:100%;max-width:440px;margin:5px auto 0;position:relative}
+.ocm-heading{display:flex;justify-content:space-between;gap:6px;margin-bottom:8px;
+ font:13px 'VT323',monospace;letter-spacing:.08em;color:#e7a85f}
+.ocm-heading strong{color:#fbd58f;font-weight:normal}
+.ocm-opponent{height:clamp(258px,42dvh,400px);position:relative;overflow:hidden;border:3px solid #94512e;
+ background:#100810;box-shadow:inset 0 0 30px #000,0 7px 23px #0007;isolation:isolate}
+.ocm-opponent-art{position:absolute;width:100%;height:100%;inset:0;object-fit:cover;
+ object-position:50% 31%;image-rendering:pixelated;animation:ocm-enemy-idle 7s ease-in-out infinite alternate}
+.ocm-opponent-shade{position:absolute;inset:0;background:
+ linear-gradient(to bottom,#10081055,transparent 32%,#09050d22 44%,#10070fe8 100%),
+ linear-gradient(90deg,#140a18aa,transparent 22%,transparent 77%,#140a18aa)}
+.ocm-opponent-copy{position:absolute;left:15px;right:12px;bottom:13px;text-align:left;text-shadow:0 2px 4px #000,0 0 12px #000}
+.ocm-opponent-copy small{color:#ffc16e;font:11px var(--oj-pixel);letter-spacing:.06em}
+.ocm-opponent-copy h2{color:#ffe1a0;font:clamp(14px,4.2vw,20px)/1.35 var(--oj-pixel);margin:8px 0 5px}
+.ocm-opponent-copy p{color:#f1c5a5;font:21px 'VT323',monospace;margin:0}
+.ocm-embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.ocm-embers i{position:absolute;width:3px;height:3px;bottom:-10px;background:#ffca76;
+ box-shadow:0 0 7px 2px #ff702a8a;animation:ocm-ember-rise 6s linear infinite}
+.ocm-embers i:nth-child(even){width:2px;height:2px;animation-duration:8s;opacity:.6}
+.ocm-selector{display:grid;grid-template-columns:43px minmax(0,1fr) 43px;align-items:center;gap:6px;margin-top:8px}
+.ocm-selector button{min-height:43px;border:2px solid #8f532f;background:#321c20;
+ color:#ffe0ad;font:30px 'VT323',monospace;cursor:pointer}
+.ocm-selector button:disabled{opacity:.2;cursor:default}
+.ocm-selector>div{text-align:center;min-width:0}
+.ocm-selector strong{display:block;color:#ffdc93;font:12px/1.5 var(--oj-pixel)}
+.ocm-selector strong span{color:#af8970;font-size:9px}
+.ocm-selector small{display:block;color:#c4a28f;font:17px 'VT323',monospace}
+.ocm-rules{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;margin:9px 0 0}
+.ocm-rules span{border:1px solid #74432f;background:#271922;color:#deb38a;padding:4px 7px;font:14px 'VT323',monospace}
+.ocm-actions{gap:6px!important;margin:9px auto 0!important}
+.ocm-actions button{min-height:42px!important}
+@keyframes ocm-enemy-idle{from{transform:scale(1.01) translateY(0);filter:brightness(.88)}
+ to{transform:scale(1.065) translateY(-3px);filter:brightness(1.08)}}
+@keyframes ocm-ember-rise{from{transform:translateY(0);opacity:0}
+ 20%{opacity:1}to{transform:translateY(-310px) translateX(17px);opacity:0}}
+.overswing-fullscreen .ocm-opponent{height:clamp(220px,41dvh,360px)}
+.overswing-fullscreen .ocm-selector{margin-top:5px}
+.overswing-fullscreen .ocm-actions button{min-height:36px!important}
+@media(max-height:700px){.ocm-opponent{height:clamp(210px,37dvh,275px)}.ocm-opponent-copy{bottom:8px}}
+@media(prefers-reduced-motion:reduce){.ocm-opponent-art,.ocm-embers i{animation:none}}

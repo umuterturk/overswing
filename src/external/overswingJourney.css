@@ -1,0 +1,554 @@
+/* Journey pages share Overswing's dark molten/pixel look. */
+.oj-shell{--oj-gold:#ffcf70;--oj-orange:#ff8139;--oj-border:#955027;--oj-pixel:'Press Start 2P',monospace;
+  max-width:560px;margin:0 auto;min-height:600px;padding:14px 12px 24px;
+  color:#fae4c5;position:relative;overflow:hidden;isolation:isolate;
+  background:
+    linear-gradient(180deg,#110b13aa,#100b13de 52%,#210c17b5),
+    url('./overswing-stage.svg') center top / cover no-repeat,
+    radial-gradient(ellipse 220px 320px at 50% 98%,#ff681c6b,transparent 74%),
+    linear-gradient(170deg,#1b1019,#0d0b12 55%,#29151a);
+  border:2px solid #4b2c28;border-top:0}
+.oj-shell:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;opacity:.55;
+  background-image:radial-gradient(#ff8d3d 1px,transparent 2px),radial-gradient(#dc3b16 1px,transparent 2px);
+  background-size:49px 79px,63px 49px;background-position:3px 2px,22px 20px}
+.oj-shell button{touch-action:manipulation;cursor:pointer;font:inherit}
+.oj-home{text-align:center;padding-top:30px}
+.oj-title{margin:14px 0 19px}
+.oj-eyebrow{font:9px var(--oj-pixel);letter-spacing:1px;color:#ffb36b;line-height:1.7}
+.oj-title h1{font:clamp(25px,7.2vw,43px) var(--oj-pixel);letter-spacing:-2px;
+  color:#ffdd83;text-shadow:3px 3px #9c250e,5px 6px #390b0c,0 0 24px #ff4e1a;line-height:1.5;margin:13px 0 9px}
+.oj-title h1 span{color:#fa682b}
+.oj-subtitle{font:17px 'VT323',monospace;color:#edbd81;letter-spacing:4px;margin:5px}
+.oj-flame{font:74px 'VT323',monospace;display:block;line-height:1;
+  color:#ffbd48;text-shadow:0 0 11px #f50,0 0 26px #f40}
+.oj-home-illustration{height:145px;position:relative;margin:12px auto 4px;
+  background:linear-gradient(transparent 70%,#51231c 76%,#27161c 88%,transparent);
+  border-bottom:3px solid #7c3325}
+.oj-home-illustration>span{position:absolute;left:50%;top:6px;transform:translateX(-50%);
+  font:160px 'VT323',monospace;color:#fd8025;text-shadow:0 0 35px #ff4419,0 0 10px #ffe38d}
+.oj-home-illustration i{position:absolute;bottom:0;border:3px solid #643c32;background:#22161d;
+  width:30px;height:55px;left:20%;box-shadow:4px 0 0 #b7461e}
+.oj-home-illustration i:nth-of-type(2){height:93px;left:78%}
+.oj-home-illustration i:nth-of-type(3){height:36px;left:63%}
+.oj-route{display:flex;align-items:center;justify-content:center;margin:17px 0 13px;gap:4px}
+.oj-route-line{flex:1;height:3px;max-width:36px;background:repeating-linear-gradient(90deg,#bc6e35 0 7px,#3b2425 7px 13px)}
+.oj-route-node{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;flex:0 1 124px;padding:10px 4px 8px;
+  border:2px solid #5b3631;background:#1d151d;box-shadow:inset 0 0 0 2px #09070b}
+.oj-route-node strong{font:clamp(6px,1.6vw,9px) var(--oj-pixel);line-height:1.5;color:#efc693}
+.oj-route-node small{font:15px 'VT323',monospace;color:#b3a39e}
+.oj-route-node .oj-route-icon{font:35px 'VT323',monospace;line-height:1;color:#bf6b40}
+.oj-route-current{border-color:#f49d37;box-shadow:0 0 15px #ff7a2877,inset 0 0 12px #98381888}
+.oj-route-current .oj-route-icon{color:#ffce69}
+.oj-route-done{border-color:#88a36a}
+.oj-route-compact{margin:7px 0}
+.oj-route-compact .oj-route-node{flex:0 0 52px;padding:5px}
+.oj-route-compact .oj-route-icon{font-size:25px}
+.oj-home-copy{font:22px/1.1 'VT323',monospace;color:#e6bea1;max-width:390px;margin:15px auto 21px}
+.oj-choices{display:flex;flex-direction:column;gap:9px;align-items:stretch;margin:18px auto 12px;max-width:400px}
+.oj-choices button{min-height:52px;border-radius:2px;padding:10px 9px;line-height:1.6;font:11px var(--oj-pixel)}
+.oj-choices .oj-primary:disabled{opacity:.48;filter:grayscale(.6);cursor:not-allowed}
+.oj-primary{color:#fff1c7;border:3px solid #ffb65b;
+  background:linear-gradient(#f7892c,#9b2817 69%,#58140f);
+  text-shadow:2px 2px #752014;box-shadow:inset 0 0 0 2px #501c15,0 4px 0 #10080b,0 0 20px #e24a1880}
+.oj-secondary{color:#ead1ae;border:2px solid #7a4a38;background:linear-gradient(#33252a,#161019);
+  box-shadow:inset 0 0 0 2px #120b0d,0 3px 0 #08060b}
+.oj-abandon{opacity:.7}
+.oj-record{font:15px 'VT323',monospace;color:#b99580;text-align:center;margin:18px 0 0}
+.oj-panel{border:2px solid var(--oj-border);box-shadow:inset 0 0 0 2px #150b0e,0 0 22px #ff581722;
+  background:linear-gradient(145deg,#39221f,#1c131b 60%);padding:19px 15px;margin:16px auto}
+.oj-panel h2{font:clamp(16px,4vw,23px) var(--oj-pixel);line-height:1.45;color:#ffcf71;text-align:center;margin:11px 0}
+.oj-panel h3{font:12px var(--oj-pixel);line-height:1.5;color:#ffe1a1;margin:16px 0 8px}
+.oj-panel>p:not(.oj-eyebrow){font:17px/1.2 'VT323',monospace;color:#e0bda7}
+.oj-panel>.oj-eyebrow{text-align:center}
+.oj-gate-score{text-align:center;font:35px 'VT323',monospace!important;color:#ffe38e!important;margin:8px 0!important}
+.oj-gate-score small{font-size:17px;color:#cda57a}
+.oj-relic-options,.oj-owned-relics{display:flex;flex-direction:column;gap:9px;margin:12px 0}
+.oj-relic{width:100%;display:flex;align-items:center;gap:11px;text-align:left;border-radius:2px;padding:12px;
+  border:2px solid #955827;background:linear-gradient(125deg,#472920,#1d1319 62%);
+  box-shadow:inset 0 0 0 2px #1c0e11,0 3px 0 #0a070a;color:#ffddb3}
+button.oj-relic:hover,button.oj-relic:focus-visible{border-color:#ffe088;background:#573023}
+.oj-relic-symbol{display:flex;align-items:center;justify-content:center;flex:0 0 46px;width:46px;height:49px;
+  font:43px 'VT323',monospace;color:#ffd078;border:2px solid #b6662f;background:#281820;text-shadow:0 0 10px #ec6419}
+.oj-relic-copy{display:flex;flex-direction:column;gap:6px;min-width:0;flex:1}
+.oj-relic-copy strong{font:9px/1.5 var(--oj-pixel);color:#ffe3a9}
+.oj-relic-copy small{font:16px/1.1 'VT323',monospace;color:#e3c4ac}
+.oj-relic-copy em{font:12px 'VT323',monospace;color:#bd876b}
+.oj-relic-pick{font:15px 'VT323',monospace;color:#ffc963;align-self:center}
+.oj-relic-used{opacity:.57}
+.oj-hint{font-size:14px!important;color:#b89d8d!important}
+.oj-rune{font:78px 'VT323',monospace;color:#ffc069;text-align:center;text-shadow:0 0 16px #fa501f}
+.oj-recap{text-align:center}
+.oj-recap-total{display:flex;flex-direction:column;align-items:center;padding:10px;
+  background:#1b1216;border:2px solid #8e5a2e}
+.oj-recap-total small{font:9px var(--oj-pixel);color:#ffc375}
+.oj-recap-total strong{font:47px 'VT323',monospace;color:#ffe2a1}
+.oj-recap-rows{margin:11px 0 19px}
+.oj-recap-rows>div{display:flex;justify-content:space-between;padding:8px 2px;gap:5px;
+  border-bottom:1px solid #72442e;font:16px 'VT323',monospace}
+.oj-passed{color:#c8e1ab}.oj-failed{color:#ff896e}
+.oj-back,.oj-exit-row button{background:#21141b;border:1px solid #89502e;color:#ffca89;
+  padding:7px 11px;font:15px 'VT323',monospace;cursor:pointer}
+.oj-back{margin:0 0 8px}
+.oj-playing,.oj-quick{min-height:0;padding:0;border:0;background:transparent}
+.oj-playing:before,.oj-quick:before{display:none}
+.oj-exit-row{text-align:center;margin:5px 0}
+.oj-exit-row button{font-size:11px;padding:5px;opacity:.7}
+@media(max-width:380px){
+  .oj-shell{padding:9px}
+  .oj-title h1{font-size:24px}
+  .oj-route-node strong{font-size:6px}
+  .oj-route-node small{font-size:12px}
+  .oj-choices button{font-size:9px}
+  .oj-panel{padding:12px 10px}
+}
+
+/* Full-view journey screens: reduce decoration first; global viewport fitter handles
+   small devices and rotations without page scrolling or hidden buttons. */
+.overswing-fullscreen .oj-shell{
+  min-height:0;max-height:none;width:100%;max-width:560px;
+  margin:0 auto;padding:13px 11px 15px;overflow:visible;
+}
+.overswing-fullscreen .oj-home{padding-top:14px;text-align:center}
+.overswing-fullscreen .oj-title{margin:5px 0 8px}
+.overswing-fullscreen .oj-flame{font-size:clamp(45px,9dvh,70px)}
+.overswing-fullscreen .oj-title h1{margin:5px 0 1px;font-size:clamp(23px,6vw,34px)}
+.overswing-fullscreen .oj-subtitle{margin:3px;font-size:16px}
+.overswing-fullscreen .oj-home-illustration{height:clamp(60px,16dvh,130px);margin:6px auto 3px}
+.overswing-fullscreen .oj-home-illustration>span{font-size:clamp(80px,18dvh,145px)}
+.overswing-fullscreen .oj-home-copy{font-size:19px;line-height:1.1;margin:7px auto 10px}
+.overswing-fullscreen .oj-route{margin:9px 0 8px}
+.overswing-fullscreen .oj-route-node{padding:7px 3px 5px;gap:4px}
+.overswing-fullscreen .oj-route-node .oj-route-icon{font-size:30px}
+.overswing-fullscreen .oj-route-node small{font-size:13px}
+.overswing-fullscreen .oj-choices{gap:6px;margin:11px auto 5px}
+.overswing-fullscreen .oj-choices button{min-height:44px;padding:7px 6px;
+  font-size:clamp(8px,2.5vw,11px)}
+.overswing-fullscreen .oj-record{margin:10px auto 0}
+.overswing-fullscreen .oj-panel{margin:4px auto;padding:13px 11px}
+.overswing-fullscreen .oj-panel h2{margin:6px 0;font-size:clamp(15px,4vw,20px)}
+.overswing-fullscreen .oj-panel h3{margin:11px 0 5px}
+.overswing-fullscreen .oj-panel p{margin-bottom:7px}
+.overswing-fullscreen .oj-rune{font-size:53px}
+.overswing-fullscreen .oj-gate-score{font-size:28px!important;margin:4px 0!important}
+.overswing-fullscreen .oj-relic-options{gap:6px;margin:7px 0}
+.overswing-fullscreen .oj-relic{padding:9px;gap:8px}
+.overswing-fullscreen .oj-relic-symbol{flex-basis:40px;width:40px;height:40px;font-size:34px}
+.overswing-fullscreen .oj-relic-copy{gap:3px}
+.overswing-fullscreen .oj-relic-copy small{font-size:15px}
+.overswing-fullscreen .oj-recap-rows{margin:6px 0}
+.overswing-fullscreen .oj-recap-rows>div{padding:4px 1px}
+.overswing-fullscreen .oj-recap-total{padding:6px}
+.overswing-fullscreen .oj-recap-total strong{font-size:37px}
+.overswing-fullscreen .oj-back{margin:2px 0;padding:4px 7px}
+.overswing-fullscreen .oj-playing,.overswing-fullscreen .oj-quick{
+  min-height:0;padding:0;border:0;background:transparent}
+.overswing-fullscreen .oj-exit-row{display:none}
+@media(max-height:680px){
+ .overswing-fullscreen .oj-home-illustration{height:60px}
+ .overswing-fullscreen .oj-home-illustration>span{font-size:82px}
+ .overswing-fullscreen .oj-route-node .oj-route-icon{font-size:24px}
+ .overswing-fullscreen .oj-home-copy{font-size:17px}
+ .overswing-fullscreen .oj-choices button{min-height:38px}
+}
+
+
+/* One spendable Gold balance; cleared gates deposit and purchases debit. */
+.oj-gold-progress{margin:12px auto;padding:9px 11px;max-width:440px;border:2px solid #85602c;background:#211722;color:#f4dca7;text-align:left}
+.oj-gold-progress>div:first-child{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font:15px 'VT323',monospace}
+.oj-gold-progress strong{color:#ffe39b}
+.oj-gold-progress small{display:block;margin-top:4px;font:12px 'VT323',monospace;color:#d8b788}
+.oj-gold-track{height:7px;background:#0e0b10;border:1px solid #5a4325;overflow:hidden;margin:7px 0}
+.oj-gold-track span{display:block;height:100%;background:linear-gradient(90deg,#ba6d24,#ffe099)}
+.oj-royal-overlay{position:fixed;inset:0;z-index:2000;background:#080510e8;display:flex;align-items:center;justify-content:center;padding:calc(env(safe-area-inset-top,0px) + 12px) 15px calc(env(safe-area-inset-bottom,0px) + 12px)}
+.oj-royal-modal{width:100%;max-width:390px;max-height:100%;overflow:hidden;text-align:center;color:#fff0ce;padding:20px 16px 15px;background:linear-gradient(145deg,#4c2d20,#1b111a 65%);border:3px solid #e6a048;box-shadow:0 15px 60px #000b,0 0 30px #dc642755}
+.oj-royal-modal .oj-eyebrow{margin:0 0 9px}
+.oj-royal-modal h2{font:clamp(12px,3vw,16px) var(--oj-pixel);line-height:1.5;color:#ffe196;margin:10px 0}
+.oj-royal-modal p{font:20px/1.1 'VT323',monospace;margin:8px 0}
+.oj-royal-modal .oj-royal-note{color:#d8ab80;font-size:17px}
+.oj-royal-modal button{font:11px var(--oj-pixel);width:100%;min-height:45px;margin-top:13px}
+.oj-royal-card{margin:4px auto;width:105px;height:143px;background:linear-gradient(150deg,#fff3cb,#dbaa60);
+  border:5px double #a76d25;display:flex;flex-direction:column;justify-content:center;align-items:center;color:#432615;box-shadow:0 0 25px #f6b65466}
+.oj-royal-card span{font:42px var(--oj-pixel);line-height:1.2}
+.oj-royal-card strong{font:35px 'VT323',monospace}
+.oj-royal-card small{font:10px var(--oj-pixel)}
+.overswing-fullscreen .oj-gold-progress{margin:7px auto;padding:5px 8px}
+.overswing-fullscreen .oj-gold-progress>div:first-child{font-size:13px}
+.overswing-fullscreen .oj-gold-track{margin:4px 0}
+
+/* The same Gold coin represents available balance, relic costs and retries. */
+.oj-shop-wallet{display:flex;justify-content:space-between;gap:10px;margin:8px 0 9px;padding:9px 10px;
+  border:2px solid #a06b30;background:#241918;color:#ddbb8b}
+.oj-shop-wallet > span{display:flex;flex-direction:column;gap:6px;font:14px 'VT323',monospace;line-height:1.1}
+.oj-shop-wallet > span > strong{color:#ffdc88;font:22px 'VT323',monospace;white-space:nowrap}
+.oj-relic-pick{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:65px;white-space:nowrap}
+.oj-relic-pick strong{font:19px 'VT323',monospace;color:#ffe29a}
+button.oj-relic:disabled{opacity:.48;filter:grayscale(.55);cursor:not-allowed}
+button.oj-relic:disabled .oj-relic-pick{color:#b09e8a}
+.oj-shop-skip{display:block;width:100%;min-height:42px;margin:6px 0 10px;padding:9px;
+  border:2px solid #94643a;background:#301c23;color:#f4d7a5;font:10px/1.4 var(--oj-pixel)}
+.oj-shop-skip:hover,.oj-shop-skip:focus-visible{border-color:#ffde8a;background:#4b2b23}
+.oj-gold-accounting{text-align:center;color:#d6b58f!important;margin:8px auto;font:16px 'VT323',monospace!important}
+.overswing-fullscreen .oj-shop-wallet{padding:6px 8px;margin:5px 0}
+.overswing-fullscreen .oj-shop-wallet > span{font-size:12px}
+.overswing-fullscreen .oj-shop-wallet > span > strong{font-size:18px}
+.overswing-fullscreen .oj-shop-skip{min-height:34px;padding:5px;font-size:9px;margin:5px 0}
+.overswing-fullscreen .oj-relic-pick strong{font-size:17px}
+
+
+/* Compact permanent Royal shop and loadout, displayed in journey preparation. */
+.oj-royal-workshop{
+  max-width:440px;margin:7px auto 13px;padding:9px;
+  border:2px solid #9a6730;background:linear-gradient(150deg,#251822,#130f15);
+  color:#f6dabb;text-align:left
+}
+.oj-royal-heading{display:flex;align-items:center;justify-content:space-between;gap:5px;
+  font:clamp(8px,2.4vw,11px) var(--oj-pixel);color:#ffda91}
+.oj-royal-heading span{color:#d0a98b;font:15px 'VT323',monospace}
+.oj-royal-workshop p,.oj-royal-workshop>small{
+  font:15px/1.1 'VT323',monospace;color:#d6b690;margin:5px 0 8px
+}
+.oj-royal-options{display:flex;flex-direction:column;gap:5px}
+.oj-royal-option{
+  display:grid;grid-template-columns:32px minmax(0,1fr) 101px;
+  align-items:center;gap:6px;padding:6px;
+  border:1px solid #684636;background:#1b141b
+}
+.oj-royal-option.oj-royal-equipped{border-color:#e3aa54;background:#302017}
+.oj-royal-symbol{
+  display:grid;place-items:center;width:31px;height:40px;
+  border:2px solid #d1a355;background:#e8c78c;
+  font:20px var(--oj-pixel);color:#3c211b
+}
+.oj-royal-option-name{display:flex;flex-direction:column;gap:4px;min-width:0}
+.oj-royal-option-name strong{font:8px/1.2 var(--oj-pixel);color:#ffd69e}
+.oj-royal-option-name span{font:14px/1.05 'VT323',monospace;color:#cda987}
+.oj-royal-option button{
+  min-height:37px;border:2px solid #ad8039;border-radius:1px;
+  background:#5d361b;color:#ffe3a8;
+  font:clamp(8px,2.1vw,10px)/1.2 'VT323',monospace
+}
+.oj-royal-option button.selected{border-color:#fad47a;background:#88501c}
+.oj-royal-option button:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
+.overswing-fullscreen .oj-royal-workshop{margin:5px auto;padding:6px}
+.overswing-fullscreen .oj-royal-option{padding:4px}
+@media(max-width:350px){
+ .oj-royal-option{grid-template-columns:28px minmax(0,1fr) 81px;gap:4px;padding:4px}
+ .oj-royal-symbol{width:27px;height:36px;font-size:16px}
+ .oj-royal-option-name strong{font-size:7px}
+ .oj-royal-option-name span{font-size:12px}
+}
+
+
+/* Persistent one-per-first-clear Wild inventory and choice screen. */
+.oj-wild-inventory{max-width:440px;margin:7px auto;padding:6px 9px;
+  border:2px solid #7e5a42;background:#211720;display:flex;
+  align-items:center;justify-content:space-between;gap:9px}
+.oj-wild-inventory>span{font:9px/1.4 var(--oj-pixel);color:#ffdb9c;white-space:nowrap}
+.oj-wild-inventory>div{display:flex;align-items:center;gap:6px}
+.oj-wild-stock{display:flex;align-items:center;gap:3px;color:#e8c99c}
+.oj-wild-stock strong{font:20px 'VT323',monospace;color:#ffc96f;
+  text-shadow:0 0 7px #d47b3680}
+.oj-wild-stock small{font:11px 'VT323',monospace}
+.oj-wild-stock b{font:17px 'VT323',monospace;color:#fff0bd}
+.oj-wild-reward-options{display:flex;flex-direction:column;gap:9px;max-width:420px;margin:15px auto}
+.oj-wild-reward-option{display:grid;grid-template-columns:44px 1fr auto;
+  align-items:center;gap:8px;padding:10px 8px;
+  border:2px solid #bc773e;background:#301c22;color:#ffe2b8;text-align:left;
+  cursor:pointer}
+.oj-wild-reward-symbol{font:37px 'VT323',monospace;color:#ffc76c;
+  text-shadow:0 0 9px #d36a2788;grid-row:span 2}
+.oj-wild-reward-option strong{font:9px/1.5 var(--oj-pixel)}
+.oj-wild-reward-option small{grid-column:2;line-height:1.2;font:16px 'VT323',monospace;color:#d5ad87}
+.oj-wild-reward-option b{grid-column:3;grid-row:span 2;font:15px 'VT323',monospace;color:#f9c76d}
+.oj-wild-reward-option:active{transform:translateY(2px)}
+.oj-wild-reward-option:focus-visible{outline:3px solid #ffdb79;outline-offset:2px}
+@media(max-width:370px){
+  .oj-wild-inventory{flex-wrap:wrap;justify-content:center;gap:3px}
+  .oj-wild-stock small{font-size:10px}
+  .oj-wild-reward-option{grid-template-columns:34px 1fr auto;gap:5px}
+  .oj-wild-reward-symbol{font-size:29px}
+  .oj-wild-reward-option strong{font-size:8px}
+}
+/* Pixel flicker is lightweight transform/opacity only; no layout changes. */
+.oj-home .oj-flame{transform-origin:center bottom;
+  animation:oj-idle-flame 3.1s steps(7,end) infinite;
+  will-change:transform}
+.oj-home .oj-title h1{animation:oj-idle-title 5.7s steps(9,end) infinite}
+.oj-home .oj-royal-symbol{animation:oj-idle-royal 5.3s steps(9,end) infinite}
+.oj-home .oj-wild-stock strong{animation:oj-idle-wild 3.8s steps(6,end) infinite}
+@keyframes oj-idle-flame{
+  0%,100%{transform:translateY(0) scale(1);filter:drop-shadow(0 0 7px #ff7b25)}
+  25%{transform:translateY(-3px) scale(1.045,.99)}
+  55%{transform:translateY(1px) scale(.97,1.04);filter:drop-shadow(0 0 15px #f9a641)}
+  75%{transform:translateY(-2px) scale(1.025,1.02)}
+}
+@keyframes oj-idle-title{0%,80%,100%{filter:brightness(1)}86%{filter:brightness(1.22)}}
+@keyframes oj-idle-royal{0%,92%,100%{transform:translateY(0)}95%{transform:translateY(-2px)}}
+@keyframes oj-idle-wild{0%,88%,100%{opacity:.78}90%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .oj-home .oj-flame,.oj-home .oj-title h1,.oj-home .oj-royal-symbol,
+  .oj-home .oj-wild-stock strong{animation:none!important;will-change:auto!important}
+}
+
+
+/* Algorithmic Doom fire behind the homepage flame icon: no layout cost. */
+.oj-title{position:relative;isolation:isolate}
+.oj-title-doom-fire{position:absolute;top:-12px;left:50%;transform:translateX(-50%);
+  width:clamp(145px,38vw,210px);height:138px;z-index:0;opacity:.67;
+  mask-image:linear-gradient(to top,#000 50%,transparent 100%)}
+.oj-title>*:not(.os8-doom-fire){position:relative;z-index:1}
+@media(max-height:690px){.oj-title-doom-fire{height:105px;top:-10px}}
+@media(prefers-reduced-motion:reduce){.oj-title-doom-fire{opacity:.42}}
+
+
+/* Hellish, restrained campaign home: title, flame, Gold, and the map only. */
+.oj-map-home{
+  background:
+    radial-gradient(ellipse 70% 30% at 50% 12%,#c0411b2a,transparent 80%),
+    linear-gradient(180deg,#0b0912e6,#130b13e7 54%,#2d1110d1),
+    url('./overswing-stage.svg') center top/cover no-repeat,
+    linear-gradient(#130c14,#251015);
+  box-shadow:inset 0 0 65px #050407a8,0 0 0 1px #3b2018;
+}
+.oj-map-home::after{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(ellipse 85% 23% at 50% 98%,#fa4d1b2f,transparent 75%),
+    repeating-linear-gradient(125deg,transparent 0 21px,#f04c1310 22px 23px,transparent 24px 49px);
+}
+.oj-map-home .oj-title{margin:0 auto 12px}
+.oj-map-home .oj-title h1{
+  margin:4px auto 1px;letter-spacing:-1.6px;
+  text-shadow:3px 3px #a02312,6px 7px #32090f,0 0 21px #ec4b1a80;
+}
+.oj-map-home .oj-subtitle{font:clamp(12px,3vw,16px)/1.2 'VT323',monospace;
+  letter-spacing:4px;color:#a86d55;margin:0}
+.oj-map-home .oj-gold-compact{
+  max-width:260px;margin:9px auto 12px;
+  padding:5px 10px;text-align:center;
+  border:1px solid #6a3b25;background:#170f15e8;
+  box-shadow:inset 0 0 0 1px #3c2118,0 0 16px #c24c1724;
+}
+.oj-map-home .oj-gold-compact>div:first-child{display:block;font:18px 'VT323',monospace}
+.oj-map-home .oj-gold-compact strong{color:#ffe1a2;font-weight:500;letter-spacing:1px}
+.overswing-fullscreen .oj-map-home{padding-top:6px}
+.overswing-fullscreen .oj-map-home .oj-title{margin:0 auto 6px}
+.overswing-fullscreen .oj-map-home .oj-gold-compact{margin:5px auto 7px;padding:3px 7px}
+/* Royal inventory is intentionally not part of the campaign map. */
+.oj-prepare{
+  background:linear-gradient(180deg,#100b13f5,#201117f0 65%,#330f12ee),
+  url('./overswing-stage.svg') center top/cover no-repeat,#130b14;
+}
+.oj-prepare-back{display:block;margin:0 0 5px;text-align:left}
+.oj-prepare-heading{position:relative;isolation:isolate;overflow:hidden;
+  text-align:center;padding:15px 7px 12px;border-bottom:2px solid #7e3e24;
+  background:radial-gradient(ellipse at 50% 100%,#a6341e33,transparent 74%)}
+.oj-prepare-heading>:not(.os8-doom-fire){position:relative;z-index:1}
+.oj-prepare-fire{position:absolute;left:20%;width:60%;top:0;height:100%;
+  opacity:.32;mask-image:linear-gradient(to top,#000 10%,transparent 92%)}
+.oj-prepare-heading .oj-eyebrow{margin:0 0 11px;color:#d89460}
+.oj-prepare-heading h2{margin:3px 0 8px;color:#ffe0a0;
+  font:clamp(13px,3.9vw,19px)/1.5 var(--oj-pixel);
+  text-shadow:2px 3px #9d361a,0 0 20px #ff743c65}
+.oj-prepare-heading>strong{display:block;
+  font:17px/1.3 'VT323',monospace;color:#e0aa78;letter-spacing:1px}
+.oj-prepare .oj-gold-progress{max-width:440px;margin:10px auto 5px}
+.oj-prepare-rules{display:flex;justify-content:center;flex-wrap:wrap;gap:5px;
+  margin:6px auto 8px}
+.oj-prepare-rules span{border:1px solid #8b492c;background:#39211c;
+  padding:4px 7px;color:#efb47e;font:14px 'VT323',monospace}
+.oj-prepare .oj-royal-workshop{margin:8px auto}
+.oj-prepare .oj-wild-inventory{margin:8px auto}
+.oj-prepare-actions{max-width:440px;margin:12px auto 5px}
+.oj-prepare-actions button{width:100%}
+.oj-prepare-notice{font:17px/1.15 'VT323',monospace;color:#edbb93;
+  padding:8px;border:1px solid #88512b;background:#3b241db5;margin:0}
+@media(max-height:700px){
+ .oj-prepare-heading{padding:8px 5px}
+ .oj-prepare-heading .oj-eyebrow{margin-bottom:4px}
+ .oj-prepare .oj-royal-option{padding:3px}
+ .oj-prepare-actions{margin:7px auto 4px}
+}
+@media(prefers-reduced-motion:reduce){
+ .oj-prepare-fire{opacity:.20}
+}
+
+/* Hellish homepage insignia: a burning pixel pendulum at ~10 stepped poses/s.
+   Stays ornamental, requires no frame timer, and adds no home-page controls. */
+.oj-map-home .oj-hell-pendulum{
+  display:block;position:relative;width:clamp(176px,51vw,240px);
+  height:clamp(79px,13dvh,112px);margin:0 auto -2px;
+  image-rendering:pixelated;overflow:visible;
+  filter:drop-shadow(0 0 10px #eb512d7a);
+  pointer-events:none;z-index:1
+}
+.oj-map-home .oj-hell-pendulum-arm{
+  transform-box:view-box;transform-origin:120px 15px;
+  animation:oj-hell-pendulum-swing 3.2s steps(15,end) infinite;
+  will-change:transform
+}
+.oj-map-home .oj-hell-pendulum-flame{
+  animation:oj-hell-pendulum-fire 1.1s steps(5,end) infinite;
+}
+.oj-map-home .oj-hell-pendulum-sparks{
+  animation:oj-hell-pendulum-sparks 2.8s steps(7,end) infinite;
+}
+.oj-map-home .oj-title-doom-fire{
+  width:clamp(166px,48vw,235px);height:clamp(105px,17dvh,144px);
+  top:7px;opacity:.60
+}
+@keyframes oj-hell-pendulum-swing{
+  0%,100%{transform:rotate(-24deg)}
+  50%{transform:rotate(24deg)}
+}
+@keyframes oj-hell-pendulum-fire{
+  0%,100%{opacity:.88;filter:brightness(1)}
+  33%{opacity:1;filter:brightness(1.2)}
+  67%{opacity:.9;filter:brightness(.91)}
+}
+@keyframes oj-hell-pendulum-sparks{
+  0%,100%{opacity:.7;transform:translateY(0)}
+  50%{opacity:1;transform:translateY(-7px)}
+}
+@media(max-height:680px){
+  .oj-map-home .oj-hell-pendulum{height:74px;width:172px}
+  .oj-map-home .oj-title-doom-fire{height:95px}
+}
+@media(prefers-reduced-motion:reduce){
+  .oj-map-home .oj-hell-pendulum-arm,
+  .oj-map-home .oj-hell-pendulum-flame,
+  .oj-map-home .oj-hell-pendulum-sparks{
+    animation:none!important;will-change:auto!important
+  }
+}
+
+/* Align reusable Gold coins on every balance, price and result screen. */
+.oj-gold-progress .os-gold-amount{align-items:center;font:21px 'VT323',monospace}
+.oj-gold-progress .os-gold-amount-hero{font-size:22px}
+.oj-gold-progress .os-gold-amount-lg{font-size:24px}
+.oj-map-home .oj-gold-compact .os-gold-amount{font-size:23px}
+.oj-shop-wallet .os-gold-amount{gap:3px;font:inherit}
+.oj-shop-wallet .os-gold-coin{font-size:18px}
+.oj-recap-total .os-gold-amount{font:inherit;color:inherit}
+.oj-recap-rows .os-gold-amount{font:inherit}
+.oj-recap-rows .os-gold-coin{font-size:15px}
+.oj-recap-rows>div>strong{display:flex;gap:3px;align-items:center;white-space:nowrap}
+.oj-relic-pick .os-gold-amount,.oj-royal-buy .os-gold-amount{font:inherit}
+.oj-gold-accounting .os-gold-coin{font-size:14px}
+.oj-gate-score .os-gold-amount{vertical-align:middle}
+.oj-gate-score .os-gold-coin{font-size:23px}
+.oj-gate-score small .os-gold-coin{font-size:14px}
+@media(max-width:390px){
+ .oj-shop-wallet > span > strong{font-size:19px}
+ .oj-shop-wallet .os-gold-coin{font-size:16px}
+ .oj-recap-rows>div{gap:4px}
+ .oj-recap-rows>div>strong{font-size:14px}
+ .oj-recap-rows .os-gold-coin{font-size:12px}
+}
+
+/* Actual character portraits in the Royal shop and ownership reveal. */
+.oj-royal-option{grid-template-columns:40px minmax(0,1fr) 101px;gap:6px}
+.oj-royal-symbol{
+  width:39px;height:46px;padding:1px;border:2px solid #b68847;
+  display:grid;place-items:center;background:#382333;overflow:hidden
+}
+.oj-royal-symbol .os-royal-portrait-workshop{width:32px;height:39px}
+.oj-royal-symbol-j{border-color:#986caa}
+.oj-royal-symbol-q{border-color:#83b9be}
+.oj-royal-symbol-k{border-color:#e4a84c}
+.oj-royal-card{height:183px;width:121px;gap:2px;justify-content:space-evenly;
+  padding:5px 0}
+.oj-royal-card>span:not(.os-royal-portrait){
+  font:25px var(--oj-pixel);line-height:1
+}
+.oj-royal-card .os-royal-portrait-reveal{width:69px;height:86px}
+.oj-royal-card strong{font-size:27px}
+.oj-royal-card small{font-size:8px}
+.oj-royal-card-j{border-color:#9b69a3}
+.oj-royal-card-q{border-color:#719fac}
+.oj-royal-card-k{border-color:#dc9a45}
+@media(max-width:350px){
+  .oj-royal-option{grid-template-columns:30px minmax(0,1fr) 81px;gap:4px}
+  .oj-royal-symbol{width:29px;height:38px}
+  .oj-royal-symbol .os-royal-portrait-workshop{width:25px;height:33px}
+}
+
+/* Preparation is a rules-first screen. Royal management stays one compact row
+   until the player deliberately opens it. */
+.oj-prepare-rules{
+  display:block;max-width:440px;margin:8px auto;
+  padding:10px;border:2px solid #d38b45;
+  background:linear-gradient(150deg,#45251b,#1b1119 85%);
+  text-align:left;box-shadow:inset 0 0 0 1px #1a0b10,0 0 14px #b8461f22
+}
+.oj-prepare-rules h3{
+  margin:0 0 8px;color:#ffdb93;
+  font:clamp(9px,2.6vw,13px)/1.35 var(--oj-pixel)
+}
+.oj-prepare-snap{
+  display:grid;grid-template-columns:1fr auto;gap:1px 10px;
+  align-items:center;padding:5px 10px 7px;
+  background:#251218;border:1px solid #e27d40
+}
+.oj-prepare-snap>span{
+  border:0;background:none;padding:0;color:#ffd9b1;
+  font:clamp(10px,2.6vw,13px) var(--oj-pixel)
+}
+.oj-prepare-snap strong{
+  grid-column:2;grid-row:1/3;
+  color:#ffb04a;font:clamp(38px,11vw,53px)/1 'VT323',monospace
+}
+.oj-prepare-snap small{
+  grid-column:1;color:#f1bea0;font:17px/1.1 'VT323',monospace
+}
+.oj-prepare-rule-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:8px 0 0}
+.oj-prepare-rule-chips span{
+  display:grid;place-items:center;min-height:35px;
+  border:1px solid #ae7042;background:#35201d;padding:4px 3px;
+  color:#ffdcab;font:clamp(11px,3.5vw,16px)/1.1 'VT323',monospace;text-align:center
+}
+.oj-royal-expand{
+  display:flex;width:100%;min-height:38px;
+  align-items:center;justify-content:space-between;
+  gap:7px;padding:3px 4px;color:#ffda91;
+  background:transparent;border:0;text-align:left;cursor:pointer
+}
+.oj-royal-expand>span{flex:1;text-align:right}
+.oj-royal-expand>b{font:25px/1 'VT323',monospace;color:#ffcc73}
+.oj-royal-expand:focus-visible{outline:2px solid #ffe3a1;outline-offset:2px}
+.oj-prepare .oj-royal-workshop{margin:5px auto 7px;padding:5px 8px}
+.oj-prepare .oj-wild-inventory{margin:6px auto}
+@media(max-height:700px){
+  .oj-prepare-rules{padding:7px;margin:5px auto}
+  .oj-prepare-snap strong{font-size:39px}
+  .oj-prepare-rule-chips span{min-height:30px}
+}
+
+/* Pixel-art shop sign sized to sit naturally beside Treasury. */
+.oj-home-purse{display:grid;grid-template-columns:minmax(0,1fr) minmax(106px,124px);
+ align-items:stretch;gap:9px;max-width:470px;margin:6px auto 10px}
+.oj-home-purse .oj-gold-progress{min-width:0;margin:0;padding:8px}
+.oj-market-button{position:relative;isolation:isolate;display:flex;align-items:center;
+ justify-content:center;gap:6px;padding:6px 8px;min-height:58px;border:2px solid #ba8551;
+ color:#ffdd9a;background:linear-gradient(165deg,#573327 0%,#2d1d21 56%,#181016 100%);
+ box-shadow:0 4px 0 #0d090c,inset 0 0 0 2px #24141a,0 0 16px #eb81301a;
+ cursor:pointer;transition:transform .14s steps(2,end),border-color .14s}
+.oj-market-button::before{content:"";position:absolute;inset:4px;
+ border:1px solid #9b633c70;pointer-events:none}
+.oj-market-button:hover,.oj-market-button:focus-visible{border-color:#f7ba67;
+ box-shadow:0 4px 0 #0d090c,inset 0 0 0 2px #24141a,0 0 16px #e78e364d}
+.oj-market-button:active{transform:translateY(3px);box-shadow:0 1px 0 #0d090c}
+.oj-market-button:focus-visible{outline:2px solid #ffdc87;outline-offset:3px}
+.oj-market-emblem{flex:none;width:30px;height:29px;filter:drop-shadow(0 2px #140b0d)}
+.oj-market-copy{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0}
+.oj-market-copy strong{font:clamp(8px,2.15vw,10px) var(--oj-pixel);white-space:nowrap;
+ letter-spacing:.02em;text-shadow:1px 2px #321117}
+.oj-market-copy small{font:12px/1 'VT323',monospace;color:#d1a677;white-space:nowrap}
+.overswing-fullscreen .oj-home-purse{margin:5px auto}
+.overswing-fullscreen .oj-home-purse .oj-gold-progress{margin:0}
+@media(max-width:355px){
+ .oj-home-purse{grid-template-columns:minmax(0,1fr) 105px;gap:5px}
+ .oj-market-button{padding:5px 3px;gap:3px}
+ .oj-market-emblem{width:24px;height:24px}
+ .oj-market-copy strong{font-size:7px}
+ .oj-market-copy small{font-size:10px}
+}

@@ -29,7 +29,7 @@ export async function studioTouch(page, base, width) {
         range.max * 0.73,
       );
       range.dispatchEvent(new Event('input', { bubbles: true }));
-      const text = document.querySelector('.cineText').getBoundingClientRect();
+      const text = document.querySelector('.cineText, [data-cinema=ignition] canvas').getBoundingClientRect();
       return (
         text.bottom <= document.querySelector('.devDeck').getBoundingClientRect().top &&
         text.left >= 0 &&
@@ -37,6 +37,14 @@ export async function studioTouch(page, base, width) {
       );
     });
     assert.ok(fits, id + ' at ' + width);
+    if (id === 'ignition') {
+      const lit = await page.$eval('[data-cinema=ignition] canvas', (canvas) => {
+        const ctx = canvas.getContext('2d');
+        const pixels = ctx.getImageData(0, canvas.height * 0.72, canvas.width, 90).data;
+        return pixels.some((n, i) => i % 4 === 1 && n > 210);
+      });
+      assert.ok(lit, 'The Last Flame title visible after seeking');
+    }
     await page.click('.devDeck div:first-child button');
     await visible('.devPanel');
   }

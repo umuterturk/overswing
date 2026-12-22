@@ -253,3 +253,45 @@
     padding-bottom: 36dvh;
   }
 }
+
+.cineWrap.back-forge[data-id='ignition'] {
+  background: #090206;
+}
+.cineWrap[data-id='ignition'] .cineStage {
+  align-self: start;
+  width: min(100vw, 56.28dvh, 600px);
+  height: min(100dvh, 205vw, 1230px);
+  aspect-ratio: auto;
+}
+.cineWrap.inspecting[data-id='ignition'] .cineStage {
+  width: min(100vw, 39.39dvh, 500px);
+  height: min(70dvh, 205vw, 1025px);
+}
+[data-id='ignition'] .cineStage:before {
+  display: none;
+}
+.flameDescription {
+  position: absolute;
+  clip-path: inset(50%);
+}
+[data-id='ignition'] .cineButtons {
+  bottom: max(calc(7.5% - 24px), env(safe-area-inset-bottom, 0px));
+}
+[data-id='ignition'] .cineButtons button:last-child {
+  background: transparent;
+  border: 0;
+  color: #ffd573;
+  font: 3.2cqw/1 'Press Start 2P', Forge;
+  min-height: 48px;
+  padding: 0 24px;
+}
+[data-id='ignition'] .cineButtons button:active {
+  color: white;
+  transform: scale(.96);
+}
+@media (max-height: 640px) {
+  .cineWrap.inspecting[data-id='ignition'] .cineStage {
+    width: min(100vw, 34.32dvh);
+    height: 61dvh;
+  }
+}

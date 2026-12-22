@@ -9,6 +9,7 @@ import { CHAPTERS } from '../premium/story.js';
 import { builds } from '../premium/codex.js';
 import { catalog } from './catalog.js';
 import { ease, draw } from './motion.js';
+import { drawIgnition, ignitionCues } from './ignition.js';
 import './cinema.css';
 
 export function Emblem({ scene: s }) {
@@ -57,7 +58,8 @@ function frame(root, ctx, s, t, options, budget) {
   root.style.setProperty('--dawn', String(ease(0.26, 0.95, t)));
   const x = cut ? -65 * (1 - enter) : id === 'polarity' ? 30 * Math.sin(t * 12) * (1 - settle) : 0;
   const y =
-    (id === 'warden' || id === 'market' ? -95 : 48) * (1 - enter) + (id === 'warden' ? flash * 8 : 0);
+    (id === 'warden' || id === 'market' ? -95 : 48) * (1 - enter) +
+    (id === 'warden' ? flash * 8 : 0);
   const spin = card || id === 'polarity' ? 360 : group === 'Relics' ? -38 : 0;
   art.style.transform =
     'translate(' +
@@ -163,6 +165,7 @@ function frame(root, ctx, s, t, options, budget) {
 }
 
 export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
+  const ignition = id === 'ignition';
   const s = catalog[id],
     root = useRef(),
     complete = useRef(done),
@@ -181,6 +184,14 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     const el = root.current,
       ctx = el.querySelector('canvas').getContext('2d');
     const duration = s.seconds * 1000;
+    const cues = ignition
+      ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
+      : [
+          [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
+          [0.42, s.cue],
+          [0.54, 'discovery'],
+          [0.74, id === 'dawn' ? 'victory' : null],
+        ];
     let last,
       raf,
       budget = 100,
@@ -188,7 +199,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       old = -1,
       dirty = true;
     const render = () => {
-      frame(el, ctx, s, c.time / duration, c, budget);
+      if (ignition) drawIgnition(el, ctx, c.time / 1000, c, budget);
+      else frame(el, ctx, s, c.time / duration, c, budget);
       if (slider.current) slider.current.value = c.time;
       if (stamp.current) stamp.current.textContent = (c.time / 1000).toFixed(2) + 's';
     };
@@ -207,18 +219,16 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
         if (dt > 26 && ++slow > 6) budget = 48;
         c.time = reduced ? duration : Math.min(duration, c.time + Math.min(dt, 80) * c.speed);
         if (!reduced)
-          for (const [at, type] of [
-            [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
-            [0.42, s.cue],
-            [0.54, 'discovery'],
-            [0.74, id === 'dawn' ? 'victory' : null],
-          ]) {
+          for (const [at, type] of cues) {
             if (type && old < duration * at && c.time >= duration * at)
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
         if (!reduced) render();
-        if (c.time >= (choose || label ? duration * 0.56 : Math.min(450, duration * 0.4)) && dirty) {
+        if (
+          c.time >= (choose || label ? duration * 0.56 : Math.min(450, duration * 0.4)) &&
+          dirty
+        ) {
           dirty = false;
           enable(true);
         }
@@ -267,35 +277,43 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
         aria-label={s.title}
         aria-modal="true"
       >
-        <canvas width="540" height="900" aria-hidden="true" />
-        <div className={'cineArt ' + s.group}>
-          {s.group === 'Chapters' ? (
-            <ChapterScene chapter={CHAPTERS[+id.slice(7) - 1]} />
-          ) : (
-            <Emblem scene={s} />
-          )}
-        </div>
-        {['crown', 'dawn'].includes(id) && (
+        <canvas width={ignition ? 941 : 540} height={ignition ? 1672 : 900} aria-hidden="true" />
+        {ignition ? (
+          <span className="flameDescription">
+            {s.group}. {s.title}. {s.copy}
+          </span>
+        ) : (
           <>
-            <div className="cineChain" />
-            <div className="cineChain" />
+            <div className={'cineArt ' + s.group}>
+              {s.group === 'Chapters' ? (
+                <ChapterScene chapter={CHAPTERS[+id.slice(7) - 1]} />
+              ) : (
+                <Emblem scene={s} />
+              )}
+            </div>
+            {['crown', 'dawn'].includes(id) && (
+              <>
+                <div className="cineChain" />
+                <div className="cineChain" />
+              </>
+            )}
+            {satellites(s).map((item, i) => (
+              <div className="cineOrbit" key={i} data-item={item}>
+                {item === 'page' ? null : (item.length < 3 && !['J', 'K'].includes(item)) ||
+                  ['III', '−12', '+12'].includes(item) ? (
+                  item
+                ) : (
+                  <Emblem scene={catalog[item] || { icon: item }} />
+                )}
+              </div>
+            ))}
+            <div className="cineText">
+              <small>◆　{s.group}　◆</small>
+              <h1>{s.title}</h1>
+              <p>{s.copy}</p>
+            </div>
           </>
         )}
-        {satellites(s).map((item, i) => (
-          <div className="cineOrbit" key={i} data-item={item}>
-            {item === 'page' ? null : (item.length < 3 && !['J', 'K'].includes(item)) ||
-              ['III', '−12', '+12'].includes(item) ? (
-              item
-            ) : (
-              <Emblem scene={catalog[item] || { icon: item }} />
-            )}
-          </div>
-        ))}
-        <div className="cineText">
-          <small>◆　{s.group}　◆</small>
-          <h1>{s.title}</h1>
-          <p>{s.copy}</p>
-        </div>
         {!inspect && ready && (
           <div className="cineButtons">
             {choose && (
@@ -303,8 +321,11 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 {id === 'oracle' ? 'Keep Warden' : 'Keep hero'}
               </button>
             )}
-            <button onClick={() => (choose ? choose(id) : done())}>
-              {choose ? 'Try ' + id : label || 'Skip'}
+            <button
+              aria-label={ignition ? 'Skip' : undefined}
+              onClick={() => (choose ? choose(id) : done())}
+            >
+              {choose ? 'Try ' + id : label || (ignition ? 'Skip »' : 'Skip')}
             </button>
           </div>
         )}
@@ -345,7 +366,11 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 {d < 0 ? '−1f' : '+1f'}
               </button>
             ))}
-            <select aria-label="Speed" onChange={(e) => (c.speed = +e.target.value)} defaultValue="1">
+            <select
+              aria-label="Speed"
+              onChange={(e) => (c.speed = +e.target.value)}
+              defaultValue="1"
+            >
               {[0.1, 0.25, 0.5, 1, 2].map((n) => (
                 <option key={n} value={n}>
                   {n}×

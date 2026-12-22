@@ -43,7 +43,7 @@ export const catalog = {};
 function add(id, group, title, copy, icon, seconds, level, tint = gold, cue = 'forgeHit') {
   catalog[id] = { id, group, title, copy, icon, seconds, tint, cue, level };
 }
-add('ignition', 'Journey', 'The Last Flame', 'One coal. One way home.', 'the_furnace', 2.5, 1);
+add('ignition', 'Journey', 'The Last Flame', 'One coal. One way home.', 'the_furnace', 6.5, 1);
 add(
   'warden',
   'Heroes',

@@ -1,0 +1,167 @@
+.boardMotion {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .machine .furnace .dial .needle {
+    transition: none;
+  }
+  .machine .furnace.danger .dial .fireball {
+    animation: emberStrain 0.52s ease-in-out infinite alternate;
+    transform-origin: 0 -309px;
+  }
+  .machine .furnace.danger .hotChain {
+    animation: chainStrain 0.65s ease-in-out infinite alternate;
+  }
+  .os8-flip-flight:not(.os8-table-flight, .os8-summon-flight),
+  .os8-bank-burst:not(.oj-purchase-burst) .os8-bank-flying-coin,
+  .os8-flip-flight.os8-summon-flight,
+  .os8-summon-flight .os8-summon-face,
+  .os8-flip-flight.os8-summon-flight::before {
+    animation-timing-function: cubic-bezier(0.28, 0.62, 0.38, 1);
+  }
+  /* Pivot the wrapper contents independently of the flight path. The back
+     and face share the same edge, including during the tutorial landing. */
+  .os8-flip-flight:not(.os8-steer-flight, .os8-summon-flight) .os8-flip-face {
+    transform-style: preserve-3d;
+    animation: turnIvory 265ms cubic-bezier(0.22, 0.58, 0.32, 1) both;
+  }
+  .os8-flip-flight:not(.os8-steer-flight, .os8-summon-flight) .os8-flip-face:before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    background: url(./throne.webp) no-repeat 97.8% 73.94% / 713.49% 892.86%;
+    transform: rotateY(180deg) translateZ(1px);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+  }
+  .os8-flip-face .cardFace {
+    backface-visibility: hidden;
+  }
+  .os8-flip-flight.os8-summon-flight:before {
+    border: 2px solid #f4ceff;
+    background: repeating-conic-gradient(#e2baff 0 1deg, transparent 1deg 15deg);
+    mask: radial-gradient(
+      closest-side,
+      transparent 80%,
+      black 81% 91%,
+      transparent 92% 96%,
+      black 97%
+    );
+    box-shadow: none;
+    animation: arcaneGate 1040ms ease-in-out both;
+  }
+}
+@keyframes turnIvory {
+  from {
+    transform: perspective(560px) rotateY(-180deg);
+  }
+  to {
+    transform: perspective(560px) rotateY(0deg);
+  }
+}
+@keyframes arcaneGate {
+  0%,
+  15% {
+    opacity: 0;
+    transform: rotate(-55deg) scale(0.35);
+  }
+  37% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1.12);
+  }
+  60% {
+    opacity: 0.85;
+    transform: rotate(38deg) scale(1.02);
+  }
+  79%,
+  100% {
+    opacity: 0;
+    transform: rotate(95deg) scale(1.44);
+  }
+}
+@keyframes emberStrain {
+  from {
+    transform: scale(0.96);
+  }
+  to {
+    transform: scale(1.13);
+    filter: drop-shadow(0 0 16px #ff3600);
+  }
+}
+@keyframes chainStrain {
+  from {
+    opacity: 0.64;
+  }
+  to {
+    opacity: 1;
+    filter: drop-shadow(0 0 6px #ff4500);
+  }
+}
+
+/* Keep transient captions off the hand and clear of the top safe area. */
+.os8-bank-burst:not(.oj-purchase-burst) .os8-bank-burst-label,
+.os8-pot-crack .os8-pot-crack-caption {
+  padding: 6px 14px;
+  border: 1px solid #ffcb78;
+  border-radius: 7px;
+  box-shadow:
+    inset 0 0 0 2px #512616,
+    0 3px 11px #10060ad9;
+  background: linear-gradient(#462012f5, #14090bf5);
+  font:
+    clamp(19px, 5.5vw, 28px)/1 Patua,
+    serif;
+  text-shadow: 0 1px 2px #120509;
+}
+.os8-bank-burst:not(.oj-purchase-burst) .os8-bank-burst-label {
+  left: calc(var(--bank-end-x) + 11px);
+  top: calc(var(--bank-end-y) + 36px);
+  animation: goldReceipt 1110ms ease-out both;
+}
+.os8-bank-burst:not(.oj-purchase-burst) .os8-bank-burst-label > span:last-child,
+.os8-pot-crack .os8-pot-crack-caption span {
+  font:
+    clamp(12px, 3.3vw, 16px)/1.1 Patua,
+    serif;
+  letter-spacing: 0.04em;
+}
+@keyframes goldReceipt {
+  0%,
+  27% {
+    opacity: 0;
+    transform: translate(-50%, 14px) scale(0.7);
+  }
+  44%,
+  76% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -9px) scale(0.94);
+  }
+}
+.os8-pot-crack .os8-pot-crack-glass {
+  width: min(65vw, 340px);
+  height: min(65vw, 340px);
+  shape-rendering: geometricPrecision;
+  filter: drop-shadow(0 0 3px #fe642c);
+}
+.os8-pot-crack .os8-pot-crack-caption {
+  bottom: auto;
+  top: calc(var(--crack-y) - min(32vh, 65vw));
+  border-color: #ff784e;
+  animation-timing-function: ease-out;
+}
+.os8-pot-crack .os8-pot-crack-caption strong {
+  font:
+    clamp(16px, 4.7vw, 23px)/1.1 Patua,
+    serif;
+  text-shadow: 0 1px 2px #140100;
+}

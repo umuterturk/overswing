@@ -384,7 +384,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     const loss=potCrackForAction(action);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     if(!loss||reduced){setPotCrack(null);return;}
-    const area=potSectionRef.current?.getBoundingClientRect();
+    const area=(potSectionRef.current?.closest('.machine')?.querySelector('.math > span:first-child')
+      ||potSectionRef.current)?.getBoundingClientRect();
     const centerX=area?Math.round(area.left+area.width/2):Math.round(window.innerWidth/2);
     const centerY=area?Math.round(area.top+area.height/2):Math.round(window.innerHeight*.62);
     setPotCrack({...loss,recoveredBase:action.recoveredBase,serial:++crackSerial.current,style:{
@@ -693,7 +694,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
     summoning={summonFlight?.card} run={journey} sound={sound} onBack={onBack}
-    refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
+    refs={{steer:steerSourceRef,gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
       discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
     canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
     bank={bank} steer={doSteer} finishGate={()=>dispatch({type:'finishGate'})}

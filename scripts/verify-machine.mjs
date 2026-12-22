@@ -86,12 +86,16 @@ try {
       const reveal = await page.evaluate(() => {
         const flight = document.querySelector('.os8-table-flight');
         const [animation] = flight.getAnimations();
+        const turn = flight.querySelector('.os8-flip-face').getAnimations()
+          .find(a => a.animationName === 'turnIvory');
         animation.pause();
+        turn.pause();
         const face = flight.querySelector('.cardFace');
         const prompt = document.querySelector('.tray .prompt').getBoundingClientRect().top;
         const samples = [];
         for (let frame = 0; frame <= 40; frame++) {
           animation.currentTime = animation.effect.getTiming().duration * frame / 40;
+          turn.currentTime = animation.currentTime;
           const rect = face.getBoundingClientRect();
           const style = getComputedStyle(flight);
           const matrix = new DOMMatrix(style.transform);

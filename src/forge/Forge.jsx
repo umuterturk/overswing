@@ -1,3 +1,4 @@
+import {useBoardMotion} from './BoardMotion.js';
 import {CardFace} from './CardFace.jsx';
 import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
@@ -146,6 +147,7 @@ export function ForgeBoard({
     opponent = opponentForLevel(level),
     { engineState: s, effectiveTarget: goal } = run.encounter;
   const { deal: d, lastAction: last } = s;
+  const board = useBoardMotion(run, limit, refs.steer);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.'],
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
@@ -258,6 +260,7 @@ export function ForgeBoard({
         (ready ? ' ready' : '') +
         (d.T >= goal && run.opening ? ' brokenGate' : '')
       }
+      ref={board}
       data-level={level}
       onClick={() => setDetail('')}
     >

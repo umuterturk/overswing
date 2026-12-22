@@ -74,6 +74,16 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
               <ellipse cx="395" cy="-89" rx="62" ry="102" fill="url(#heat)" />
             </g>
           ))}
+          {Math.abs(position) >= limit - 2 && (
+            <g transform={'scale(' + Math.sign(position) + ' 1)'}>
+              <g className="hotChain" fill="none" stroke="#ffad53" strokeWidth="4">
+                {Array.from({length: 7}, (_, i) => (
+                  <ellipse key={i} cx="0" cy="-428" rx={i % 2 ? 8 : 14} ry="6"
+                    transform={'rotate(' + (68 + i * 3) + ')'}/>
+                ))}
+              </g>
+            </g>
+          )}
           {guide && (
             <path
               d="M0 -346V0"

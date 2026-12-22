@@ -81,7 +81,7 @@ export default function Loadout({run,rules,mirror,help}){
         const meta=LAST_FLAME_RELICS[id];
         const state=id==='mirror_shard'&&canMirror?'USE':relicStatus(id,deal,relicUses);
         const active=triggered.includes(id);
-        return <button type="button" key={id} className="loadout-slot"
+        return <button type="button" key={id} className="loadout-slot" data-relic={id}
           data-rarity={meta.rarity} data-state={state||undefined}
           onClick={()=>setSelected(id)} aria-label={meta.title+(state?', '+state:'')+'. Show details'}>
           <RelicArt id={id}/>

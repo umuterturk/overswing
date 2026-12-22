@@ -1,0 +1,392 @@
+import { useLayoutEffect, useRef } from 'react';
+import { reduced } from './Effects.jsx';
+
+const gold = '#ffc44a',
+  frost = '#5be9ff',
+  violet = '#da8bff',
+  ember = '#ff5425';
+const tau = Math.PI * 2;
+const ease = (t) => 1 - (1 - t) ** 3;
+
+// Use the resolved action, never the pressed button. Loading a save, opening
+// a sheet or drawing a new score frame must not replay a reward.
+export function useBoardMotion(run, limit, source) {
+  const root = useRef(null);
+  const { engineState, challenge } = run.encounter;
+  const { lastAction: action, deal } = engineState;
+  const armed = !!run.wildShieldArmed;
+  const previous = useRef(null);
+  useLayoutEffect(() => {
+    const old = previous.current;
+    previous.current = { action, armed, deal, challenge, gate: run.encounterIndex };
+    if (!old || old.gate !== run.encounterIndex || reduced() || !root.current) return;
+    const shield = armed && !old.armed;
+    if (!shield && (!action || action === old.action)) return;
+    const a = shield ? { type: 'wild', wildId: 'shield' } : action;
+    const hero = (challenge?.heroCount || 0) > (old.challenge?.heroCount || 0);
+    return playMotion(root.current, a, old.deal, deal, limit, hero, source?.current);
+  }, [action, armed, deal, challenge, run.encounterIndex, limit, source]);
+  return root;
+}
+
+function playMotion(board, a, before, deal, limit, hero, source) {
+  const bounds = board.getBoundingClientRect();
+  const w = bounds.width,
+    h = bounds.height;
+  if (!w || !h || !board.animate) return;
+  const find = (sel) => board.querySelector(sel);
+  const center = (rect) =>
+    rect && [rect.left - bounds.left + rect.width / 2, rect.top - bounds.top + rect.height / 2];
+  const at = (sel) => center(find(sel)?.getBoundingClientRect());
+  const meter = find('.dial').getBoundingClientRect();
+  const hub = [w / 2, meter.bottom - bounds.top - meter.height * 0.015];
+  const enemy = [w / 2, hub[1] - meter.height * 0.73];
+  const pot = at('.math > span:first-child');
+  const multiplier = at('.math > span:nth-child(2)');
+  const payout = at('.math > span:last-child');
+  const goal = at('.goal');
+  const animations = [],
+    effects = [];
+  const animate = (el, frames, duration, delay = 0) => {
+    if (el) animations.push(el.animate(frames, { duration, delay, easing: 'ease-out' }));
+  };
+  const pulse = (el, delay = 0) =>
+    animate(
+      el,
+      [{ scale: '1' }, { scale: '1.07', filter: 'brightness(1.65)', offset: 0.32 }, { scale: '1' }],
+      360,
+      delay,
+    );
+  const add = (delay, duration, paint) => effects.push({ delay, duration, paint });
+
+  // Draw in board pixels. Only one transient surface per move, with no
+  // per-frame layout reads, DOM particles or idle animation loop.
+  const layer = document.createElement('canvas');
+  layer.className = 'boardMotion';
+  layer.setAttribute('aria-hidden', 'true');
+  const pixel = Math.min(devicePixelRatio || 1, 2);
+  layer.width = Math.round(w * pixel);
+  layer.height = Math.round(h * pixel);
+  const ctx = layer.getContext('2d');
+  if (!ctx) return;
+  ctx.scale(pixel, pixel);
+  ctx.lineCap = 'round';
+  function line(points, color, thickness) {
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.lineWidth = thickness;
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  }
+  function glow([x, y], color, radius) {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    g.addColorStop(0, '#fff9ce');
+    g.addColorStop(0.24, color);
+    g.addColorStop(1, color + '00');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+  function stream(from, to, color, delay = 0, bend = 0, duration = 400) {
+    if (!from || !to) return;
+    const point = (t) => [
+      from[0] + (to[0] - from[0]) * t + Math.sin(t * Math.PI) * bend,
+      from[1] + (to[1] - from[1]) * t - Math.sin(t * Math.PI) * w * 0.055,
+    ];
+    add(delay, duration, (t) => {
+      const head = Math.min(1, t * 1.23);
+      for (let i = 10; i > 0; i--) {
+        const s = head - i * 0.028;
+        if (s < 0) continue;
+        ctx.globalAlpha = (1 - i / 11) * Math.min(1, (1 - t) * 6);
+        line([point(s), point(s + 0.028)], color, 4);
+        line([point(s), point(s + 0.028)], '#fff8cf', 1.3);
+      }
+      glow(point(head), color, w * 0.033);
+    });
+  }
+  function sparks(p, color, delay = 0, count = 13, radius = 0.14) {
+    if (!p) return;
+    add(delay, 540, (t) => {
+      ctx.globalAlpha = (1 - t) ** 2;
+      glow(p, color, w * 0.09);
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2.4,
+          r = w * radius * (0.45 + ((i * 7) % 13) / 20);
+        const point = (u) => [
+          p[0] + Math.cos(angle) * r * ease(u),
+          p[1] + Math.sin(angle) * r * ease(u) + w * 0.11 * u * u,
+        ];
+        ctx.globalAlpha = 1 - t;
+        line(
+          [point(Math.max(0, t - 0.058)), point(t)],
+          i % 3 ? color : '#fff6cb',
+          i % 2 ? 1.4 : 2.2,
+        );
+      }
+    });
+  }
+  function ward(absorb) {
+    const [x, y] = pot,
+      r = w * 0.093;
+    add(absorb ? 240 : 70, 680, (t) => {
+      ctx.translate(x, y);
+      const k = absorb ? 1 + 0.45 * ease(t) : 0.45 + 0.55 * ease(Math.min(1, t * 2));
+      ctx.scale(k, k);
+      ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r, -r * 0.65);
+      ctx.quadraticCurveTo(r, r * 0.55, 0, r * 1.1);
+      ctx.quadraticCurveTo(-r, r * 0.55, -r, -r * 0.65);
+      ctx.closePath();
+      ctx.fillStyle = '#54cfff35';
+      ctx.fill();
+      ctx.shadowColor = frost;
+      ctx.shadowBlur = 9;
+      ctx.strokeStyle = '#deffff';
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+    });
+    sparks(pot, frost, absorb ? 350 : 260);
+  }
+
+  const isMove = a.type === 'flip' || a.type === 'steer';
+  if (isMove) {
+    const needle = find('.needle');
+    const rot = (n) => 'rotate(' + (n * 78) / limit + 'deg)';
+    const end = deal.S;
+    const peak = a.snap ? Math.sign(a.to) * limit : end;
+    const rebound = Math.sign(peak - a.from) * Math.min(0.55, Math.abs(peak - a.from) * 0.09);
+    animate(
+      needle,
+      [
+        { transform: rot(a.from) },
+        { transform: rot(peak), offset: 0.46 },
+        { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
+        { transform: rot(end - rebound * 0.22), offset: 0.87 },
+        { transform: rot(end) },
+      ],
+      a.snap ? 670 : 470,
+    );
+    if (a.type === 'steer' && source?.card === a.card) {
+      const start = center(source.rect);
+      stream(start, hub, a.polarityReversed ? frost : gold, 0, (w / 2 - start[0]) * 0.28, 320);
+      if (a.polarityReversed) stream(hub, start, ember, 40, (start[0] - w / 2) * 0.3, 350);
+    }
+    if (a.snap) {
+      const edge = [a.to > 0 ? w * 0.927 : w * 0.073, hub[1] - meter.height * 0.095];
+      sparks(edge, a.shielded ? frost : ember, 255, 30, 0.28);
+      if (a.shielded) {
+        stream(edge, pot, frost, 120, 20, 275);
+        ward(true);
+      } else {
+        animate(
+          find('.instrument'),
+          [0, -5, 4, -3, 2, 0].map((x) => ({ translate: x + 'px 0' })),
+          290,
+          245,
+        );
+        add(245, 490, (t) => {
+          ctx.globalAlpha = (1 - t) ** 2;
+          for (const dir of [-1, 1]) {
+            const x = edge[0],
+              y = edge[1],
+              dx = -Math.sign(a.to) * w;
+            line(
+              [
+                [x, y],
+                [x + dx * 0.066, y + dir * 13],
+                [x + dx * 0.09, y + dir * 10],
+                [x + dx * 0.146, y + dir * 29],
+                [x + dx * 0.206, y + dir * 33],
+              ],
+              '#ffcb88',
+              2,
+            );
+          }
+        });
+      }
+    }
+    if (a.swung || (a.snap && !a.shielded)) {
+      const opponent = find('.watcher .oe-portrait') || find('.furnace');
+      animate(
+        opponent,
+        [
+          { filter: 'brightness(1)' },
+          { filter: 'brightness(1.48) saturate(1.4)', offset: 0.2 },
+          { filter: 'brightness(1)' },
+        ],
+        390,
+        205,
+      );
+    }
+  }
+  const factors = [
+    ['SWING', 'W'],
+    ['FLIP', 'flipFactor'],
+    ['JACKPOT', 'jackpotFactor'],
+  ];
+  for (const [label, key] of factors) {
+    const button = find('.tiers .' + label);
+    if (!button) continue;
+    if (deal[key] > before[key]) {
+      pulse(button, 180);
+      stream(at('.tiers .' + label), multiplier, gold, 155, 9, 300);
+      if (label === 'JACKPOT' && a.type === 'flip' && a.swung) {
+        stream(at('.tiers .JACKPOT'), enemy, gold, 180, w * 0.11, 420);
+        sparks(enemy, gold, 510, 36, 0.34);
+        add(485, 840, (t) => {
+          ctx.translate(enemy[0], enemy[1] - w * 0.055 * ease(t));
+          const r = w * 0.085 * (0.5 + 0.5 * ease(Math.min(1, t * 4)));
+          ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 4);
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#ff7400';
+          const points = [
+            [-1, -0.46],
+            [-0.45, -0.04],
+            [0, -0.8],
+            [0.45, -0.04],
+            [1, -0.46],
+            [0.74, 0.36],
+            [-0.74, 0.36],
+            [-1, -0.46],
+          ];
+          const metal = ctx.createLinearGradient(0, -r, 0, r * 0.5);
+          metal.addColorStop(0, '#fff9c1');
+          metal.addColorStop(0.45, '#ffbd36');
+          metal.addColorStop(0.8, '#9f3d07');
+          metal.addColorStop(1, '#ffd94d');
+          line(
+            points.map(([x, y]) => [x * r, y * r]),
+            '#fff2a5',
+            2.5,
+          );
+          ctx.fillStyle = metal;
+          ctx.fill();
+          for (const [x, y] of [points[0], points[2], points[4]]) glow([x * r, y * r], gold, 6);
+          ctx.fillStyle = '#9d181f';
+          line(
+            [
+              [0, -0.28 * r],
+              [0.14 * r, 0],
+              [0, 0.26 * r],
+              [-0.14 * r, 0],
+              [0, -0.28 * r],
+            ],
+            '#ffedab',
+            1.5,
+          );
+          ctx.fill();
+          line(
+            [
+              [-r * 0.69, r * 0.54],
+              [r * 0.69, r * 0.54],
+            ],
+            gold,
+            3,
+          );
+        });
+      }
+    } else if (a.type === 'bank' && before[key] > (key === 'W' ? 0 : 1)) {
+      stream(at('.tiers .' + label), payout, gold, 0, 0, 265);
+    }
+  }
+  if (a.type === 'bank') {
+    stream(pot, payout, gold, 0, 0, 300);
+    stream(payout, goal, gold, 175, w * 0.09, 530);
+    sparks(goal, gold, 620, 19);
+    pulse(find('.goal'), 575);
+  }
+  if (a.wildId === 'shield') {
+    stream(at('.os8-ability-shield'), pot, frost, 0, -w * 0.16, 340);
+    ward(false);
+  }
+  if (a.wildId === 'shuffle') {
+    const fan = at('.fan');
+    board.querySelectorAll('.fan [data-hand-card]').forEach((card, i) => {
+      if (card.classList.contains('royal')) return;
+      const dx = fan[0] - center(card.getBoundingClientRect())[0];
+      animate(
+        card,
+        [
+          { transform: 'none' },
+          { transform: 'translate(' + dx + 'px,-8px) rotate(-24deg) scale(.72)', offset: 0.4 },
+          { transform: 'translateY(-6px) rotate(4deg)', offset: 0.82 },
+          { transform: 'none' },
+        ],
+        470,
+        i * 12,
+      );
+    });
+    add(0, 570, (t) => {
+      ctx.translate(...fan);
+      ctx.globalAlpha = Math.sin(Math.PI * t);
+      for (let i = 0; i < 3; i++) {
+        const angle = t * tau + (i * tau) / 3,
+          r = w * (0.4 - 0.28 * Math.sin(t * Math.PI));
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r, r * 0.38, -0.16, angle, angle + 1.44);
+        ctx.strokeStyle = i ? violet : '#fff7fc';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    });
+  }
+  if (a.type === 'summon') {
+    const royal = at('[data-hand-card="' + a.card + '"]');
+    stream(at('.os8-summon'), royal, violet, 540, 35, 425);
+    sparks(royal, violet, 885);
+  }
+  for (const id of new Set(a.modifiersApplied || [])) {
+    const slot = find('.loadout-slot[data-relic="' + id + '"]');
+    if (!slot) continue;
+    pulse(slot);
+    stream(
+      center(slot.getBoundingClientRect()),
+      a.type === 'bank' ? payout : pot,
+      violet,
+      40,
+      -w * 0.12,
+      490,
+    );
+  }
+  if (hero) {
+    const portrait = find('.loadout-details .hallPortrait');
+    pulse(portrait);
+    stream(
+      at('.loadout-details .hallPortrait'),
+      a.type === 'bank' ? goal : hub,
+      frost,
+      40,
+      -w * 0.15,
+      480,
+    );
+    sparks(a.type === 'bank' ? goal : hub, frost, 420);
+  }
+  let frame;
+  if (effects.length) {
+    board.appendChild(layer);
+    const start = performance.now();
+    const draw = (now) => {
+      ctx.clearRect(0, 0, w, h);
+      let active = false;
+      for (const { delay, duration, paint } of effects) {
+        const t = (now - start - delay) / duration;
+        if (t >= 1) continue;
+        active = true;
+        if (t < 0) continue;
+        ctx.save();
+        paint(t);
+        ctx.restore();
+      }
+      if (active) frame = requestAnimationFrame(draw);
+      else layer.remove();
+    };
+    frame = requestAnimationFrame(draw);
+  }
+  return () => {
+    cancelAnimationFrame(frame);
+    layer.remove();
+    animations.forEach((animation) => animation.cancel());
+  };
+}

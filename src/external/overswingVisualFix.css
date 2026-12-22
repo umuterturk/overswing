@@ -46,10 +46,6 @@
   display:block;position:relative;z-index:1;
   font:9px/1 'VT323',monospace;color:#68452b
 }
-.os8-flip-flight .os8-flip-face{
-  background:linear-gradient(140deg,#fff4d7,#e6c38b)
-}
-
 /* Four hand-carved buttons under FLIP and BANK. */
 .os8-ability{
   position:relative;min-width:0;min-height:clamp(46px,6.1dvh,57px);
@@ -215,9 +211,6 @@
 .os8-hand .os8-card.os8-queen>strong{
   white-space:nowrap;font-size:clamp(15px,4.3vw,22px);
 }
-.os8-flip-flight-queen .os8-flip-face{
-  color:#392920;border-color:#ca9b54;
-}
 .os8-full .os8-hand .os8-hand-slot{
   min-height:clamp(55px,9.2dvh,77px);
 }
@@ -323,24 +316,7 @@
   z-index:1065;
   animation:os8-summon-ritual 1040ms steps(15,end) both;
 }
-.os8-summon-flight .os8-summon-face{
-  background:linear-gradient(155deg,#fff0bb,#bd9354 54%,#67422d);
-  border:5px solid #dbaf65;
-  color:#3a253b;
-  box-shadow:inset 0 0 0 3px #fbe5a4,0 0 0 5px #26142c,
-    0 0 28px 8px #a86bc2cc,0 0 54px 16px #4b215b77;
-  animation:os8-summon-face-reveal 1040ms steps(15,end) both;
-}
-.os8-summon-flight .os8-summon-crown{
-  font:60px/.8 'VT323',monospace;
-  color:#573657;text-shadow:2px 2px #ffdb97;
-}
-.os8-summon-flight .os8-summon-value{
-  font:30px/1 'VT323',monospace;color:#552e41;
-}
-.os8-summon-flight .os8-flip-face-tag{
-  color:#422546;font-weight:700;letter-spacing:2px;
-}
+.os8-summon-flight .os8-summon-face{animation:os8-summon-face-reveal 1040ms steps(15,end) both}
 .os8-summon-flight::before{
   content:"";position:absolute;inset:-30px;border:7px double #ce9eec;
   border-radius:50%;pointer-events:none;opacity:0;

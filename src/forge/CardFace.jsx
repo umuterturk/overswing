@@ -1,0 +1,34 @@
+import React from 'react';
+import {label, signed, suit} from '../external/engines.js';
+import {royalRank} from '../external/overswingRoyals.js';
+
+const suits = [
+  'M8 15C6 12 0 9 0 5C0 0 6 -1 8 4C10 -1 16 0 16 5C16 9 10 12 8 15',
+  'M8 0L15 8L8 16L1 8Z',
+  'M8 0C6 3 0 6 0 10C0 14 5 15 7 11L5 16H11L9 11C11 15 16 14 16 10C16 6 10 3 8 0',
+  'M5 7A4 4 0 1 1 11 7A3.8 3.8 0 1 1 9 12L11 16H5L7 12A3.8 3.8 0 1 1 5 7',
+];
+
+// A single coordinate system keeps the indices clear of the value at every size.
+export function CardFace({id, compact = false}) {
+  const isQueen = royalRank(id) === 'Q';
+  const rank = isQueen ? 'Q' : label(id).slice(0, -1);
+  const number = signed(id);
+  const value = isQueen ? '±12' : (number > 0 ? '+' : '−') + Math.abs(number);
+  const ink = isQueen ? '#542754' : suit(id) < 2 ? '#ae171c' : '#211b1c';
+  const index = (
+    <g>
+      <text x="10" y="31" fontSize="29">{rank}</text>
+      {!isQueen && <path transform={rank === '10' ? 'translate(44 11) scale(1.38)' : 'translate(32 11) scale(1.38)'}
+        d={suits[suit(id)]}/>}
+    </g>
+  );
+  return (
+    <svg className="cardFace" aria-hidden="true" viewBox={compact ? '0 0 100 80' : '0 0 100 140'} fill={ink}>
+      {!compact && index}
+      <text x="50" y={compact ? 40 : 70} dy=".34em" textAnchor="middle"
+        fontSize={value.length > 2 ? 40 : 50}>{value}</text>
+      {!compact && <g transform="rotate(180 50 70)">{index}</g>}
+    </svg>
+  );
+}

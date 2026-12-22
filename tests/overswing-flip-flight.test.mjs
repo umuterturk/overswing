@@ -71,5 +71,5 @@ test('FLIP flight is non-blocking, pixel stepped and replaces redundant event ro
   assert.match(css,/pointer-events:none/);
   assert.match(css,/os8-pot-flight-hidden/);
   assert.match(css,/prefers-reduced-motion:reduce/);
-  assert.match(css,/\.os8-flip-face-suit/);
+  assert.match(jsx,/<CardFace id=\{flight.card\}/);
 });

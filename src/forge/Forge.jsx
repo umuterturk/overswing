@@ -1,3 +1,4 @@
+import {CardFace} from './CardFace.jsx';
 import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
@@ -8,7 +9,7 @@ import { royalRank } from '../external/overswingRoyals.js';
 import AbilityIcon from '../external/OverswingAbilityIcon.jsx';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
-import { label, signed, suit, applySwing, stepOverswing, overswingMultiplier } from '../external/engines.js';
+import { label, signed, applySwing, stepOverswing, overswingMultiplier } from '../external/engines.js';
 import './forge.css';
 import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
@@ -97,28 +98,15 @@ export function Furnace({position, limit=10, guide=false, preview, reaction, lev
   </div>;
 }
 
-const suits = [
-  'M8 15C6 12 0 9 0 5C0 0 6 -1 8 4C10 -1 16 0 16 5C16 9 10 12 8 15',
-  'M8 0L15 8L8 16L1 8Z',
-  'M8 0C6 3 0 6 0 10C0 14 5 15 7 11L5 16H11L9 11C11 15 16 14 16 10C16 6 10 3 8 0',
-  'M5 7A4 4 0 1 1 11 7A3.8 3.8 0 1 1 9 12L11 16H5L7 12A3.8 3.8 0 1 1 5 7',
-];
-
-function PlayingCard({ id, mini = false, cue, style, hidden, kind = '', ...props }) {
-  const queen = royalRank(id) === 'Q';
-  const face = queen ? 'Q' : label(id),
-    value = signed(id);
-  const corner = queen ? face : <>{face.slice(0,-1)}<svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d={suits[suit(id)]}/></svg></>;
+function PlayingCard({ id, mini = false, compact, cue, style, hidden, kind = '', ...props }) {
   const Tag = mini ? 'span' : 'button';
   return (
     <Tag
       {...props}
       style={style}
-      className={'paper ' + (queen || Math.abs(value)>=10 ? 'wide ' : '') + kind + (!queen && suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
+      className={'paper ' + kind + (hidden ? ' flying' : '')}
     >
-      <span className="cardCorner">{corner}</span>
-      <b>{mini ? corner : queen ? '±12' : sign(value)}</b>
-      <span className="cardCorner lower">{corner}</span>
+      <CardFace id={id} compact={compact}/>
       {cue && <Finger />}
     </Tag>
   );
@@ -362,10 +350,11 @@ export function ForgeBoard({
             <PlayingCard
               key={id}
               mini
+              compact={gate !== 1 && !beforeHand}
               id={id}
               data-pot-card={id}
               hidden={flight?.destination === 'pot' && flight.card === id}
-              style={{ '--angle': (i - (cards.length - 1) / 2) * 11 + 'deg' }}
+              style={{ '--angle': (i - (cards.length - 1) / 2) * 7 + 'deg' }}
             />
           ))}
           {!cards.length && (gate === 1 || beforeHand) && (

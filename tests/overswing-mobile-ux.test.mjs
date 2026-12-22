@@ -95,8 +95,11 @@ test('Queen shows no directional suit/type, and a single ±12 value',()=>{
   assert.match(jsx,/const cardValue=isQueen\?'±12':val\(signed\(id\)\)/);
   assert.match(jsx,/isQueen\?'os8-queen'/);
   assert.match(jsx,/royal==='Q'\?'MIRROR'/);
-  assert.match(jsx,/!isQueen&&<strong className="os8-flip-face-suit"/);
-  assert.match(jsx,/isQueen\?'±12':val\(signed\(flight\.card\)\)/);
+  const face=read('../forge/CardFace.jsx');
+  assert.match(face,/!isQueen && <path/);
+  assert.match(face,/isQueen \? '±12'/);
+  assert.equal(jsx.match(/<CardFace id=\{flight.card\}/g).length,2);
+  assert.match(read('../forge/Forge.jsx'),/<CardFace id=\{id\}/);
 });
 
 

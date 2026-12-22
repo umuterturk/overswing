@@ -736,29 +736,7 @@
 }
 .os8-flip-flight-pot{animation-name:os8-flip-to-pot}
 .os8-flip-flight-snap{animation-name:os8-flip-to-snap;animation-duration:990ms}
-.os8-flip-face{
-  position:relative;width:82px;height:116px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:3px;padding:5px 2px 4px;
-  border:5px solid #67472b;background:#f9e9cb;color:#212027;
-  border-radius:1px;
-  box-shadow:inset 0 0 0 3px #d1aa6b,5px 5px 0 #140e15,
-    0 0 0 3px #160e16,0 0 22px 4px #ffc96e91;
-  font-family:'VT323',monospace;
-  image-rendering:pixelated;
-}
-.os8-flip-flight-red .os8-flip-face{color:#bb2e30;border-color:#a75b45}
-.os8-flip-face-corner{
-  position:absolute;left:4px;top:3px;
-  font:23px/1 'VT323',monospace;
-}
-.os8-flip-face-suit{font:48px/.9 'VT323',monospace}
-.os8-flip-face-value{font:29px/1 'VT323',monospace}
-.os8-flip-face-tag{
-  position:absolute;bottom:3px;left:2px;right:2px;
-  text-align:center;letter-spacing:1px;font:12px 'VT323',monospace;
-  color:#664d3a;
-}
+.os8-flip-face{position:relative;width:82px;height:116px}
 .os8-flip-face-break{
   position:absolute;inset:0;display:grid;place-items:center;
   font:108px/1 'VT323',monospace;color:#ff4930;
@@ -812,8 +790,6 @@
 .os8-steer-flight.os8-flip-flight-pot{animation-name:os8-steer-to-pot;animation-duration:990ms}
 .os8-steer-flight.os8-flip-flight-snap{animation-name:os8-steer-to-snap;animation-duration:970ms}
 .os8-flip-flight-discard{animation-name:os8-steer-to-discard;animation-duration:950ms}
-.os8-steer-flight .os8-flip-face{box-shadow:inset 0 0 0 3px #d1aa6b,5px 5px #140e15,
-  0 0 0 3px #30172a,0 0 20px #fdac538a}
 @keyframes os8-steer-to-pot{
   0%{transform:translate3d(var(--flip-start-x),var(--flip-start-y),0) scale(.68) rotate(-6deg);opacity:.92}
   22%{transform:translate3d(var(--flip-center-x),var(--flip-center-y),0) scale(1.52) rotate(5deg);opacity:1}
@@ -835,7 +811,6 @@
   81%{transform:translate3d(var(--flip-end-x),var(--flip-end-y),0) scale(.9) rotate(-15deg);opacity:1}
   100%{transform:translate3d(var(--flip-end-x),var(--flip-end-y),0) scale(.1) rotate(65deg);opacity:0}
 }
-.os8-flip-flight-discard .os8-flip-face-tag{color:#985044}
 
 /* BANK: counted coin fountain from the BANK button into the Gold score. */
 .os8-bank-burst{position:fixed;inset:0;z-index:1060;pointer-events:none;overflow:hidden;
@@ -994,19 +969,6 @@
   font-size:clamp(14px,3.9vw,19px);line-height:1
 }
 .os8-hand .os8-card.os8-royal>small{display:none}
-.os8-flip-flight-red .os8-flip-face .os-royal-portrait-flight{
-  border-color:#c35c40
-}
-.os8-flip-flight-black .os8-flip-face .os-royal-portrait-flight{
-  border-color:#77838d
-}
-.os8-flip-flight .os-royal-portrait-flight{height:56px;width:45px}
-.os8-flip-flight .os8-flip-face:has(.os-royal-portrait){
-  gap:2px;padding-top:6px;padding-bottom:8px
-}
-.os8-flip-flight .os8-flip-face:has(.os-royal-portrait) .os8-flip-face-value{
-  font-size:22px
-}
 /* The ability label is long; keep REVEALED readable in the four-column row. */
 .os8-ability.os8-history-button span{font-size:clamp(7px,1.95vw,10px);letter-spacing:.02em}
 @media(max-height:690px){

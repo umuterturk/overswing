@@ -1,3 +1,4 @@
+import {CardFace} from '../forge/CardFace.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
 import {Finger} from '../forge/Effects.jsx';
@@ -27,7 +28,6 @@ import OverswingSoundControls from './OverswingSoundControls.jsx';
 import {multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
 import {MultiplierBurst,PotCrack} from './OverswingFeedback.jsx';
 
-const SUITS=['♥','♦','♠','♣'];
 const name=id=>label(id);
 const val=n=>n>0?'+'+n:String(n);
 const target={pot:'POT',discard:'DISCARD'};
@@ -42,9 +42,7 @@ function Card({id,onClick,caption,chosen=false,mini=false,potCard=false,handCard
     data-hand-card={handCard?id:undefined}
     className={'os8-card '+(isQueen?'os8-queen':suit(id)<2?'os8-red':'os8-black')+(royalRank(id)?' os8-royal':'')+(chosen?' os8-selected':'')+(mini?' os8-mini':'')+(flightHidden?' os8-pot-flight-hidden':'')}
     aria-label={cardName+' '+cardValue+(caption?' '+caption:'')}>
-    <span className="os8-card-top">{cardName}</span>
-
-    {!mini&&<strong>{cardValue}</strong>}
+    <CardFace id={id} compact={mini}/>
     {!mini&&<small>{caption}</small>}
   </button>;
 }
@@ -192,7 +190,7 @@ function SwingImpact({impact}){
 }
 
 
-// FLIP and STEER share one pixel card reveal, but STEER originates from the
+// FLIP and STEER share the board card face, but STEER originates from the
 // exact touched hand card. A non-crossing STEER flies to the discard tracker.
 
 function FlipFlight({flight,onFinish}){
@@ -201,7 +199,7 @@ function FlipFlight({flight,onFinish}){
   const isSteer=flight.kind==='steer';
   const isQueen=royalRank(flight.card)==='Q';
   const isRed=suit(flight.card)<2;
-  const face=isQueen?'Q':name(flight.card);
+
   const onEnd=event=>{
     if(event.target===event.currentTarget)onFinish(flight.serial);
   };
@@ -212,10 +210,7 @@ function FlipFlight({flight,onFinish}){
       key={flight.serial} style={flight.style} onAnimationEnd={onEnd}
       aria-hidden="true">
       <div className="os8-flip-face">
-        <span className="os8-flip-face-corner">{face}</span>
-        {!isQueen&&<strong className="os8-flip-face-suit">{SUITS[suit(flight.card)]}</strong>}
-        <b className="os8-flip-face-value">{isQueen?'±12':val(signed(flight.card))}</b>
-        <span className="os8-flip-face-tag">{flight.shielded?'BLOCKED':isSnap?'SNAP!':isDiscard?'DISCARDED':isSteer?'STEERED':'FLIPPED'}</span>
+        <CardFace id={flight.card}/>
       </div>
       {isSnap&&!flight.shielded&&<span className="os8-flip-face-break" aria-hidden="true">✕</span>}
     </div>,document.body);
@@ -226,7 +221,6 @@ function FlipFlight({flight,onFinish}){
 // its real hand slot. This is presentation-only; the engine already owns it.
 function SummonFlight({flight,onFinish}){
   if(!flight)return null;
-  const isQueen=royalRank(flight.card)==='Q';
   const isRed=suit(flight.card)<2;
   return createPortal(
     <div className={'os8-flip-flight os8-summon-flight '+
@@ -236,10 +230,7 @@ function SummonFlight({flight,onFinish}){
         if(event.target===event.currentTarget)onFinish(flight.serial);
       }}>
       <div className="os8-flip-face os8-summon-face">
-        <span className="os8-flip-face-corner">{isQueen?'Q':name(flight.card)}</span>
-        <span className="os8-summon-crown"><GameIcon kind="herald"/></span>
-        <strong className="os8-summon-value">{isQueen?'±12':val(signed(flight.card))}</strong>
-        <span className="os8-flip-face-tag">ROYAL</span>
+        <CardFace id={flight.card}/>
       </div>
     </div>,document.body);
 }
@@ -365,7 +356,10 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     // Keep the revealed face below the equation as the numbers roll.
     if(journey&&event.destination==='pot'&&potSectionRef.current&&flipButtonRef.current){
       const tray=potSectionRef.current.getBoundingClientRect();
-      const space=flipButtonRef.current.getBoundingClientRect().top-tray.top;
+      const prompt=potSectionRef.current.querySelector('.prompt');
+      const bottom=flipButtonRef.current.getBoundingClientRect().top;
+      const promptTop=prompt?.getBoundingClientRect().top;
+      const space=(journey.opening && promptTop>tray.top+tray.height/2 ? promptTop : bottom)-tray.top;
       style['--flip-center-y']=Math.round(tray.top+space/2-58)+'px';
       style['--face-scale']=Math.min(1,space/216);
     }

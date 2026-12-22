@@ -52,6 +52,7 @@ try {
           wild: count('.os8-wild-action'),
           king: !!$('.os8-summon'),
           cards: count('.fan button'),
+          faces: count('.fan button > .cardFace'),
           flip: count('.tiers .FLIP'),
           boss: count('[data-boss]'),
           tiers: count('.tiers button'),
@@ -60,6 +61,7 @@ try {
       });
       assert.deepEqual(state.problems, [], key);
       assert.ok(state.gate.endsWith('GATE ' + gate + '/3') && state.font, key);
+      assert.equal(state.faces, state.cards, key);
       assert.equal(state.flip, 1, key);
       assert.equal(state.wild, unlockedWilds(level).length, key);
       assert.equal(state.king, level >= 6, key);
@@ -71,6 +73,26 @@ try {
     }
     console.log('30 boards OK at ' + width + 'x' + height + ', gate ' + gate);
   }
+  // Compare the actual animated reveal with its destination at phone width.
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+  await page.goto(base + '?showcase=1&gate=1');
+  await page.waitForSelector('.board .flip');
+  await page.tap('.board .flip');
+  await page.waitForSelector('.os8-flip-face .cardFace');
+  const reveal = await page.evaluate(async () => {
+    const flight = document.querySelector('.os8-flip-flight');
+    const [animation] = flight.getAnimations();
+    animation.pause();
+    animation.currentTime = animation.effect.getTiming().duration * 0.45;
+    const face = flight.querySelector('.cardFace');
+    const bottom = face.getBoundingClientRect().bottom;
+    const prompt = document.querySelector('.tray .prompt').getBoundingClientRect().top;
+    animation.finish();
+    return { clear: bottom <= prompt, markup: face.outerHTML };
+  });
+  assert.ok(reveal.clear, 'Flip must leave the tutorial prompt visible');
+  await page.waitForSelector('.os8-flip-flight', { hidden: true });
+  assert.equal(await page.$eval('.pile .cardFace', (face) => face.outerHTML), reveal.markup);
   assert.equal(await saved(), initial);
   assert.deepEqual(errors, []);
 } finally {

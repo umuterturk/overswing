@@ -8,15 +8,13 @@
 .machine .math,
 .machine .tiers button,
 .machine.campaign .tray,
-.machine .fan .paper,
 .machine .emptySocket,
 .machine footer button.metal,
 .machine .os8-actions button,
 .machine .os8-abilities button.os8-ability,
 .machine[data-level='30'] .furnace,
 .machine .pile .backs,
-.machine.dealing .paper:after,
-.machine .pile .paper {
+.machine.dealing .paper:after {
   --x: 0;
   --y: 0;
   --w: 899;
@@ -428,11 +426,6 @@
 }
 .machine.board .fan .paper,
 .machine .fan .emptySocket {
-  --x: 18;
-  --y: 1145;
-  --w: 144;
-  --h: 203;
-  background: var(--plate);
   flex: 0 0 calc((100% + 0.65cqw) / var(--capacity) - 0.65cqw);
   height: 95%;
   width: auto;
@@ -440,12 +433,12 @@
   border: 0;
   box-shadow: none;
 }
-.machine .fan .paper.unsafe {
+.machine.board .fan .paper.unsafe {
   box-shadow:
     inset 0 0 0 0.5cqw #dc3a1b,
     0 0 1.1cqw #e73315;
 }
-.machine .fan .paper.good {
+.machine.board .fan .paper.good {
   box-shadow:
     inset 0 0 0 0.6cqw #ffc229,
     0 0 1.3cqw #ffa500;
@@ -454,33 +447,6 @@
   color: #fff1b7;
   background: radial-gradient(#7d336e, #270d24);
   border: 0.6cqw ridge #ffa748;
-}
-.machine.board .fan .paper b {
-  font-size: 7.3cqw;
-  transform: scaleX(0.87);
-}
-.machine.board .fan .paper.wide b {
-  font-size: 6cqw;
-}
-.machine.board .fan:has(:nth-child(7)) .paper b {
-  font-size: 5.7cqw;
-}
-.machine.board .fan:has(:nth-child(7)) .paper.wide b {
-  font-size: 4.7cqw;
-}
-.machine .fan .paper .cardCorner {
-  top: 6%;
-  left: 8%;
-  line-height: 1;
-  background: #fff0cf;
-  border-radius: 0.4cqw;
-}
-.machine .fan .paper .cardCorner.lower {
-  inset: auto 8% 6% auto;
-  transform: rotate(180deg);
-}
-.machine .fan .paper.royal .cardCorner {
-  background: none;
 }
 .machine .emptySocket,
 .machine.board .pile .backs,
@@ -501,14 +467,6 @@
   display: grid;
   place-items: center;
   color: transparent;
-}
-.machine .pile .paper {
-  --x: 18;
-  --y: 1145;
-  --w: 144;
-  --h: 203;
-  background: var(--plate);
-  border: 0;
 }
 .machine.campaign .os8-controls {
   padding: 0;
@@ -709,41 +667,6 @@
   background: none;
   opacity: 1;
 }
-.machine .paper .cardCorner svg,
-.machine .paper b svg {
-  height: 0.82em;
-  width: 0.82em;
-  vertical-align: baseline;
-}
-.machine.board .fan .paper .cardCorner {
-  line-height: 1;
-  background: transparent;
-  top: 7%;
-  left: 7%;
-  letter-spacing: -0.25cqw;
-}
-.machine.board .fan .paper .cardCorner.lower {
-  inset: auto 7% 7% auto;
-}
-.machine.board .fan .paper .cardCorner svg {
-  margin-left: 0.17cqw;
-}
-.machine.board .fan .paper:not(.royal) .cardCorner {
-  background: var(--fc-light, #fff1d5);
-  box-shadow: 0 0 0.45cqw var(--fc-light, #fff1d5);
-}
-.machine.board .fan .paper:not(.royal) b {
-  font-size: 7.8cqw;
-}
-.machine.board .fan .paper.wide:not(.royal) b {
-  font-size: 6cqw;
-}
-.machine.board .fan:has(:nth-child(7)) .paper:not(.royal) b {
-  font-size: 6.4cqw;
-}
-.machine.board .fan:has(:nth-child(7)) .paper.wide:not(.royal) b {
-  font-size: 4.9cqw;
-}
 .machine.board .os8-actions button.os8-summon:disabled {
   background: var(--plate);
   filter: saturate(0.4) brightness(0.75);
@@ -788,9 +711,6 @@
     -0.5cqw 0.5cqw #9e712e,
     -1cqw 1cqw #260e03;
 }
-.machine.board .pile .paper b {
-  font-size: 6cqw;
-}
 .machine.board .fan .emptySocket {
   color: #f4ce8e;
   font-size: 6cqw;
@@ -818,4 +738,41 @@
 }
 .machine .furnace.danger .dial .fireball {
   filter: drop-shadow(0 0 19px #ff2d00);
+}
+
+/* The same ivory stock is used on the board and in the animation portal. */
+.machine.board :is(.pile,.fan) .paper,
+.os8-flip-flight .os8-flip-face,
+.os8-full .os8-card:has(.cardFace) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  gap: 0;
+  background: linear-gradient(145deg, #fffaf0, #fff2d9 63%, #f4dfbb);
+  border: 1px solid var(--fc-edge, #bb8546);
+  border-radius: 9% / 6.5%;
+  box-shadow: inset 0 0 0 1px #fffc, 0 2px 4px #10060788;
+}
+.machine.board:is(.gate1,.beforeHand) .pile .paper + .paper {
+  margin-left: 3.5cqw;
+}
+.machine.board .paper:before {
+  content: none;
+}
+.machine.board .fan .paper.royal:where(:not(.good,.unsafe,.recovery)),
+.os8-flip-flight .os8-summon-face {
+  border-color: #ebbd65;
+  box-shadow: inset 0 0 0 2px #79427b, 0 0 6px #c275ed;
+}
+.cardFace {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-family: Patua, Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-shadow: none;
+  pointer-events: none;
 }

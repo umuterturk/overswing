@@ -46,11 +46,12 @@ export const campaignNextLevel=cleared=>{
   if(clearedSet.has('last_flame_v1'))clearedSet.add(CAMPAIGN_LEVELS[0].id);
   return CAMPAIGN_LEVELS.find(level=>!clearedSet.has(level.id))?.number||CAMPAIGN_LEVELS.length;
 };
-export function campaignRuleLabels(level){
+export function campaignRuleLabels(level,curse){
   if(!level)return [];
   const r=level.rules,labels=[];
   if(r.maxHandSize)labels.push('HAND '+r.maxHandSize);
-  if(r.snapLimit)labels.push('SNAP ±'+r.snapLimit);
+  if(curse?.id==='scale')labels.push('SNAP −'+((r.snapLimit||10)-2)+' / +'+((r.snapLimit||10)+2));
+  else if(r.snapLimit)labels.push('SNAP ±'+r.snapLimit);
   if(r.maxFlips)labels.push('FLIP ≤'+r.maxFlips);
   if(r.bankTax)labels.push('BANK TAX '+r.bankTax+'%');
   return labels.length?labels:['STANDARD RULES'];

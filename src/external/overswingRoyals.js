@@ -22,12 +22,13 @@ export const royalId=(rank,suit)=>40+ROYAL_NAMES.indexOf(rank)*4+suit;
 /** Return an automatic Mirror STEER, or null if both directions are safe.
  *  If both directions SNAP, choose the smaller overshoot; a tie at zero
  *  follows the card's suit colour. Never ask the player to choose a loss. */
-export function mirrorAutoDirection(position,limit,id){
+export function mirrorAutoDirection(position,limit,id, bounds){
+  const {left:min,right:max}=bounds||{left:-limit,right:limit};
   if(royalRank(id)!=='Q')throw new TypeError('Mirror expects a Queen');
-  const safe=[-1,1].filter(dir=>Math.abs(position+dir*12)<=limit);
+  const safe=[-1,1].filter(dir=>position+dir*12>=min && position+dir*12<=max);
   if(safe.length===1)return safe[0];
   if(safe.length===2)return null;
-  const left=Math.abs(position-12),right=Math.abs(position+12);
+  const left=min-(position-12),right=position+12-max;
   return left===right?(royalSuit(id)<2?1:-1):left<right?-1:1;
 }
 

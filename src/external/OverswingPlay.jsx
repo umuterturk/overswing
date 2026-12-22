@@ -4,6 +4,7 @@ import {useCardBreak} from '../forge/CardBreak.jsx';
 import {Finger} from '../forge/Effects.jsx';
 import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
+import {curseView,forecast,nearEdge} from './overswingCurses.js';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {bankCapacity} from './overswingRelics.js';
@@ -308,7 +309,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     if(s.lastAction===lastAudioAction.current)return;
     lastAudioAction.current=s.lastAction;
     const event=s.lastAction;
-    if(event)sound?.play({...event,nearSnap:Math.abs(event.to)>=limit-2});
+    if(event)sound?.play({...event,nearSnap:nearEdge(bounds,event.to)});
   },[s.lastAction]);
   useLayoutEffect(()=>{
     const action=s.lastAction;
@@ -410,6 +411,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const d=s.deal,legal=isJourney?journeyActions(journey):overswingActions(s),pot=overswingPot(d);
   const rules=isJourney?journeyRules(journey):{};
   const limit=rules.snapLimit||10;
+  const bounds=curseView(d,rules);
   const payout=overswingPayout(s,rules),multiplier=overswingMultiplier(d);
   const gateTarget=isJourney?journey.encounter.effectiveTarget:3000;
   const goalMet=isJourney&&d.T>=gateTarget;
@@ -482,13 +484,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     if(royalRank(d.hand[index])==='Q'){
       saveSteerSource(index,element);
       const safeDirections=legal.filter(a=>a.type==='steer'&&
-        a.index===index&&Math.abs(d.S+a.direction*12)<=limit);
+        a.index===index&&!forecast(bounds,d.S,a.direction*12).snap);
       if(safeDirections.length===1){
         dispatch({type:'steer',index,direction:safeDirections[0].direction});
       }else if(safeDirections.length===0){
         // Never open a choice dialog when both outcomes are SNAP.
         // Choose the least overshooting direction, tie-breaking by suit.
-        dispatch({type:'steer',index,direction:mirrorAutoDirection(d.S,limit,d.hand[index])});
+        dispatch({type:'steer',index,direction:mirrorAutoDirection(d.S,limit,d.hand[index],bounds)});
       }else setQueenPick(index);
     }else if(legal.some(a=>a.type==='steer'&&a.index===index)){
       saveSteerSource(index,element);
@@ -613,7 +615,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>
       <details>
         <summary>THE PENDULUM</summary>
-        <p>Red cards move right (+), black cards left (−). Stay between −{limit} and +{limit}. Go beyond the limit and the pendulum snaps, costing you your Pot.</p>
+        <p>Red cards move right (+), black cards left (−). Stay between −{-bounds.left} and +{bounds.right}. Go beyond the limit and the pendulum snaps, costing you your Pot.</p>
         <p>From +4, a −6 card crosses zero and lands at −2. A −4 card lands on zero and normally resets all multipliers. You keep the Pot.</p>
       </details>
       <details>
@@ -668,12 +670,12 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         <div className="os8-wild-polarity-cards">
           {d.hand.map((id,index)=>(id<40||(!mirrorPick&&['J','K'].includes(royalRank(id))))&&
             <button key={id} type="button" onClick={()=>triggerWild(mirrorPick?'mirror_shard':'polarity',index)}
-              data-snap={Math.abs(d.S-signed(id))>limit||undefined}
-              aria-label={'Reverse and STEER '+name(id)+(Math.abs(d.S-signed(id))>limit?' causes a SNAP':'')}>
+              data-snap={forecast(bounds,d.S,-signed(id)).snap||undefined}
+              aria-label={'Reverse and STEER '+name(id)+(forecast(bounds,d.S,-signed(id)).snap?' causes a SNAP':'')}>
               <strong>{name(id)}</strong>
               <span>{val(signed(id))} → {val(-signed(id))}</span>
-              <small>{Math.abs(d.S-signed(id))>limit?'SNAP':
-                d.S-signed(id)===0&&d.S!==0?'ZERO BREAK':'STEER'}</small>
+              <small>{forecast(bounds,d.S,-signed(id)).snap?'SNAP':
+                forecast(bounds,d.S,-signed(id)).S===0&&d.S!==0?'ZERO BREAK':'STEER'}</small>
             </button>)}
         </div>
         <button className="os8-wild-cancel" type="button" onClick={()=>setPolarityPick(false)}>
@@ -685,8 +687,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       <div className="os8-queen-modal" role="dialog" aria-modal="true" aria-label="Choose Queen direction">
         <h3>Q · THE MIRROR</h3><p>Choose the pendulum direction. A safe crossing adds 12 Pot points.</p>
         <div className="os8-queen-choices">
-          <button type="button" onClick={()=>playQueen(-1)}>← −12 <small>{d.S-12<-limit?'SNAP':'SAFE'}</small></button>
-          <button type="button" onClick={()=>playQueen(1)}>+12 → <small>{d.S+12>limit?'SNAP':'SAFE'}</small></button>
+          <button type="button" onClick={()=>playQueen(-1)}>← −12 <small>{d.S-12<bounds.left?'SNAP':'SAFE'}</small></button>
+          <button type="button" onClick={()=>playQueen(1)}>+12 → <small>{d.S+12>bounds.right?'SNAP':'SAFE'}</small></button>
         </div>
         <button type="button" className="os8-queen-cancel" onClick={()=>setQueenPick(null)}>CANCEL</button>
       </div>

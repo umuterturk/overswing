@@ -1,3 +1,4 @@
+import {bossConfig,campaignCurse,targetPercent,clockExpired,curseDeal} from './overswingCurses.js';
 import {resolveEncounter,encounterRules} from './overswingEncounters.js';
 import {draftPool,draftOffers} from './overswingDraft.js';
 import {recoveryDeck,recoveryTier} from '../forge/deals.js';
@@ -52,7 +53,8 @@ export function gateGoal(level,index){
   return campaignGoal(level,index)??Math.round(LAST_FLAME.encounters[index].target*campaignLevel(level).targetScale);
 }
 export function journeyGateGoal(run,index){
-  const base=gateGoal(run.levelNumber,index);
+  const scale=targetPercent(run,index);
+  const base=Math.round(gateGoal(run.levelNumber,index)*scale/100);
   return run.mode==='endless'?Math.round(base*(1+.12*(run.wave-1))):base;
 }
 function dealFor(run,index){
@@ -63,10 +65,10 @@ function dealFor(run,index){
   const config=LAST_FLAME.encounters[index],level=campaignLevel(levelNumber);
   const royals=royalCardsForLoadout(equippedRoyals,royalSeed);
   // The deck is immutable for the attempt. Royal order has a separate seed.
-  return {recoveryTier:tier,encounterId:config.id,engineState:newOverswing({
+  return {recoveryTier:tier,encounterId:config.id,engineState:curseDeal(newOverswing({
     seed,mode:'short',royals,deckOverride:recoveryDeck(seed,levelNumber,level.rules.maxHandSize||8,tier,level.rules.snapLimit||10),
     initialHandSize:level.rules.maxHandSize||8
-  }),effectiveTarget:journeyGateGoal(run,index),
+  }),bossConfig(run,index)),effectiveTarget:journeyGateGoal(run,index),
   snapCount:0,relicUses:{}};
 }
 // One new lesson per level. Keep 5 free for practice before the Scout.
@@ -99,7 +101,8 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
     const n=options.gateLosses?.[i];
     return Number.isSafeInteger(n)&&n>0?n:0;
   });
-  const draft={gateLosses,campaign:!!options.campaign,mastered:!!options.mastered,
+  const curse=campaignCurse(levelNumber,options);
+  const draft={...(curse?{bossConfig:{...curse}}:{}),gateLosses,campaign:!!options.campaign,mastered:!!options.mastered,
     heroId:options.heroId||'warden',mode:options.mode||'campaign',wave:options.wave||1,
     rerollCount:0,previousOffer:[],
     schemaVersion:JOURNEY_SCHEMA,contentPackId:LAST_FLAME.id,
@@ -247,13 +250,14 @@ export function journeyWildBalance(run){
   return wildBalance(run.wildInventoryStart,run.wildEvents);
 }
 export function journeyCanMirror(run){
-  return run?.phase==='playing'&&run.relicIds.includes('mirror_shard')&&
+  return run?.phase==='playing'&&!clockExpired(run.encounter.engineState.deal)&&run.relicIds.includes('mirror_shard')&&
     !run.encounter.relicUses.mirror_shard&&run.encounter.engineState.deal.hand.some(card=>card<40);
 }
 export function journeyCanUseWild(run,id){
   if(!isValidJourney(run)||run.phase!=='playing'||run.wildUsedIds.length>=2||run.wildUsedIds.includes(id)||
      !WILD_IDS.includes(id)||journeyWildBalance(run)[id]<1)return false;
   const d=run.encounter.engineState.deal;
+  if(clockExpired(d))return false;
   if(id==='shuffle')return d.hand.some(card=>card<40)&&d.pos<d.deck.length;
   if(id==='polarity')return d.hand.some(card=>card<40||['J','K'].includes(royalRank(card)));
   return journeyActions(run).some(action=>action.type==='flip'||action.type==='steer');

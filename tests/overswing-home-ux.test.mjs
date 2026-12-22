@@ -49,7 +49,7 @@ test('the Market owns Royal purchases and the gate briefing sits below the portr
   assert.match(jsx,/<OverswingGateBriefing/);
   assert.match(jsx,/setBriefingReady\(true\)/);
   assert.match(brief,/<EnemyPortrait/);
-  assert.match(brief,/campaignRuleLabels\(level\)/);
+  assert.match(brief,/campaignRuleLabels\(level,bossConfig\(run,gateIndex\)\)/);
   assert.match(brief,/run\.offeredRelicIds\.map/);
   assert.match(brief,/Skip this relic and enter gate/);
   assert.doesNotMatch(brief,/ROYAL|RoyalWorkshop/);

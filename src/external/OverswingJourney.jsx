@@ -18,6 +18,7 @@ import Victory from '../forge/Victory.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
 import {startOpening,starterOptions,exitJourney,canFinishGate} from './overswingJourney.js';
+import {bossConfig} from './overswingCurses.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import OverswingPlay from './OverswingPlay.jsx';
@@ -521,7 +522,7 @@ function Campaign({fullView,debug,simulation,reset}){
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
         direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {boss.description}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}
-          {campaignRuleLabels(campaignLevel(run.levelNumber)).join(' · ')} · TARGET <GoldAmount value={journeyGateGoal(run,gate-1)}/></span>}
+          {campaignRuleLabels(campaignLevel(run.levelNumber),bossConfig(run,gate-1)).join(' · ')} · TARGET <GoldAmount value={journeyGateGoal(run,gate-1)}/></span>}
         onContinue={()=>{sound.unlock();if(direct){skip();return;}sound.setAtmosphere('menu');setBriefingReady(true);}}
         onBack={()=>askExit()}>
         {!direct&&<OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}

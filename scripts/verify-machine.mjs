@@ -65,7 +65,7 @@ try {
           gate: $('.gateTrack').textContent,
           wild: count('.os8-wild-action'),
           king: !!$('.os8-summon'),
-          cards: count('.fan button'),
+          cards: count('.fan button'), locks: count('.fan .sealedSlot.chains'),
           faces: count('.fan button > .cardFace'),
           flip: count('.tiers .FLIP'),
           boss: count('[data-boss]'),
@@ -80,7 +80,7 @@ try {
       assert.equal(state.flip, 1, key);
       assert.equal(state.wild, unlockedWilds(level).length, key);
       assert.equal(state.king, level >= 6, key);
-      if (level > 1) assert.ok(state.cards >= 6 && state.tiers === 3, key);
+      if (level > 1) assert.ok(state.cards + state.locks >= 6 && state.tiers === 3, key);
       if (level === 1 && gate === 1) assert.ok(!state.cards && state.tiers === 1, key);
       if (level === 30 && gate === 3) assert.equal(state.boss, 1);
       if (process.env.SHOTS)

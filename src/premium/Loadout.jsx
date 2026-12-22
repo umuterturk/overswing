@@ -1,3 +1,4 @@
+import {curseView,rangeLabel} from '../external/overswingCurses.js';
 import React, {useEffect, useRef, useState} from 'react';
 import {bossPenalty} from '../external/overswingCampaign.js';
 import {bossFor,heroFor} from '../external/overswingEncounters.js';
@@ -32,7 +33,7 @@ function LoadoutSheet({run,rules,selected,hero,boss,close,mirror,help}){
         {boss&&<p className="loadout-curse"><b>{boss.name} <em>{tracker?.bossCount||0}/{boss.limit}</em></b>
           {boss.description} {!canFinishGate(run)&&<>A SNAP also raises the target by {bossPenalty(run.levelNumber)}.</>}
         </p>}
-        <small className="loadout-rules">LIMIT ±{rules.snapLimit||10}
+        <small className="loadout-rules">LIMIT {rangeLabel(curseView(deal,rules))}
           {rules.bankTax>0&&' · BANK TAX '+rules.bankTax+'%'}
           {rules.maxFlips&&' · FLIPS '+deal.flips+'/'+rules.maxFlips}
         </small>
@@ -73,7 +74,7 @@ export default function Loadout({run,rules,mirror,help}){
   const step=[deal.pos,deal.hand.join('.'),deal.bankCount,deal.swingNo].join('/');
   return <div className="loadout-bar" data-slots={ids.length}>
     <button type="button" className="loadout-limit" onClick={()=>setSelected('rules')} aria-label="Gate rules and build">
-      <span>SNAP ±{rules.snapLimit||10}</span>
+      <span>SNAP {rangeLabel(curseView(deal,rules))}</span>
       {rules.bankTax>0&&<small>TAX {rules.bankTax}%</small>}
     </button>
     <div className="loadout-slots" role="group" aria-label="Equipped relics">

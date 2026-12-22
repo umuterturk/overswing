@@ -1,0 +1,16 @@
+{
+  "16":{"id":"chains","percent":100,"ease":true},
+  "17":{"id":"scale","percent":100,"ease":true},
+  "18":{"id":"heavy","percent":100,"ease":true},
+  "20":{"id":"crown","percent":100,"ease":true},
+  "21":{"id":"abyss","percent":90,"ease":true},
+  "22":{"id":"scar","percent":100,"ease":true},
+  "23":{"id":"heat","percent":105,"ease":true},
+  "24":{"id":"scale","percent":100,"ease":true},
+  "25":{"id":"chains","percent":100,"ease":true},
+  "26":{"id":"heavy","percent":105,"ease":true},
+  "27":{"id":"abyss","percent":90,"ease":true},
+  "28":{"id":"crown","percent":98,"ease":true},
+  "29":{"id":"heavy","percent":100,"ease":true},
+  "30":{"id":"walls","percent":97,"ease":true}
+}

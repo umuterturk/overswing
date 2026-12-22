@@ -8,13 +8,16 @@ import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
 import Loadout from '../premium/Loadout.jsx';
+import {mirrorAutoDirection} from '../external/overswingRoyals.js';
+import {Slot,CardMark} from './CurseArt.jsx';
 import { Dial } from './Dial.jsx';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { royalRank } from '../external/overswingRoyals.js';
 import AbilityIcon from '../external/OverswingAbilityIcon.jsx';
+import {curseView,dialExtent,forecast,nearEdge,rangeLabel} from '../external/overswingCurses.js';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
-import { label, signed, applySwing, stepOverswing, overswingMultiplier } from '../external/engines.js';
+import { label, signed, stepOverswing, overswingMultiplier } from '../external/engines.js';
 import './forge.css';
 import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
@@ -95,15 +98,15 @@ function Coin() {
   return <GameIcon kind="gold" className="mint"/>;
 }
 
-export function Furnace({position, limit=10, guide=false, preview, reaction, level}) {
-  return <div className={'furnace' + (Math.abs(position)>=limit-2?' danger':'')}
-    role="img" aria-label={'Pendulum '+sign(position)+' of ±'+limit}>
-    <Dial {...{position,limit,guide,preview,reaction,level}}/>
+export function Furnace({position, limit=10, guide=false, preview, reaction, level, view={left:-limit,right:limit}}) {
+  return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
+    role="img" aria-label={'Pendulum '+sign(position)+' of '+rangeLabel(view)}>
+    <Dial {...{position,limit,guide,preview,reaction,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
 }
 
-function PlayingCard({ id, mini = false, compact, cue, style, hidden, kind = '', ...props }) {
+function PlayingCard({ id, mini = false, compact, cue, style, hidden, mark, kind = '', ...props }) {
   const Tag = mini ? 'span' : 'button';
   return (
     <Tag
@@ -112,7 +115,7 @@ function PlayingCard({ id, mini = false, compact, cue, style, hidden, kind = '',
       className={'paper ' + kind + (hidden ? ' flying' : '')}
     >
       <CardFace id={id} compact={compact}/>
-      {cue && <Finger />}
+      {mark && <CardMark kind={mark}/>}{cue && <Finger />}
     </Tag>
   );
 }
@@ -151,7 +154,10 @@ export function ForgeBoard({
     opponent = opponentForLevel(level),
     { engineState: s, effectiveTarget: goal } = run.encounter;
   const { deal: d, lastAction: last } = s;
-  const board = useBoardMotion(run, limit, refs.steer);
+  const view = curseView(d,rules);
+  const extent = dialExtent(view,limit);
+  const sealed = (view.locked || 0) + (view.scars || 0);
+  const board = useBoardMotion(run, extent, refs.steer);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.'],
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
@@ -171,7 +177,7 @@ export function ForgeBoard({
   const elapsed = useHint([d.pos, d.hand.join(','), d.T, run.wildUsedIds].join('/'), !!(run.opening || tier));
   const move = a => a.direction ? 12 * a.direction : signed(d.hand[a.index]);
   const crosses = legal.filter(
-    a => a.type === 'steer' && applySwing(d.S, d.W, move(a), limit).swung,
+    a => a.type === 'steer' && forecast(view,d.S,move(a)).earnsSwing,
   );
   const hint = tier && !flight && run.phase === 'playing' && d.T < goal &&
     elapsed >= (tier === 4 ? 2000 : 3000);
@@ -180,7 +186,7 @@ export function ForgeBoard({
   const tip = hint && !protect && !run.wildShieldArmed && crosses.slice().sort(
     (a,b) => Math.abs(d.S + move(b)) - Math.abs(d.S + move(a))
   )[0];
-  const path = tip && tier >= 2 && applySwing(d.S, d.W, move(tip), limit);
+  const path = tip && tier >= 2 && forecast(view,d.S,move(tip));
   const lesson = guided && gate === 2 && !ready && crosses.length > 0 && d.flips >= 2;
   const coach = !flight && !locked && !hint && !dealing &&
     bankLesson(run, crosses, payout, canBank, multiplier, rules);
@@ -249,10 +255,10 @@ export function ForgeBoard({
       if (!canFlip) return 'PLAY YOUR HAND';
     }
     if (jackpot) return 'JACKPOT ×' + d.jackpotFactor;
-    if (Math.abs(d.S) >= limit - 2) return '» NEAR THE LIMIT «';
-    if (last?.swung) return 'SWING +' + last.gain;
+    if (nearEdge(view,d.S)) return '» NEAR THE LIMIT «';
+    if (last?.swung && last.gain) return 'SWING +' + last.gain;
     if (last?.destination === 'discard') return 'DISCARDED';
-    return d.plays ? 'STAY INSIDE ±' + limit : canFlip ? 'FLIP TO START' : 'PLAY YOUR HAND';
+    return d.plays ? 'STAY INSIDE ' + rangeLabel(view) : canFlip ? 'FLIP TO START' : 'PLAY YOUR HAND';
   }
   const cards = d.pot.slice(-3);
   return (
@@ -271,7 +277,7 @@ export function ForgeBoard({
         (ready ? ' ready' : '') +
         (d.T >= goal && run.opening ? ' brokenGate' : '')
       }
-      ref={board}
+      ref={board} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
       data-level={level}
       onClick={() => setDetail('')}
     >
@@ -299,7 +305,7 @@ export function ForgeBoard({
           reaction={last?.snap && !last.shielded ? 'rage' : last?.swung ? 'hurt' : 'idle'}
           position={d.S}
           guide={crossing}
-          limit={limit}
+          limit={extent} view={view}
         />
         {!last?.snap && impact}
         {last?.shielded && (
@@ -393,15 +399,18 @@ export function ForgeBoard({
               </>
             )}
           </div>
-          <div className="fan" style={{"--capacity":Math.max(6,d.handCap)}} ref={refs.hand}>
+          <div className="fan" style={{"--capacity":Math.max(6,d.handCap+sealed)}} ref={refs.hand}>
             {d.hand.map((id, index) => {
               const mirror = royalRank(id) === 'Q';
-              const value = mirror ? (d.S > 0 ? -12 : 12) : signed(id);
-              const o = applySwing(d.S, d.W, value, limit);
+              const value = mirror ? 12*(mirrorAutoDirection(d.S,limit,id,view) ?? 1) : signed(id);
+              const o = forecast(view,d.S,value);
+              const mark = view.id==='crown' && royalRank(id)==='K' ? 'crown' :
+                view.zero && o.S===0 ? 'abyss' :
+                view.id==='scar' && index>=d.handCap-(2-view.scars) ? 'scar' : null;
 
               const kind = o.snap
                   ? 'unsafe'
-                  : o.swung && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
+                  : o.earnsSwing && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
                     ? 'good'
                     : '';
               const enabled = legal.some((a) =>
@@ -410,7 +419,7 @@ export function ForgeBoard({
               return (
                 <PlayingCard
                   key={id}
-                  cue={point === index}
+                  mark={mark} cue={point === index}
                   style={dealing ? { '--card-index': index } : undefined}
                   id={id}
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
@@ -420,7 +429,7 @@ export function ForgeBoard({
                     label(id) +
                     ' ' +
                     (mirror ? '±12' : sign(signed(id))) +
-                    (o.snap ? ' SNAP' : o.swung ? ' crossing' : '')
+                    (o.snap ? ' SNAP' : o.earnsSwing ? ' crossing' : mark==='abyss' ? ' zero' : '')
                   }
                   disabled={!enabled || dealing || locked}
                   onClick={(e) => steer(index, e.currentTarget)}
@@ -429,6 +438,7 @@ export function ForgeBoard({
             })}
             {!run.opening && Array.from({length:d.handCap-d.hand.length},(_,i)=>
               <span className="emptySocket" key={'empty'+i} aria-hidden="true">+</span>)}
+            {Array.from({length:sealed},(_,i)=><Slot key={i} kind={view.id}/>)}
           </div>
           {legal.some((a) => a.type === 'carry') && (
             <div className="keep-royal">

@@ -1,3 +1,4 @@
+import {bossConfig} from './overswingCurses.js';
 import React from 'react';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
@@ -20,7 +21,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onRer
     <div className="draft-brief">
       <div className="og-rules">
         <strong>TARGET <GoldAmount value={journeyGateGoal(run,gateIndex)}/></strong>
-        {campaignRuleLabels(level).map(label=><span key={label}>{label}</span>)}
+        {campaignRuleLabels(level,bossConfig(run,gateIndex)).map(label=><span key={label}>{label}</span>)}
       </div>
       {boss&&<p><b>{boss.name}</b> · {boss.description}</p>}
     </div>

@@ -1,0 +1,21 @@
+.machine .engraving, .machine .curseMark, .machine .sealedSlot {pointer-events:none}
+.machine.board .fan .sealedSlot {overflow:hidden;background:linear-gradient(#261813,#0c0708);box-shadow:inset 0 0 0 1px #9b6a34}
+.machine .sealedSlot svg {width:100%;height:100%}
+.machine.board .fan .paper .curseMark {
+  position:absolute;inset:auto auto 4% 4%;width:40%;height:auto;
+  filter:drop-shadow(0 1px 2px #180313);z-index:3
+}
+.machine.board .fan .paper:has(.curseMark.abyss) {box-shadow:inset 0 0 0 .55cqw #ab50e8,0 0 1.6cqw #833acd}
+.machine[data-shallow] .tiers .SWING {color:#ddad8c;text-decoration:line-through;text-decoration-color:#ff6135;text-decoration-thickness:.55cqw}
+.machine[data-curse="scale"] .loadout-limit span {font-size:3cqw}
+@media (prefers-reduced-motion:no-preference) {
+ .machine .engraving,.machine .sealedSlot,.machine .curseMark {animation:curseIn .45s ease-out}
+ .machine .goldDrop {animation:goldFall 1.71s ease-in infinite}
+ .machine .rift {animation:riftPulse 2.4s ease-in-out infinite alternate}
+ .machine .ratchet {transition:transform .38s cubic-bezier(.25,.85,.24,1.09) .24s}
+}
+@keyframes curseIn {from{opacity:.25}to{opacity:1}}
+@keyframes goldFall {0%{transform:translateY(-6px);opacity:.2}40%{opacity:1}100%{transform:translateY(35px);opacity:0}}
+@keyframes riftPulse {from{opacity:.44}to{opacity:1}}
+.machine.board .fan .paper .curseMark.scar {width:31%;inset:auto auto 1% 1%}
+.machine .engraving {transform-origin:bottom center; transform-box:fill-box}

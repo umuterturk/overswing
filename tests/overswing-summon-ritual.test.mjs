@@ -56,7 +56,7 @@ test('Unavoidable Mirror STEER becomes a SNAP instead of asking for a direction'
   assert.equal(result.lastAction.type,'steer');
   const ui=source('OverswingPlay.jsx');
   assert.match(ui,/safeDirections\.length===0/);
-  assert.match(ui,/mirrorAutoDirection\(d\.S,limit,d\.hand\[index\]\)/);
+  assert.match(ui,/mirrorAutoDirection\(d\.S,limit,d\.hand\[index\],bounds\)/);
   assert.match(ui,/snapRisk=royal==='Q'/);
 });
 

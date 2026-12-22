@@ -34,7 +34,7 @@ test('Flip displays the scouted card; Queen auto-plays the sole safe direction',
   assert.doesNotMatch(code,/SCOUTED · NEXT CARD|USED .*d.flips/);
   assert.doesNotMatch(code,/className="os8-scout-preview"/);
   assert.match(code,/safeDirections=legal\.filter/);
-  assert.match(code,/Math\.abs\(d\.S\+a\.direction\*12\)<=limit/);
+  assert.match(code,/!forecast\(bounds,d\.S,a\.direction\*12\)\.snap/);
   assert.match(code,/safeDirections\.length===1/);
   assert.match(code,/direction:safeDirections\[0\]\.direction/);
   assert.match(code,/setQueenPick\(index\)/);
@@ -54,7 +54,7 @@ test('mobile gate briefing uses compact rule chips and Market holds Royals',()=>
   assert.match(journey,/oj-market-button/);
   assert.doesNotMatch(journey,/view==='prepare'/);
   assert.match(briefing,/og-rules/);
-  assert.match(briefing,/campaignRuleLabels\(level\)/);
+  assert.match(briefing,/campaignRuleLabels\(level,bossConfig\(run,gateIndex\)\)/);
   assert.match(market,/UNEQUIP/);
   assert.match(controls,/<MusicNoteIcon\/>/);
   assert.match(controls,/sound\.restartAudio/);

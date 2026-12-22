@@ -59,7 +59,7 @@ test('cinematic intro leads into a single fading gate briefing under the charact
   assert.match(briefing,/<EnemyPortrait/);
   assert.match(briefing,/og-panel/);
   assert.match(briefing,/run\.offeredRelicIds\.map/);
-  assert.match(briefing,/campaignRuleLabels\(level\)/);
+  assert.match(briefing,/campaignRuleLabels\(level,bossConfig\(run,gateIndex\)\)/);
   assert.match(briefing,/Skip this relic and enter gate/);
   assert.doesNotMatch(briefing,/ROYAL|AUTO-EQUIPPED|RoyalWorkshop/);
   assert.match(css,/animation:og-panel-in 1\.45s/);

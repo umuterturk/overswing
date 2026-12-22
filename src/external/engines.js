@@ -1,3 +1,4 @@
+import {clockExpired, curseAfter, curseView, forecast} from './overswingCurses.js';
 import {OVERSWING_TUTORIAL_DECK,OVERSWING_TUTORIAL_STEPS,overswingTutorialExpectedAction} from './overswingTutorial.js';
 import {isRoyal,royalRank,royalValue,royalSuit,KING_INITIAL_BANK_BONUS,KING_DECAY_PER_MOVE} from './overswingRoyals.js';
 
@@ -122,6 +123,8 @@ export function overswingActions(s,rules={}){
   if(d.pot.length&&(d.plays>=2||(d.pos>=d.deck.length&&!d.hand.some(id=>!isRoyal(id))))){
     a.push({type:'bank'});
   }
+  if(clockExpired(d))
+    return d.pot.length ? [{type:'bank'}] : [];
   if(s.mode==='tutorial'){
     const expected=overswingTutorialExpectedAction(d,s.tutorialStep);
     return expected?a.filter(action=>action.type===expected.type
@@ -134,7 +137,9 @@ export const overswingPot=d=>d.pot.reduce((a,c)=>a+rank(c),0)+(d.resonancePoints
 function bankQuote(d,effective,triggered){
   const base=overswingPot(d)*overswingMultiplier(d);
   const crown=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
-  return settleBank(d,base,crown,effective,triggered);
+  const extra = d.curse?.id==='greed' ? curseView(d,effective).extraTax : 0;
+  const quote=settleBank(d,base,crown,extra?{...effective,bankTax:effective.bankTax+extra}:effective,triggered);
+  return {...quote,bankTax:effective.bankTax+extra};
 }
 export function overswingPayout(s,rules={}){
   return bankQuote(s.deal,overswingEffectiveRules(rules)).gain;
@@ -178,6 +183,7 @@ export function stepOverswing(s,a,rules={}){
   const ids=effective.relicIds||[],triggered=[];
   if(ids.length)startRelicAction(d,a);
   const previousS=d.S,previousW=d.W,previousPot=overswingPot(d);
+  if(d.curse)d.curse={...d.curse};
   const previousMultiplier=overswingMultiplier(d);
   const previousFlipFactor=d.flipFactor,previousJackpotFactor=d.jackpotFactor;
   if(a.type==='summon'){
@@ -198,7 +204,7 @@ export function stepOverswing(s,a,rules={}){
     msg='CARRY: '+label(kept)+' retained.';
   }else if(a.type==='bank'){
     d.consecutiveSummons=0;
-    const {gross,gain}=bankQuote(d,effective,triggered);
+    const {gross,gain,bankTax}=bankQuote(d,effective,triggered);
     const crownBonus=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
     d.T+=gain;d.discard.push(...d.pot);d.resonancePoints=0;
     const requestedDrop=bankBreakCard(s,effective);
@@ -216,7 +222,7 @@ export function stepOverswing(s,a,rules={}){
       dropped=d.hand.splice(d.hand.indexOf(requestedDrop),1)[0];
       d.discard.push(dropped);
     }
-    n.lastAction={type:'bank',points:gain,gross,taxPaid:gross-gain,bankTax:effective.bankTax,pot:previousPot,multiplier:previousMultiplier,
+    n.lastAction={type:'bank',points:gain,gross,taxPaid:gross-gain,bankTax,pot:previousPot,multiplier:previousMultiplier,
       crownBonus,crowned:crowned.length>0,oldCap,newCap:d.handCap,dropped,
       modifiersApplied:effective.bankCapacityLoss===0&&!effective.wardenGuard?['vault_seal']:[]};
     msg='BANK: +'+gain+' points'+(crownBonus?' (Crown +'+crownBonus+'%)':'')+'. Hand capacity '+oldCap+' → '+d.handCap+
@@ -235,7 +241,7 @@ export function stepOverswing(s,a,rules={}){
     if(d.hand.some(id=>royalRank(id)==='K')){
       const eternal=ids.includes('eternal_crown');
       if(eternal)triggered.push('eternal_crown');
-      d.crownBonus=Math.max(0,(d.crownBonus||0)-(eternal?5:KING_DECAY_PER_MOVE));
+      d.crownBonus=Math.max(0,(d.crownBonus||0)-((d.curse?.id==='crown'?20:KING_DECAY_PER_MOVE)/(eternal?2:1)));
       if(d.crownBonus===0){
         const expired=d.hand.filter(id=>royalRank(id)==='K');
         d.hand=d.hand.filter(id=>royalRank(id)!=='K');
@@ -245,7 +251,13 @@ export function stepOverswing(s,a,rules={}){
     const reversed=a.type==='steer'&&royalRank(c)!=='Q'&&effective.polarityReverse;
     const movement=royalRank(c)==='Q'?a.direction*12:signed(c)*(reversed?-1:1);
     if(reversed&&effective.mirrorShard)triggered.push('mirror_shard');
-    const outcome=applySwing(d.S,d.W,movement,effective.snapLimit);
+    let outcome=applySwing(d.S,d.W,movement,effective.snapLimit);
+    if(d.curse){
+      const view=curseView(d,effective);
+      const path=forecast(view,d.S,movement);
+      outcome=path.snap ? {snap:true} : applySwing(d.S,d.W,path.S-d.S,Math.max(-view.left,view.right));
+      if(path.crossed && !path.earnsSwing) outcome={...outcome,W:d.W,gain:0};
+    }
     if(outcome.snap){
       const shielded=effective.shieldNextSnap;
       n.lastAction={type:a.type,card:c,from:previousS,to:previousS+movement,
@@ -339,7 +351,10 @@ export function stepOverswing(s,a,rules={}){
     }else clearSwing(d);
     if(ids.length)finishRelicPot(d,s.deal,ids,n.lastAction,previousPot,triggered);
   }
-  const refill=refillEmptyHand(d);
+  curseAfter(d,n.lastAction);
+  const exhausted=(d.curse?.id==='offering' && d.bankCount>=3) ||
+    (clockExpired(d) && !d.pot.length);
+  const refill=exhausted?[]:refillEmptyHand(d);
   // Refill consumes the top of the ordinary deck. A Scout preview must always
   // point at the next actual FLIP card, never a card moved into the hand.
   if(d.scoutNext!=null&&refill.length){
@@ -371,6 +386,10 @@ export function stepOverswing(s,a,rules={}){
       n.lastFlip=null;n.lastAction=null;n.lastRefill=[];
       msg+=' Next deck started.';
     }else n.status='over';
+  }
+  if(exhausted && n.status==='playing'){
+    n.dealTotals.push(d.T);
+    n.status='over';
   }
   if(n.mode==='tutorial'){
     n.tutorialStep=s.tutorialStep+1;

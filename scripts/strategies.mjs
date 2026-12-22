@@ -1,3 +1,4 @@
+import {curseView,forecast} from '../src/external/overswingCurses.js';
 import {mirrorAutoDirection} from '../src/external/overswingRoyals.js';
 import {signed,overswingPayout} from '../src/external/engines.js';
 import {journeyActions,journeyRules,
@@ -14,20 +15,23 @@ function choose(run,style,rng,assisted){
   const has=id=>assisted&&run.levelNumber>=7&&journeyCanUseWild(run,id);
   if(style==='random'){
     const commands=legal.filter(a=>!a.direction||
-      a.direction===mirrorAutoDirection(d.S,limit,d.hand[a.index])).map(play);
+      a.direction===mirrorAutoDirection(d.S,limit,d.hand[a.index],curseView(d,rules))).map(play);
     for(const id of ['shield','shuffle'])if(has(id))commands.push(wild(id));
     if(has('polarity'))d.hand.forEach((id,i)=>{if(id<40)commands.push(wild('polarity',i));});
     return pick(commands);
   }
   const find=type=>legal.find(a=>a.type===type);
   const bank=find('bank'),flip=find('flip'),summon=find('summon');
-  const to=a=>d.S+(a.direction?12*a.direction:signed(d.hand[a.index]));
-  const safe=legal.filter(a=>a.type==='steer'&&Math.abs(to(a))<=limit);
+  const view=curseView(d,rules);
+  const move=a=>a.direction?12*a.direction:signed(d.hand[a.index]);
+  const to=a=>forecast(view,d.S,move(a)).S;
+  const safeAt=x=>x>=view.left&&x<=view.right;
+  const safe=legal.filter(a=>a.type==='steer'&&safeAt(to(a)));
   const cross=safe.filter(a=>to(a)*d.S<0);
   const payout=overswingPayout(s,rules);
   const risk=Math.abs(d.S);
-  const scout=d.scoutNext==null?null:d.S+signed(d.scoutNext);
-  const avoid=scout!==null&&Math.abs(scout)>limit;
+  const scout=d.scoutNext==null?null:forecast(view,d.S,signed(d.scoutNext)).S;
+  const avoid=scout!==null&&!safeAt(scout);
   const adaptive=style==='adaptive';
   const profitable=style==='swing'||adaptive;
   const threshold={flip:260,cautious:120,swing:740,adaptive:1000}[style];
@@ -39,12 +43,12 @@ function choose(run,style,rng,assisted){
     if(!profitable)return play(pick(cross));
     // Prefer positions that leave a second crossing in hand.
     const value=a=>Math.abs(to(a))+Number(adaptive&&safe.some(b=>b!==a&&
-      (to(a)+to(b)-d.S)*to(a)<0))*10;
+      forecast(view,to(a),move(b)).S*to(a)<0))*10;
     return play(cross.sort((a,b)=>value(b)-value(a))[0]);
   }
   if(bank&&(avoid||risk>=(style==='cautious'?4:7))&&payout>=(profitable?140:65))return play(bank);
   if(!cross.length&&d.S&&has('polarity')){
-    const i=d.hand.findIndex(id=>id<40&&d.S*(d.S-signed(id))<0);
+    const i=d.hand.findIndex(id=>id<40&&d.S*forecast(view,d.S,-signed(id)).S<0);
     if(i>=0)return wild('polarity',i);
   }
   if(!cross.length&&risk>=4&&d.hand.length>=2&&has('shuffle'))return wild('shuffle');

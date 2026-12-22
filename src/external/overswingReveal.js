@@ -1,3 +1,4 @@
+import {clockExpired} from './overswingCurses.js';
 import {rank,suit} from './engines.js';
 
 // A single paid peek into ALL remaining, not-yet-drawn deck cards.
@@ -19,6 +20,7 @@ export function revealDeckPrice(count,totalDeckSize=40){
 export function revealOffer(run){
   if(!run||run.phase!=='playing'||(run.revealPurchaseCount||0)>0)return null;
   const deal=run.encounter?.engineState?.deal;
+  if(deal&&clockExpired(deal))return null;
   if(!Array.isArray(deal?.deck)||!Number.isSafeInteger(deal.pos))return null;
   const cards=deal.deck.slice(deal.pos).sort(sortDeckCards);
   if(!cards.length)return null;

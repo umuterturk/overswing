@@ -137,7 +137,7 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   assert.ok(map.includes("journey={run} fullView={fullView}"));
   assert.match(map,/sound=\{sound\}/);
   assert.match(play,/OverswingSoundControls sound=\{sound\}/);
-  assert.match(play,/const event=s\.lastAction;\s+if\(event\)sound\?\.play\(\{\.\.\.event,nearSnap:Math.abs\(event.to\)>=limit-2\}\)/);
+  assert.match(play,/const event=s\.lastAction;\s+if\(event\)sound\?\.play\(\{\.\.\.event,nearSnap:nearEdge\(bounds,event\.to\)\}\)/);
   assert.match(hook,/const \[musicVolume,setMusicVolumeState\]/);
   assert.match(hook,/const \[sfxVolume,setSfxVolumeState\]/);
   assert.match(hook,/const \[scene,setScene\]/);

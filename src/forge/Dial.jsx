@@ -1,4 +1,6 @@
+import {nearEdge} from '../external/overswingCurses.js';
 import React, { useRef } from 'react';
+import {Engraving,Weight} from './CurseArt.jsx';
 import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import { ChapterScene } from '../premium/StoryInterlude.jsx';
@@ -12,7 +14,7 @@ const point = (angle, r) => [
 
 // The same arc drives the tick positions, the indicator and the steering preview.
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
-export function Dial({ level, position, limit, preview, guide, reaction }) {
+export function Dial({ level, position, limit, preview, guide, reaction, view={left:-limit,right:limit} }) {
   const angle = (n) => (n * 78) / limit;
   const rotation = angle(position);
   const needle = useRef(null);
@@ -82,13 +84,14 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
               />
             </>
           )}
-          {[-1, 1].map((side) => (
+          {!['scale','heat','walls'].includes(view.id) && [-1, 1].map((side) => (
             <g key={side} transform={'scale(' + side + ' 1)'}>
               <path d="M0 0L405 -178Q438 -110 437 0Z" fill="#bd0000" opacity=".29" />
               <ellipse cx="395" cy="-89" rx="62" ry="102" fill="url(#heat)" />
             </g>
           ))}
-          {Math.abs(position) >= limit - 2 && (
+          <Engraving view={view} step={angle(1)}/>
+          {nearEdge(view,position) && !['heat','walls','scale'].includes(view.id) && (
             <g transform={'scale(' + Math.sign(position) + ' 1)'}>
               <g className="hotChain" fill="none" stroke="#ffad53" strokeWidth="4">
                 {Array.from({length: 7}, (_, i) => (
@@ -111,7 +114,9 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
           {Array.from({ length: limit * 2 + 1 }, (_, i) => {
             const n = i - limit,
               a = angle(n),
-              major = n % 2 === 0 || Math.abs(n) === limit;
+              edge = n<0 ? view.left : view.right,
+              major = n===edge || (n%2===0 && (!view.id || Math.abs(edge-n)>1 || n===0));
+            if(n<view.left || n>view.right)return null;
             const [x, y] = point(a, 391);
             return (
               <g key={n}>
@@ -123,7 +128,7 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
                     width={major ? 12 : 6}
                     height={major ? 36 : 21}
                     rx="2"
-                    fill="url(#brass)"
+                    fill={view.zero && Math.abs(n)<=view.zero ? "#e6adff" : "url(#brass)"}
                   />
                 </g>
                 {major && (
@@ -162,6 +167,7 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
             <path d="M0 -34V-317" stroke="#fff8ba" strokeWidth="4" />
             <ellipse className="shaftGlint" rx="22" ry="50" opacity="0" fill="url(#brassGlint)" />
             <Flame />
+            {view.id==="heavy" && <Weight/>}
             <g transform={'translate(0 -212) rotate(' + -rotation + ') scale(1 1.22)'}>
               <path
                 d="M-48 -12L-35 -24H35L48 -12V12L35 24H-35L-48 12Z"

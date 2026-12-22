@@ -1,3 +1,4 @@
+import {curseView} from '../external/overswingCurses.js';
 import { useLayoutEffect, useRef } from 'react';
 import { reduced } from './Effects.jsx';
 
@@ -155,7 +156,8 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     const needle = find('.needle');
     const rot = (n) => 'rotate(' + (n * 78) / limit + 'deg)';
     const end = deal.S;
-    const peak = a.snap ? Math.sign(a.to) * limit : end;
+    const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
+    const peak = a.snap ? (a.to<0 ? edges.left : edges.right) : end;
     const rebound = Math.sign(peak - a.from) * Math.min(0.55, Math.abs(peak - a.from) * 0.09);
     animate(
       needle,
@@ -171,6 +173,23 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     // Run the reflection underneath the value plaque, then light the pivot.
     const strength = Math.min(1, Math.abs(peak - a.from) / limit);
     const settle = a.snap ? 410 : 210;
+    if (deal.curse?.locked < before.curse?.locked) {
+      const slot = at('.fan .emptySocket:not(.sealedSlot):last-of-type') || at('.fan .emptySocket');
+      if (slot) {
+        stream(hub, slot, gold, 215, 44, 320);
+        sparks(slot, gold, 520, 19, .2);
+      }
+    }
+    if (deal.curse?.scars > before.curse?.scars) {
+      const slot = at('.sealedSlot.scar:last-child');
+      if (slot) sparks(slot, ember, 335, 22, .2);
+    }
+    if (deal.curse?.id==='abyss' && a.zeroBreak) {
+      stream(multiplier,hub,violet,170,-20,300);
+      pulse(find('.engraving.abyss'),190);
+    }
+    if (deal.curse?.id==='crown' && deal.crownBonus < before.crownBonus)
+      pulse(find('.engraving.crown'),135);
     animate(find('.shaftGlint'), [
       { transform: 'translateY(-290px)', opacity: 0 },
       { transform: 'translateY(-152px)', opacity: .58 + .42 * strength },
@@ -185,7 +204,8 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       if (a.polarityReversed) stream(hub, start, ember, 40, (start[0] - w / 2) * 0.3, 350);
     }
     if (a.snap) {
-      const edge = [hub[0] + Math.sign(a.to) * meter.width * .334, hub[1] - meter.height * .075];
+      const theta = peak * 78 / limit * Math.PI / 180;
+      const edge = [hub[0] + Math.sin(theta)*meter.width*.36, hub[1] - Math.cos(theta)*meter.height*.38];
       sparks(edge, a.shielded ? frost : ember, 255, 30, 0.28);
       if (a.shielded) {
         stream(edge, pot, frost, 120, 20, 275);

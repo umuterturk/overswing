@@ -1,3 +1,4 @@
+import {curseView,forecast} from "./overswingCurses.js";
 import { signed, overswingMultiplier, overswingPayout } from './engines.js';
 import { CAMPAIGN_LEVELS } from './overswingCampaign.js';
 import { LAST_FLAME } from './overswingJourneyContent.js';
@@ -10,15 +11,16 @@ const clamp = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 // Estimate from public information alone. Never read the hidden deck order.
 export function snapProbability(deal, limit = 10, maxFlips = null) {
   if (deal.pos >= deal.deck.length || (maxFlips != null && deal.flips >= maxFlips)) return 0;
+  const view=curseView(deal,{snapLimit:limit});
   // A Jack or Oracle preview replaces uncertainty for this FLIP only.
-  if (deal.scoutNext != null) return Number(Math.abs(deal.S + signed(deal.scoutNext)) > limit);
+  if (deal.scoutNext != null) return Number(forecast(view,deal.S,signed(deal.scoutNext)).snap);
   const seen = new Set([...deal.hand, ...deal.pot, ...deal.discard]);
   let total = 0,
     unsafe = 0;
   for (let id = 0; id < OVERSWING_CARD_POOL; id++) {
     if (seen.has(id)) continue;
     total++;
-    if (Math.abs(deal.S + signed(id)) > limit) unsafe++;
+    if (forecast(view,deal.S,signed(id)).snap) unsafe++;
   }
   return total ? unsafe / total : 0;
 }

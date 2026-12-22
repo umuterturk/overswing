@@ -46,6 +46,19 @@ try {
           )
             problems.push(el.className);
         }
+        for (const face of document.querySelectorAll('.machine .fan .cardFace')) {
+          const corners = face.querySelectorAll(':scope > g');
+          if (corners.length !== 2) {
+            problems.push('Missing card corner');
+            continue;
+          }
+          const [top, bottom] = corners;
+          const offset = top.getCTM().inverse().multiply(bottom.getCTM());
+          const bounds = bottom.getBBox();
+          if (offset.a < .99 || offset.d < .99 || offset.e <= 0 || offset.f <= 0 ||
+              bounds.x + bounds.width + offset.e > 100 || bounds.y + bounds.height + offset.f > 140)
+            problems.push('Rotated or clipped corner on ' + face.textContent);
+        }
         return {
           problems,
           chapter: Number($('.furnace .chapterAir').dataset.chapter),

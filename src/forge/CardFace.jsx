@@ -16,10 +16,13 @@ export function CardFace({id, compact = false}) {
   const number = signed(id);
   const value = isQueen ? '±12' : (number > 0 ? '+' : '−') + Math.abs(number);
   const ink = isQueen ? '#542754' : suit(id) < 2 ? '#ae171c' : '#211b1c';
+  // Keep the same upright rank-then-suit order, with a 10-unit right inset.
+  const suitX = rank === '10' ? 44 : 32;
+  const rightOffset = isQueen ? 59 : 90 - suitX - 22;
   const index = (
     <g>
       <text x="10" y="31" fontSize="29">{rank}</text>
-      {!isQueen && <path transform={rank === '10' ? 'translate(44 11) scale(1.38)' : 'translate(32 11) scale(1.38)'}
+      {!isQueen && <path transform={`translate(${suitX} 11) scale(1.38)`}
         d={suits[suit(id)]}/>}
     </g>
   );
@@ -28,7 +31,7 @@ export function CardFace({id, compact = false}) {
       {!compact && index}
       <text x="50" y={compact ? 40 : 70} dy=".34em" textAnchor="middle"
         fontSize={value.length > 2 ? 40 : 50}>{value}</text>
-      {!compact && <g transform="rotate(180 50 70)">{index}</g>}
+      {!compact && <g transform={`translate(${rightOffset} 96)`}>{index}</g>}
     </svg>
   );
 }

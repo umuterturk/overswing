@@ -37,6 +37,17 @@ export async function studioTouch(page, base, width) {
       );
     }, id);
     assert.ok(fits, id + ' at ' + width);
+    const stamp = await page.$eval('.cineStage', (stage) => {
+      const brand = stage.querySelector('.relicBrand');
+      if (!brand) return false;
+      return (
+        brand.textContent === 'UNLOCKED' &&
+        getComputedStyle(brand).opacity === '1' &&
+        brand.getBoundingClientRect().bottom <
+          stage.querySelector('.cineText').getBoundingClientRect().top
+      );
+    });
+    assert.equal(stamp, catalog[id].group === 'Relics', id + ' unlock stamp at ' + width);
     if (await page.$('[data-reveal]')) {
       await page.waitForFunction(
         () => document.querySelector('[data-reveal]')?.dataset.sparks !== undefined,
@@ -64,6 +75,13 @@ export async function studioTouch(page, base, width) {
     await page.click('.devDeck div:first-child button');
     await visible('.devPanel');
   }
+  // A single pick can unlock both a new relic and its collection seal.
+  await page.goto(base + '?debug=animations');
+  await tap('[data-preview="seal0"] + button');
+  await tap('.draft-pick');
+  await visible('.relicBrand');
+  await tap('.cineButtons button');
+  await visible('[data-cinema="seal0"]');
   await page.goto(base + '?debug=progression');
   await visible('.devPanel');
   await page.evaluate(() =>

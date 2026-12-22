@@ -327,9 +327,10 @@ function Campaign({fullView,debug,simulation,reset}){
     const earned=builds.find(b=>b.ids.includes(relicId)&&!progress.codex?.found?.includes(b.name)&&
       b.ids.every(id=>id===relicId||run.relicIds.includes(id)));
     const sealId=earned&&access.sets&&'seal'+builds.indexOf(earned);
-    const revealId=sealId||(progress.discoveredRelicIds.includes(relicId)?null:relicId);
-    if(revealId&&!progress.seenScenes?.includes(revealId))show(revealId,()=>setPassing(true));
-    else setPassing(true);
+    const pass=()=>setPassing(true);
+    const revealSet=()=>show(sealId,pass);
+    if(progress.discoveredRelicIds.includes(relicId))revealSet();
+    else show(relicId,revealSet);
     setIntroVisible(false);
     setRun(current=>current?stepJourney(current,{type:'BUY_RELIC',relicId}):current);
   };

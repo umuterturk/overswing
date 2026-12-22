@@ -185,7 +185,7 @@ for (const r of LAST_FLAME.relics)
     r.title,
     r.description,
     r.id,
-    { vault_seal: 2.8, swing_coil: 2, steady_hand: 2 }[r.id] || 0.88,
+    { vault_seal: 2.8, swing_coil: 2, steady_hand: 2 }[r.id] || 1.5,
     r.level,
     { rare: ice, epic: violet }[r.rarity],
   );

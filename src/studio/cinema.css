@@ -308,3 +308,50 @@
  box-shadow:inset 0 0 0 .32cqw #dfa949,inset 0 0 0 1cqw #37130c,0 0 4cqw #96320e60;
  min-width:58cqw;min-height:max(44px,13cqw);border-radius:1cqw;
 }
+
+.brandFire,
+.relicBrand {
+  pointer-events: none;
+}
+.relicBrand {
+  position: absolute;
+  top: 57.5556%;
+  left: 50%;
+  width: 56%;
+  height: 7%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  opacity: 0;
+  color: #fff5b1;
+  font: 8.6cqw/1 Forge;
+  letter-spacing: 0.32cqw;
+  background: linear-gradient(#88200a, #290806 46%, #4e0d02 78%, #a93104);
+  border: 0.57cqw solid #ffe278;
+  outline: 0.32cqw solid #ff680b;
+  border-radius: 1.4cqw;
+  box-shadow:
+    0 0 1cqw #fff08e,
+    0 0 3cqw #ff4200,
+    inset 0 0 1.7cqw #ff4800;
+  text-shadow:
+    0 0 0.52cqw #ff9700,
+    0 0 1.35cqw #f40,
+    0 0.5cqw #8b1b00;
+}
+.relicBrand:before,
+.relicBrand:after {
+  content: '';
+  width: 2cqw;
+  height: 2cqw;
+  transform: rotate(45deg);
+  background: #ffdc6f;
+  box-shadow: 0 0 1cqw #ff6000;
+}
+.relicBrand i {
+  position: absolute;
+  inset: 0.53cqw;
+  border: 0.24cqw solid #ff9f33;
+  border-radius: 0.55cqw;
+}

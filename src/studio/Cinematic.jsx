@@ -12,6 +12,7 @@ import { ease, draw } from './motion.js';
 import { drawIgnition, ignitionCues } from './ignition.js';
 import { createDawn } from './dawn.js';
 import { createCrown, crownCues } from './crown.js';
+import { brand } from './brand.js';
 import './cinema.css';
 
 export function Emblem({ scene: s }) {
@@ -96,6 +97,7 @@ function frame(root, ctx, s, t, options, budget) {
         ')';
     });
   root.dataset.sparks = ctx ? draw(ctx, s, t, options, budget) : 0;
+  if (group === 'Relics') brand(root, art, (t - 0.54) * s.seconds, options, budget);
   root.dataset.frame = (s.seconds * t).toFixed(2);
 }
 
@@ -108,7 +110,13 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
   const s = catalog[id],
     root = useRef(),
     complete = useRef(done),
-    control = useRef({ time: 0, speed: 1, loop: false, sparks: true, light: true });
+    control = useRef({
+      time: 0,
+      speed: 1,
+      loop: false,
+      sparks: true,
+      light: true,
+    });
   const c = control.current,
     slider = useRef(),
     stamp = useRef();
@@ -141,8 +149,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
           : [
               [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
-              [0.42, s.cue],
-              [0.54, 'discovery'],
+              [0.42, s.group === 'Relics' ? 'discovery' : s.cue],
+              [0.54, s.group === 'Relics' ? s.cue : 'discovery'],
             ];
     let last,
       raf,
@@ -165,10 +173,12 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       render();
     };
     c.paint = render;
-    if (reduced) c.time = sceneArt ? duration : duration * 0.77;
+    if (reduced) c.time = sceneArt || s.group === 'Relics' ? duration : duration * 0.77;
     const resize = sceneArt ? new ResizeObserver(render) : null;
     resize?.observe(el);
     if (sceneArt) sceneArt.image.onload = render;
+    // A static unlock should still be readable before an automatic transition.
+    let hold = reduced && ['Relics', 'Seals'].includes(s.group) && !label ? 1400 : 0;
     let lastPaint = -Infinity;
     render();
     const tick = (now) => {
@@ -202,7 +212,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           dirty = false;
           enable(true);
         }
-        if (c.time >= duration && !idle) {
+        hold = Math.max(0, hold - Math.min(dt, 80));
+        if (c.time >= duration && !idle && !hold) {
           if (inspect && c.loop) {
             c.time = 0;
             old = -1;
@@ -275,14 +286,25 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               <Emblem scene={s} />
             </div>
             {(
-              { oracle: ['deck', 'deck', 'deck'], warden: ['shield'], reaper: ['twin_blades'] }[
-                id
-              ] || []
+              {
+                oracle: ['deck', 'deck', 'deck'],
+                warden: ['shield'],
+                reaper: ['twin_blades'],
+              }[id] || []
             ).map((item, i) => (
               <div className="cineOrbit" key={i}>
                 <GameIcon kind={item} />
               </div>
             ))}
+            {s.group === 'Relics' && (
+              <>
+                <canvas className="brandFire" width="540" height="900" aria-hidden="true" />
+                <div className="relicBrand">
+                  UNLOCKED
+                  <i />
+                </div>
+              </>
+            )}
             <div className="cineText">
               <small>◆　{s.group}　◆</small>
               <h1>{s.title}</h1>

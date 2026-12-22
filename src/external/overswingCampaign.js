@@ -31,7 +31,7 @@ const stages=[
   ['royal_summons','ROYAL SUMMONS','Enter the court',{maxHandSize:7,maxFlips:14,bankTax:10}],
   ['wick_and_blade','WICK AND BLADE','Melt the armor',{snapLimit:8,maxFlips:13}],
   ['mirror_hall','MIRROR HALL','Cross the glass',{snapLimit:9,maxHandSize:6,bankTax:15}],
-  ['black_feast','BLACK FEAST','Scatter the flock',{maxHandSize:6,maxFlips:12,bankTax:10}],
+  ['black_feast','BLACK FEAST','Scatter the flock',{maxHandSize:6,maxFlips:13,bankTax:10}],
   ['stolen_crown','STOLEN CROWN','Defy the pretender',{snapLimit:8,maxHandSize:6,bankTax:10}],
   ['the_last_flame','THE LAST FLAME','Bring the fire home',{snapLimit:8,maxHandSize:6,maxFlips:12,bankTax:15}]
 ];
@@ -65,10 +65,10 @@ const milestones=[
   [980,1240,1550,55], [975,1230,1520,60], [890,1100,1340,65], [720,875,1020,35],
   [1140,1350,1650,55], [1080,1260,1510,60], [1040,1220,1470,45],
   [1040,1270,1550,65], [970,1180,1400,55], [1000,1220,1440,50],
-  [1100,1320,1590,65], [1150,1380,1620,65], [960,1180,1430,55],
+  [1050,1260,1470,55], [1150,1380,1620,65], [960,1180,1430,55],
   [1030,1230,1470,60], [1060,1250,1480,60], [920,1110,1320,50],
   [1140,1340,1600,70], [1030,1250,1500,60], [1140,1370,1670,65],
-  [1040,1290,1430,70], [1050,1270,1540,60], [900,1120,1430,55]
+  [990,1200,1390,60], [1080,1300,1570,65], [900,1120,1430,55]
 ];
 export const campaignGoal=(level,gateIndex)=>milestones[level]?.[gateIndex];
 export const bossPenalty=level=>milestones[level]?.[3]??200;

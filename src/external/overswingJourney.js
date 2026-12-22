@@ -16,6 +16,14 @@ const REROLL_RATES=[.15,.30];
 const CHALLENGE_GOLD=1500;
 const isChallenge=run=>run.mode==='daily'||run.mode==='endless';
 export const SUMMON_FEES=Object.freeze([0,75,125]);
+// Paid Royals reduce a summon slot regardless of the shuffled Royal order.
+// Free unlocks and pre-existing saves without a purchase record use base fees.
+export const MARKET_FEES=Object.freeze({Q:25,K:50});
+export function summonFees(state){
+  const paid=state?.purchasedRoyals;
+  return [0,paid?.includes('Q')?MARKET_FEES.Q:SUMMON_FEES[1],
+    paid?.includes('K')?MARKET_FEES.K:SUMMON_FEES[2]];
+}
 export const SUMMON_PROTECTION=2000;
 export const RETRY_PRICE_RATES=Object.freeze([1,1.5,2]);
 const BASE_RELIC_RULES={maxConsecutiveSummons:1,steerNoncrossPenalty:1,flipCrossJackpotGain:1,
@@ -230,7 +238,7 @@ export function journeyGoldBalance(run){
 export function journeySummonPrice(run){
   if(run?.phase!=='playing'||journeyGoldBalance(run)<SUMMON_PROTECTION)return 0;
   const deal=run.encounter.engineState.deal;
-  return deal.royalQueue?.length?SUMMON_FEES[deal.summonedRoyals?.length||0]??0:0;
+  return deal.royalQueue?.length?summonFees(run)[deal.summonedRoyals?.length||0]??0:0;
 }
 export function journeyRunScore(run){
   return (run.priorScore||0)+journeyEarnedGold(run)-run.goldSpent;
@@ -614,13 +622,15 @@ export function resetJourneyAtLevel(progress,previousRun,levelNumber,runSeed,her
   });
   const offer=(firstClear||(mastered&&levelNumber>=11))&&starterOptions(levelNumber,mastered).length>0&&
     !settled.creditedWildEventIds.includes(starterId(levelNumber,mastered));
-  return {progress:settled,run:{...run,trialRelic:trialRelic||null,wildRewardAvailable:offer}};
+  const purchasedRoyals=royals.filter(id=>settled.purchasedRoyals?.includes(id));
+  return {progress:settled,run:{...run,purchasedRoyals,trialRelic:trialRelic||null,wildRewardAvailable:offer}};
 }
 export function buyRoyal(progress,id){
   const old=restoreJourneyProgress(progress),price=ROYAL_PRICES[id];
   if(!ROYAL_NAMES.includes(id)||old.ownedRoyalIds.includes(id)||old.lifetimeGold<price)return old;
   const owned=[...old.ownedRoyalIds,id];
   return {...old,lifetimeGold:old.lifetimeGold-price,
+    ...(price>0?{purchasedRoyals:[...(old.purchasedRoyals||[]),id]}:{}),
     ownedRoyalIds:owned,equippedRoyalIds:[...new Set([...old.equippedRoyalIds,id])].slice(0,3)};
 }
 // Consumables can be purchased only outside active runs. In-run wild usage

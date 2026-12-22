@@ -159,3 +159,32 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
     opacity: 1;
   }
 }
+
+.board .prompt .bankLesson {
+  display: grid;
+  gap: .45cqw;
+  justify-items: center;
+  font: 4.2cqw/1 Forge;
+  color: #ffe393;
+  letter-spacing: 0;
+}
+.board .prompt .bankLesson small {
+  font: 3.5cqw/1 Forge;
+  color: #ffd4ae;
+}
+.machine.board button b .bankReset {
+  display: inline;
+  position: static;
+  font: 3.5cqw/1 var(--slab);
+  color: #ffe1a8;
+}
+.board .bankLesson .coachArrow,
+.machine.board button b .bankReset .coachArrow {
+  display: inline-block;
+  position: static;
+  width: .85em;
+  height: .62em;
+  vertical-align: .04em;
+  background: currentColor;
+  clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
+}

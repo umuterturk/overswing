@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as J from '../src/external/overswingJourney.js';
+import {bankLesson} from '../src/forge/lesson.js';
+import {overswingMultiplier,overswingPayout,signed,applySwing} from '../src/external/engines.js';
+
+const play=(run,type,index)=>J.stepJourney(run,{type:'PLAY',action:{type,index}});
+function coaching(run){
+  const rules=J.journeyRules(run),s=run.encounter.engineState,d=s.deal;
+  const legal=J.journeyActions(run);
+  const crosses=legal.filter(a=>a.type==='steer'&&applySwing(d.S,d.W,signed(d.hand[a.index]),rules.snapLimit).swung);
+  return bankLesson(run,crosses,overswingPayout(s,rules),legal.some(a=>a.type==='bank'),overswingMultiplier(d),rules);
+}
+test('second lesson previews a real crossing before BANK unlocks and stops when the goal is met',()=>{
+  let r=J.startOpening(21);
+  for(let i=0;i<4;i++)r=play(r,'flip');
+  r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
+  r=J.stepJourney(r,{type:'SKIP_RELIC'});
+  r=play(play(play(r,'flip'),'flip'),'steer',2);
+  const before=structuredClone(r),tip=coaching(r);
+  assert.ok(tip.factor>9);
+  assert.deepEqual(r,before);
+  r=play(r,'steer',tip.index);
+  assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
+  assert.equal(coaching(r),null);
+});
+test('market perks follow paid, equipped Royals and survive reloads without changing free rewards',()=>{
+  const p=J.levelPreview('?level=9',123).progress;
+  const base={...p,ownedRoyalIds:['J'],equippedRoyalIds:['J'],lifetimeGold:30000};
+  const paid=J.buyRoyal(J.buyRoyal(base,'Q'),'K');
+  const start=p=>J.resetJourneyAtLevel(p,null,9,72).run;
+  assert.deepEqual(J.summonFees(start(p)),[0,75,125]);
+  assert.deepEqual(J.summonFees(start(J.toggleRoyalEquipped(paid,'Q'))),[0,75,50]);
+  let r=J.stepJourney(start(JSON.parse(JSON.stringify(paid))),{type:'SKIP_RELIC'});
+  for(const amount of [0,25,50]){
+    r=play(r,'steer',0);
+    assert.equal(J.journeySummonPrice(r),amount);
+    r=J.restoreJourneyRun(JSON.parse(JSON.stringify(play(r,'summon'))));
+  }
+  assert.equal(r.encounter.summonFee,75);
+  assert.equal(J.journeyGoldBalance(r),10000);
+  assert.deepEqual(J.summonFees(J.startChallenge('daily','warden',123)),[0,75,125]);
+});

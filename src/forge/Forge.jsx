@@ -19,7 +19,7 @@ import './forge.css';
 import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
 import { Score } from './Scoring.jsx';
-import { steeringStep } from './lesson.js';
+import { steeringStep, bankLesson } from './lesson.js';
 
 import './lesson.css';
 
@@ -182,6 +182,8 @@ export function ForgeBoard({
   )[0];
   const path = tip && tier >= 2 && applySwing(d.S, d.W, move(tip), limit);
   const lesson = guided && gate === 2 && !ready && crosses.length > 0 && d.flips >= 2;
+  const coach = !flight && !locked && !hint && !dealing &&
+    bankLesson(run, crosses, payout, canBank, multiplier, rules);
   const first = lesson && d.plays === 2;
   const guide = lesson && !dealing && !locked && (first || elapsed >= 3000);
   const suggest = guide && (first || elapsed >= 8000);
@@ -205,6 +207,7 @@ export function ForgeBoard({
     return 'TAP A CARD';
   }
   function prompt() {
+    if (ready || (canBank && !cleared && d.T + payout >= goal)) return 'BANK TO WIN';
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
     if (protect) return 'BANK +' + payout;
@@ -220,7 +223,6 @@ export function ForgeBoard({
       if (!d.summonedRoyals?.length && d.hand.length === d.handCap && !last?.snap)
         return 'FREE A SLOT TO SUMMON';
     }
-    if (ready) return 'BANK TO WIN';
     if (last?.snap) {
       if (last.recoveredBase) return 'SAVED ' + last.recoveredBase + ' POT';
       if (last.recoveredCard != null) return 'RECOVERED ' + label(last.recoveredCard);
@@ -229,11 +231,16 @@ export function ForgeBoard({
     if (last?.zeroBreak && last?.modifiersApplied?.includes('philosophers_stone')) return 'STONE · ×' + multiplier;
     if (d.relicState?.sun && !d.relicState?.sunUsed) return 'CROSS FOR +2 JACKPOT';
     if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
-    if (last?.type === 'bank') return '+' + last.points + ' BANKED';
+    if (last?.type === 'bank') return '+' + last.points + ' BANKED' +
+      (last.multiplier > 1 && level <= 5 && gate > 1 ? ' · ×1' : '');
     if (gate === 1) return !d.plays ? 'TAP FLIP' : d.S === 9 ? 'DON’T PASS +10' : 'STAY INSIDE ±10';
     if (guided && gate === 2 && d.flips < 2) return 'TAP FLIP';
     if (dealing) return 'YOUR HAND';
     if (swingIntro && locked) return 'CROSSING BUILDS SWING';
+    if (coach) return <span className="bankLesson">
+      <b>CROSS {sign(coach.value)} · ×{multiplier} <i className="coachArrow" aria-label="to"/> ×{coach.factor}</b>
+      {!canBank && <small>BUILD YOUR SWING</small>}
+    </span>;
     if (lesson && !first && elapsed < 3000) return 'CROSS AGAIN';
     if (crossing) return d.S > 0 ? '← CROSS THE CENTER' : 'CROSS THE CENTER →';
     if (guided && gate === 3) {
@@ -406,7 +413,7 @@ export function ForgeBoard({
                   cue={point === index}
                   style={dealing ? { '--card-index': index } : undefined}
                   id={id}
-                  kind={kind + (tip && tip.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
+                  kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
                   data-hand-card={id}
                   aria-label={
@@ -455,7 +462,7 @@ export function ForgeBoard({
               disabled={!canBank || locked}
               onClick={bank}
             >
-              <b>BANK</b>
+              <b>BANK{coach && multiplier > 1 && <span className="bankReset"> <i className="coachArrow" aria-hidden="true"/> ×1</span>}</b>
               <span>
                 <Coin />+{payout}
               </span>

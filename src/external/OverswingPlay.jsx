@@ -12,7 +12,7 @@ import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
-import {journeyRules,journeyActions,journeySummonPrice,SUMMON_FEES,SUMMON_PROTECTION} from './overswingJourney.js';
+import {journeyRules,journeyActions,journeySummonPrice,summonFees,SUMMON_PROTECTION} from './overswingJourney.js';
 import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
 import {journeyCanMirror,unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
@@ -544,7 +544,10 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
-        <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK</b>
+        <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK{isJourney&&canBank&&multiplier>1&&
+          journey.mode==='campaign'&&d.T+payout<journey.encounter.effectiveTarget&&
+          (journey.levelNumber<=5||d.bankCount>=2)&&
+          <span className="bankReset" aria-label=" resets multiplier to one"> <i className="coachArrow" aria-hidden="true"/> ×1</span>}</b>
         <small><GoldAmount value={payout} prefix="+"/></small>
         {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
         {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAVED</em>}
@@ -606,7 +609,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         <summary>FLIP · STEER · BANK</summary>
         <p><b>FLIP</b> draws from the deck into your Pot.</p>
         <p><b>STEER</b> plays a hand card. It joins your Pot if it starts the Pot, crosses zero or lands on zero.</p>
-        <p><b>BANK</b> secures your payout and resets the Pot. It usually costs a hand slot. If your hand no longer fits, a random card breaks.</p>
+        <p><b>BANK</b> secures your payout, empties the Pot and resets the multiplier to ×1. Cross zero again with a safe hand card to build a larger payout before banking. It usually costs a hand slot. If your hand no longer fits, a random card breaks.</p>
       </details>
       <details>
         <summary>THE PENDULUM</summary>
@@ -630,7 +633,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>}
       {showSummon&&<details>
         <summary>SUMMON ROYALS</summary>
-        <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</p>
+        <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {summonFees(journey)[1]} and {summonFees(journey)[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</p>
         <p><b>Jack</b> reveals the next FLIP if you play him safely. {journey.equippedRoyals.includes('Q')&&<> <b>Queen</b> moves 12 in either direction.</>}{journey.equippedRoyals.includes('K')&&<> Hold the <b>King</b> for a BANK bonus that shrinks each move.</>}</p>
       </details>}
       {wilds.length>0&&<details><summary>WILD CARDS</summary>

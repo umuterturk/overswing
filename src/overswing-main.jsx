@@ -9,6 +9,7 @@ import {readSoundPreferences} from './external/overswingSoundPreferences.js';
 import './fonts.js';
 import './styles.css';
 import './release/standalone.css';
+import './forge/machine.css';
 import {registerOverswingOffline} from './release/registerOffline.js';
 
 // Dedicated portal/PWA entry. It intentionally does not load the Game Lab catalog.

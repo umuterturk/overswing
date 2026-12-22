@@ -1,0 +1,821 @@
+@font-face {
+  font-family: Patua;
+  src: url(./slab.woff2) format('woff2');
+  font-display: swap;
+}
+/* The engraved plate contains no text. Sprite rectangles are in its native
+   899 × 1750 coordinates, so only the frame scales with the live control. */
+.machine .math,
+.machine .tiers button,
+.machine.campaign .tray,
+.machine .fan .paper,
+.machine .emptySocket,
+.machine footer button.metal,
+.machine .os8-actions button,
+.machine .os8-abilities button.os8-ability,
+.machine[data-level='30'] .furnace,
+.machine .pile .backs,
+.machine.dealing .paper:after,
+.machine .pile .paper {
+  --x: 0;
+  --y: 0;
+  --w: 899;
+  --h: 1750;
+  --plate: url(./throne.webp) no-repeat calc(100% * var(--x) / (899 - var(--w)))
+    calc(100% * var(--y) / (1750 - var(--h))) / calc(89900% / var(--w)) calc(175000% / var(--h));
+}
+.forge.board.machine {
+  --slab: Patua, serif;
+  font-family: var(--slab);
+  color: #fff1c8;
+  background: linear-gradient(#050911, #18121c 50%, #08070a);
+  grid-template-columns: 100%;
+  grid-template-rows: 5.4% 2.6% 38% 10.45% 6% 6% 16% 15.55%;
+}
+.forge.board.machine.campaign {
+  grid-template-rows: 5.4% 2.6% 36.5% 10.45% 6% 4.45% 12.6% 22%;
+}
+.machine.board header {
+  background: linear-gradient(90deg, #192034, #04070e 25% 75%, #192034);
+  z-index: 3;
+}
+.machine.board header .nameplate {
+  background: none;
+  width: 77%;
+  gap: 0;
+  letter-spacing: 0.04cqw;
+  line-height: 0.97;
+  height: 100%;
+}
+.machine header strong {
+  font-weight: 400;
+  white-space: nowrap;
+  transform: scaleX(0.93);
+  text-shadow:
+    0 0.35cqw #652702,
+    0 0 2cqw #000;
+}
+.forge.board.machine header small.gateTrack {
+  font: 3.25cqw/1 var(--slab);
+  gap: 2.2cqw;
+  color: #ffcf7f;
+  letter-spacing: 0.14cqw;
+}
+.machine.board header > button,
+.machine.board header .os-sound-controls {
+  top: 9%;
+  width: 10.4cqw;
+  height: 10.4cqw;
+  right: 2%;
+  border: 0.72cqw ridge #edbe77;
+  border-radius: 1.25cqw;
+  background: linear-gradient(135deg, #180608, #521409 70%, #260805);
+  box-shadow:
+    inset 0 0 1cqw black,
+    0 0 0 1px #29180a;
+}
+.machine.board header > button {
+  left: 2%;
+}
+.machine.board header > button .leaveLabel {
+  display: none;
+}
+.machine .os-sound-controls .os-audio-settings-trigger {
+  position: absolute;
+  inset: 0;
+}
+.machine.board .goal {
+  margin: 0 14%;
+  border: 0.5cqw ridge #ebbc73;
+  background: #080d16;
+  box-shadow: inset 0 0 1cqw #000;
+  border-radius: 1.3cqw;
+  font: 3.5cqw/1 var(--slab);
+  z-index: 2;
+}
+.machine .goal > span {
+  background: none;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 3px #000,
+    -1px 0 #27180c;
+  gap: 1cqw;
+}
+.machine .goal > i {
+  background: linear-gradient(#fff2a0, #eca619 46%, #924800 85%, #ffdb54);
+  box-shadow: inset 0 0 0 1px #bf792b;
+  border-radius: 0.65cqw;
+}
+.machine .furnace {
+  background: #130b0a;
+}
+.machine[data-level='30'] .furnace {
+  --w: 898;
+  --h: 666;
+  --y: 114;
+  background: var(--plate);
+}
+.machine .furnace .watcher {
+  left: 18%;
+  top: 0;
+  width: 64%;
+  height: 76%;
+  mask-image: none;
+  background: none;
+}
+.machine .watcher .oe-portrait {
+  height: 100%;
+  margin: 0;
+  overflow: visible;
+}
+.machine .furnace .watcher .oe-sprite {
+  width: 100%;
+  left: calc(50% - 0.5 * (var(--eye-x) + var(--right-x)));
+  translate: 0 0;
+  filter: drop-shadow(0 0 2cqw #110502);
+}
+.machine .furnace .chapterScene > div {
+  top: 39%;
+  filter: brightness(0.87);
+}
+.machine .furnace .dial {
+  font-family: var(--slab);
+}
+.machine .furnace .needle {
+  transform-origin: 0px 0px;
+}
+.machine .furnace:after {
+  display: none;
+}
+.machine .instrument .embers {
+  mask-image: linear-gradient(black 40%, transparent 90%);
+}
+.machine .instrument .embers i {
+  animation-name: driftingAsh;
+}
+@keyframes driftingAsh {
+  to {
+    transform: translate(6cqw, -100cqh);
+  }
+}
+.machine .loadout-bar {
+  position: absolute;
+  inset: 8% 0 auto;
+  height: 36.5%;
+  padding: 0;
+  background: none;
+  pointer-events: none;
+  display: block;
+}
+.machine .loadout-bar button {
+  pointer-events: auto;
+}
+.machine .loadout-bar .loadout-details,
+.machine .loadout-guide,
+.machine .loadout-limit > * {
+  position: absolute;
+  background: linear-gradient(#441205, #1a0605);
+  border: 0.55cqw ridge #f6cb7f;
+  border-radius: 1.1cqw;
+  text-transform: uppercase;
+  color: #ffedbb;
+  font: 3cqw/1 var(--slab);
+  height: auto;
+  min-width: 0;
+  white-space: nowrap;
+}
+.machine .loadout-bar .loadout-details:not([data-boss]) {
+  top: 21%;
+  left: 3.5%;
+  width: 16%;
+  padding: 0.35cqw 0.3cqw 0.55cqw;
+}
+.machine .loadout-details .hallPortrait {
+  position: absolute;
+  bottom: 88%;
+  z-index: -1;
+  width: 95%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.8cqw ridge #efbf73;
+  box-shadow:
+    0 0 0 0.45cqw #201007,
+    0 0 2cqw #000;
+  background-position-y: 4%;
+  pointer-events: auto;
+}
+.machine .loadout-details small {
+  font: 3.1cqw/1 var(--slab);
+  color: #ffdd99;
+}
+.machine .loadout-bar .loadout-details[data-boss] {
+  top: 37%;
+  left: 2.5%;
+  width: 18%;
+  font-size: 2.6cqw;
+  padding: 0.5cqw 0;
+}
+.machine .loadout-bar .loadout-details[data-boss] small {
+  font-size: 2.7cqw;
+}
+.machine .loadout-bar .loadout-guide {
+  top: 38%;
+  right: 3%;
+  height: 8cqw;
+  width: 8cqw;
+  border-radius: 50%;
+  font-size: 4.8cqw;
+}
+.machine .loadout-bar .loadout-limit {
+  position: static;
+  display: contents;
+}
+.machine .loadout-limit > * {
+  bottom: 1%;
+  padding: 0.65cqw 2.4cqw;
+  font-size: 3.7cqw;
+}
+.machine .loadout-limit span {
+  left: 11%;
+}
+.machine .loadout-limit small {
+  right: 11%;
+}
+.machine .loadout-slots {
+  position: absolute;
+  top: 3%;
+  right: 2%;
+  height: auto;
+  width: 24%;
+  flex-wrap: wrap;
+  gap: 0.4cqw;
+}
+.machine .loadout-bar .loadout-slot {
+  width: 11.4cqw;
+  flex: 0 0 11.4cqw;
+  height: 11.4cqw;
+  border: 0.72cqw ridge #f9c67b;
+  border-radius: 50%;
+  background: radial-gradient(#452628, #07040a 78%);
+  box-shadow: 0 0.3cqw 1cqw #000;
+}
+.machine .loadout-slot .relicArt {
+  width: 88%;
+  height: 88%;
+  align-self: center;
+}
+.machine .loadout-slot .loadout-charge {
+  font-size: 3.1cqw;
+  color: #ffe9af;
+}
+.machine [data-slots='3'] .loadout-slot:first-child {
+  margin-inline: 5cqw;
+}
+.machine .loadout-bar:is([data-slots='5'], [data-slots='6']) .loadout-slots {
+  width: 32%;
+}
+.machine .loadout-bar:is([data-slots='5'], [data-slots='6']) .loadout-slot {
+  height: 10cqw;
+  flex-basis: 10cqw;
+}
+.machine .loadout-change {
+  bottom: 44%;
+  font-size: 4.6cqw;
+}
+.machine.board .math {
+  --w: 898;
+  --y: 780;
+  --h: 183;
+  background: var(--plate);
+  position: relative;
+  align-items: center;
+  padding: 4.3% 0 0;
+  justify-content: center;
+  gap: 23.2%;
+  font: 5cqw/1 var(--slab);
+}
+.machine.board .math > span {
+  position: absolute;
+  top: 39%;
+  height: 45%;
+  width: 20%;
+  min-width: 0;
+  line-height: 1;
+  border: none;
+  box-shadow: none;
+  background: none;
+  transform: none;
+  gap: 0;
+  margin: 0;
+  letter-spacing: -0.2cqw;
+  font-size: 8.5cqw;
+  white-space: nowrap;
+}
+.machine.board .math > span:first-child {
+  left: 11.5%;
+}
+.machine.board .math > span:nth-child(2) {
+  left: 39.7%;
+  min-width: 0;
+}
+.machine.board .math > span:last-child {
+  left: 68.1%;
+  color: #fff196;
+  text-shadow:
+    0 0 1cqw #ffaf0d,
+    0 0 3cqw #ff5700;
+}
+.machine.board .math > span.long {
+  font-size: 5.2cqw;
+}
+.machine.board .math > span small {
+  bottom: 106%;
+  width: 100%;
+  letter-spacing: 0;
+  font: 3.05cqw/1 var(--slab);
+  color: #fff0c6;
+  text-shadow: 0 1px #000;
+}
+.machine.board .math > span:before,
+.machine .tiers button:before,
+.machine .tray:before,
+.machine .fan .paper:before {
+  content: none;
+}
+.machine .tiers {
+  gap: 1.5%;
+  background: #100c0f;
+}
+.machine.board .tiers button {
+  --y: 964;
+  --w: 275;
+  --h: 100;
+  --x: 24;
+  background: var(--plate);
+  width: 30.8%;
+  height: 100%;
+  border: none;
+  box-shadow: none;
+  font: 3.35cqw/1 var(--slab);
+  padding: 0 0 0 10.7%;
+  color: #fff0ca;
+  white-space: nowrap;
+}
+.machine .tiers button.FLIP {
+  --x: 306;
+  --w: 268;
+}
+.machine .tiers button.JACKPOT {
+  --x: 579;
+  --w: 290;
+  font-size: 3.08cqw;
+}
+.machine .tiers aside {
+  font: 4.7cqw/1.05 Forge;
+}
+.machine.campaign .tray {
+  --w: 898;
+  --h: 75;
+  --y: 1066;
+  background: var(--plate);
+  margin: 0;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  justify-content: space-between;
+  font: 3.1cqw/1 var(--slab);
+}
+.machine.campaign .pile,
+.machine.campaign .stack {
+  width: 26%;
+  justify-content: center;
+  font: 3.2cqw/1 var(--slab);
+  white-space: nowrap;
+}
+.machine .stack:before {
+  display: none;
+}
+.machine.campaign .tray .prompt {
+  max-width: 34%;
+  font: 3.2cqw/0.96 var(--slab);
+  color: #fff0be;
+}
+.machine.campaign .tray .prompt:has(.cashGate) {
+  max-width: 40%;
+}
+.machine .tray .cashGate {
+  padding: 0.4cqw 1cqw;
+  font-size: 4.5cqw;
+}
+.machine.campaign .holding {
+  display: block;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+.machine.campaign .holding > div:first-child {
+  position: absolute;
+  bottom: 94%;
+  left: 1%;
+  font: 3.8cqw/1 Forge;
+  color: #fff094;
+  z-index: 2;
+  background: #180706;
+}
+.machine .fan {
+  padding: 0 1.7%;
+  gap: 0.65cqw;
+}
+.machine.board .fan .paper,
+.machine .fan .emptySocket {
+  --x: 18;
+  --y: 1145;
+  --w: 144;
+  --h: 203;
+  background: var(--plate);
+  flex: 0 0 calc((100% + 0.65cqw) / var(--capacity) - 0.65cqw);
+  height: 95%;
+  width: auto;
+  font: 3.9cqw/0.9 var(--slab);
+  border: 0;
+  box-shadow: none;
+}
+.machine .fan .paper.unsafe {
+  box-shadow:
+    inset 0 0 0 0.5cqw #dc3a1b,
+    0 0 1.1cqw #e73315;
+}
+.machine .fan .paper.good {
+  box-shadow:
+    inset 0 0 0 0.6cqw #ffc229,
+    0 0 1.3cqw #ffa500;
+}
+.machine .fan .paper.royal {
+  color: #fff1b7;
+  background: radial-gradient(#7d336e, #270d24);
+  border: 0.6cqw ridge #ffa748;
+}
+.machine.board .fan .paper b {
+  font-size: 7.3cqw;
+  transform: scaleX(0.87);
+}
+.machine.board .fan .paper.wide b {
+  font-size: 6cqw;
+}
+.machine.board .fan:has(:nth-child(7)) .paper b {
+  font-size: 5.7cqw;
+}
+.machine.board .fan:has(:nth-child(7)) .paper.wide b {
+  font-size: 4.7cqw;
+}
+.machine .fan .paper .cardCorner {
+  top: 6%;
+  left: 8%;
+  line-height: 1;
+  background: #fff0cf;
+  border-radius: 0.4cqw;
+}
+.machine .fan .paper .cardCorner.lower {
+  inset: auto 8% 6% auto;
+  transform: rotate(180deg);
+}
+.machine .fan .paper.royal .cardCorner {
+  background: none;
+}
+.machine .emptySocket,
+.machine.board .pile .backs,
+.machine.board.dealing .paper:after {
+  --x: 756;
+  --y: 1149;
+  --w: 126;
+  --h: 196;
+  background: var(--plate);
+  border: none;
+  border-radius: 1cqw;
+}
+.machine .fan .emptySocket {
+  --x: 756;
+  --y: 1149;
+  --w: 126;
+  --h: 196;
+  display: grid;
+  place-items: center;
+  color: transparent;
+}
+.machine .pile .paper {
+  --x: 18;
+  --y: 1145;
+  --w: 144;
+  --h: 203;
+  background: var(--plate);
+  border: 0;
+}
+.machine.campaign .os8-controls {
+  padding: 0;
+  gap: 1%;
+  grid-template-rows: 55% 44%;
+}
+.machine.campaign .os8-actions,
+.machine.campaign .os8-abilities {
+  padding: 0 0.8%;
+  gap: 0.65cqw;
+  grid-auto-rows: 100%;
+  align-items: stretch;
+}
+.machine.board .os8-actions button,
+.machine.board footer button.metal {
+  --x: 7;
+  --y: 1359;
+  --w: 288;
+  --h: 209;
+  background: var(--plate);
+  border: 0;
+  box-shadow: none;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+  isolation: isolate;
+  color: #ffefce;
+  overflow: visible;
+}
+.machine.board .os8-actions button.os8-summon {
+  --x: 302;
+  --w: 292;
+}
+.machine.board .os8-actions button.os8-bank,
+.machine.board footer button.metal.bank {
+  --x: 600;
+  --w: 293;
+}
+.machine.board .os8-actions button b,
+.machine.board footer button.metal > b {
+  position: absolute;
+  inset: 42% 0 auto;
+  display: block;
+  font: 5.5cqw/1 var(--slab);
+  text-align: center;
+  text-shadow: 0 0.4cqw 0.4cqw #130609;
+  letter-spacing: 0;
+  transform: scaleX(0.95);
+}
+.machine.board .os8-actions button.os8-summon b {
+  font-size: 5.15cqw;
+}
+.machine.board .os8-actions button > small,
+.machine.board .os8-actions button.os8-flip:not(:has(.os8-next-flip-card)) .flipCount,
+.machine.board footer button.metal > span {
+  position: absolute;
+  inset: 69% 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65cqw;
+  font: 3.25cqw/1 var(--slab);
+  color: #ffebc4;
+  white-space: nowrap;
+  transform: none;
+  height: 18%;
+}
+.machine.board .os8-actions .os8-flip:not(:has(.os8-next-flip-card)) .flipCount:after {
+  content: ' LEFT';
+}
+.machine.board .os8-actions .os8-flip > small,
+.machine.board .os8-actions button.os8-summon:enabled > small {
+  font-size: 2.78cqw;
+}
+.machine.board .os8-actions button.os8-summon:disabled > small {
+  font: 3.5cqw/1 Forge;
+  margin: 0;
+}
+.machine.board .os8-actions button.os8-bank small .os-gold-amount,
+.machine.board .os8-actions button.os8-summon small .os-gold-amount {
+  font: inherit;
+}
+.machine.board .os8-actions button.os8-bank > em,
+.machine.board footer button.bank small {
+  position: absolute;
+  inset: 2% 9% auto;
+  background: #301505ef;
+  border: 1px solid #ebae56;
+  color: #ffebb4;
+  font: 3.55cqw/1 Forge;
+  white-space: nowrap;
+  padding: 0.3cqw 0;
+  transform: none;
+}
+.machine.board .os8-actions button.os8-bank > em.wardenReady {
+  background: #0c463c;
+  color: #aeffef;
+}
+.machine.board .os8-actions button.os8-flip:has(.os8-next-flip-card) {
+  background: radial-gradient(#8e1d16, #310405);
+  border: 0.7cqw ridge gold;
+  flex-direction: row;
+}
+.machine.board .os8-actions button.os8-flip:has(.os8-next-flip-card) .flipCount {
+  font-size: 6cqw;
+}
+.machine.board footer {
+  justify-content: center;
+  padding: 0.65cqw 2% 1.5cqw;
+}
+.machine.board footer button.metal {
+  max-width: 40%;
+}
+.machine.board footer button.metal > b {
+  font-size: 6.4cqw;
+}
+.machine.board .os8-abilities button.os8-ability {
+  --x: 11;
+  --y: 1594;
+  --w: 222;
+  --h: 135;
+  background: var(--plate);
+  border: 0;
+  box-shadow: none;
+  font: 3cqw/1 var(--slab);
+  padding: 0 0 0 11cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  position: relative;
+}
+.machine.board .os8-abilities button.os8-ability-polarity {
+  --x: 234;
+  --w: 224;
+}
+.machine.board .os8-abilities button.os8-ability-shield {
+  --x: 459;
+  --w: 204;
+}
+.machine.board .os8-abilities button.os8-history-button {
+  --x: 665;
+  --w: 220;
+}
+.machine.board .os8-abilities button.os8-ability > .os8-ability-pixel-icon {
+  display: none;
+}
+.machine.board .os8-abilities button.os8-ability > span,
+.machine.board .os8-abilities button.os8-ability > b,
+.machine.board .os8-abilities button.os8-ability .os-gold-amount {
+  font: 2.7cqw/1 var(--slab);
+  color: #ffe7b2;
+  letter-spacing: 0;
+  transform: scaleX(0.92);
+}
+.machine.board .os8-abilities button.os8-ability > b {
+  font-size: 3.3cqw;
+}
+.machine.board .os8-abilities button.os8-ability[data-armed] {
+  filter: brightness(1.35);
+  box-shadow: inset 0 0 2cqw #ffa600;
+}
+.machine.board .os8-abilities button.os8-history-button b {
+  background: #0b0c13;
+  padding: 1cqw 1.3cqw 2.4cqw;
+  border-radius: 0.7cqw;
+  z-index: 1;
+}
+.machine.board .os8-abilities:not(:has(:nth-child(4))) button.os8-ability {
+  --plate: linear-gradient(145deg, #231929, #0c0708);
+  border: 0.48cqw ridge #cb8844;
+  display: flex;
+  flex-flow: row;
+  gap: 2cqw;
+  padding: 0;
+}
+.machine.board
+  .os8-abilities:not(:has(:nth-child(4)))
+  button.os8-ability
+  > .os8-ability-pixel-icon {
+  display: block;
+  width: 8cqw;
+  height: 8cqw;
+}
+.machine.board .os8-abilities:not(:has(:nth-child(4))) button.os8-ability > span {
+  font-size: 3.2cqw;
+}
+.machine .gateGem {
+  width: 1.7cqw;
+  height: 1.7cqw;
+  transform: rotate(45deg);
+  background: linear-gradient(135deg, #fffada, #da8f28);
+}
+.machine.board header .os-audio-settings-trigger {
+  border: none;
+  background: none;
+  opacity: 1;
+}
+.machine .paper .cardCorner svg,
+.machine .paper b svg {
+  height: 0.82em;
+  width: 0.82em;
+  vertical-align: baseline;
+}
+.machine.board .fan .paper .cardCorner {
+  line-height: 1;
+  background: transparent;
+  top: 7%;
+  left: 7%;
+  letter-spacing: -0.25cqw;
+}
+.machine.board .fan .paper .cardCorner.lower {
+  inset: auto 7% 7% auto;
+}
+.machine.board .fan .paper .cardCorner svg {
+  margin-left: 0.17cqw;
+}
+.machine.board .fan .paper:not(.royal) .cardCorner {
+  background: var(--fc-light, #fff1d5);
+  box-shadow: 0 0 0.45cqw var(--fc-light, #fff1d5);
+}
+.machine.board .fan .paper:not(.royal) b {
+  font-size: 7.8cqw;
+}
+.machine.board .fan .paper.wide:not(.royal) b {
+  font-size: 6cqw;
+}
+.machine.board .fan:has(:nth-child(7)) .paper:not(.royal) b {
+  font-size: 6.4cqw;
+}
+.machine.board .fan:has(:nth-child(7)) .paper.wide:not(.royal) b {
+  font-size: 4.9cqw;
+}
+.machine.board .os8-actions button.os8-summon:disabled {
+  background: var(--plate);
+  filter: saturate(0.4) brightness(0.75);
+  color: #fff1c4;
+}
+.machine.board .os8-actions button.os8-summon > small {
+  margin: 0;
+}
+.machine.board .os8-actions button.os8-summon:enabled small {
+  transform: scaleX(0.92);
+}
+.machine.board .os8-actions button.os8-bank:has(em) small {
+  font: 3.3cqw/1 var(--slab);
+}
+.machine.board .os8-actions button.os8-bank:has(em) b {
+  font: 5.5cqw/1 var(--slab);
+  transform: scaleX(0.95);
+}
+.machine.board .os8-abilities button.os8-ability-polarity:after {
+  content: '+ −';
+  position: absolute;
+  left: 8%;
+  width: 37%;
+  font: 3.6cqw/1 var(--slab);
+  text-shadow: 0 1px 2px black;
+  white-space: nowrap;
+}
+.machine.board .os8-abilities:not(:has(:nth-child(4))) button:after {
+  display: none;
+}
+.machine.board .os8-abilities button.os8-history-button > span {
+  transform: scaleX(0.78);
+}
+.machine.board .os8-abilities button.os8-ability > span {
+  letter-spacing: -0.06cqw;
+}
+.machine.board footer .metal.flip .openingCount {
+  font: 3.8cqw/1 var(--slab);
+}
+.machine.board .pile .backs {
+  box-shadow:
+    -0.5cqw 0.5cqw #9e712e,
+    -1cqw 1cqw #260e03;
+}
+.machine.board .pile .paper b {
+  font-size: 6cqw;
+}
+.machine.board .fan .emptySocket {
+  color: #f4ce8e;
+  font-size: 6cqw;
+  background-color: #130d08;
+  background-blend-mode: luminosity;
+  box-shadow: inset 0 0 0 1px #977036;
+}
+.machine.board .fan .emptySocket:after {
+  content: '';
+  position: absolute;
+  inset: 27% 18%;
+  background: #120f13;
+  border-radius: 50%;
+  z-index: -1;
+}
+.machine.board .fan .emptySocket {
+  position: relative;
+  isolation: isolate;
+}
+.machine .furnace .dial .needle {
+  filter: none;
+}
+.machine .furnace .dial .fireball {
+  filter: drop-shadow(0 0 10px #ff5600);
+}
+.machine .furnace.danger .dial .fireball {
+  filter: drop-shadow(0 0 19px #ff2d00);
+}

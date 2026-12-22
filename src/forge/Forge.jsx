@@ -2,8 +2,7 @@ import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
 import Loadout from '../premium/Loadout.jsx';
-import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
-import atlas from './atlas.webp';
+import { Dial } from './Dial.jsx';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { royalRank } from '../external/overswingRoyals.js';
 import AbilityIcon from '../external/OverswingAbilityIcon.jsx';
@@ -90,186 +89,36 @@ function Coin() {
   return <GameIcon kind="gold" className="mint"/>;
 }
 
-function arc(from, to) {
-  const point = (a) =>
-    [470 + 281 * Math.sin((a * Math.PI) / 180), 550 - 281 * Math.cos((a * Math.PI) / 180)].join(' ');
-  return 'M' + point(from) + ' A281 281 0 0 ' + (from < to ? 1 : 0) + ' ' + point(to);
+export function Furnace({position, limit=10, guide=false, preview, reaction, level}) {
+  return <div className={'furnace' + (Math.abs(position)>=limit-2?' danger':'')}
+    role="img" aria-label={'Pendulum '+sign(position)+' of ±'+limit}>
+    <Dial {...{position,limit,guide,preview,reaction,level}}/>
+    <Sparks/>
+  </div>;
 }
-export function Furnace({ position, limit = 10, guide = false, preview, reaction, level }) {
-  const angle = (85 * position) / limit;
-  const danger = Math.abs(position) >= limit - 2;
-  return (
-    <div
-      className={'furnace' + (danger ? ' danger' : '')}
-      role="img"
-      aria-label={'Pendulum ' + sign(position) + ' of ±' + limit}
-    >
-      <Sparks />
-      {reaction && (
-        <div key={position} className={'watcher ' + reaction} aria-hidden="true">
-          <EnemyPortrait level={level} alt="" />
-        </div>
-      )}
-      <svg viewBox="0 0 941 600" preserveAspectRatio="none" aria-hidden="true">
-        <defs>
-          <radialGradient id="spark">
-            <stop stopColor="#fff" />
-            <stop offset=".23" stopColor="#fff58b" />
-            <stop offset=".5" stopColor="#ff9400" />
-            <stop offset="1" stopColor="#ff3000" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="face">
-            <stop stopColor="#201f2d" />
-            <stop offset=".499" stopColor="#110e19" />
-            <stop offset=".5" stopColor="#300815" />
-            <stop offset="1" stopColor="#730713" />
-          </linearGradient>
-        </defs>
-        <path d="M63 550 A407 407 0 0 1 877 550Z" fill="url(#face)" />
-        <defs>
-          <clipPath id="patina">
-            <path d="M63 550 A407 407 0 0 1 877 550Z" />
-          </clipPath>
-        </defs>
-        <g clipPath="url(#patina)" opacity=".55">
-          <svg
-            x="63"
-            y="143"
-            width="407"
-            height="407"
-            viewBox="100 186 65 74"
-            preserveAspectRatio="none"
-          >
-            <image href={atlas} width="370" height="657" />
-          </svg>
-          <svg
-            x="470"
-            y="143"
-            width="407"
-            height="407"
-            viewBox="201 181 49 70"
-            preserveAspectRatio="none"
-          >
-            <image href={atlas} width="370" height="657" />
-          </svg>
-        </g>
-        {[-1, 1].map((n) => (
-          <path
-            key={n}
-            d="M470 550 L64 550 A406 406 0 0 1 85 422Z"
-            fill="#fa1a17"
-            opacity=".27"
-            transform={'translate(470 0) scale(' + n + ' 1) translate(-470 0)'}
-          />
-        ))}
-        <path
-          d="M470 158V550"
-          className={guide ? 'lessonCenter' : ''}
-          stroke={guide ? '#ffcc46' : '#873625'}
-          strokeWidth={guide ? 6 : 3}
-          strokeDasharray={guide ? '20 13' : 'none'}
-        />
-        {Array.from({ length: limit * 2 + 1 }, (_, i) => {
-          const n = i - limit,
-            a = (n * 85) / limit;
-          return (
-            <g
-              key={n}
-              transform={'rotate(' + a + ' 470 550)'}
-              fill={Math.abs(n) >= limit - 1 ? '#ff9560' : '#ffedc6'}
-            >
-              <path d="M466 146h8v20h-8z" />
-              {n < limit && <path d="M493 147h4v9h-4z M513 149h4v9h-4z" opacity=".5" />}
-              {
-                <text
-                  x="470"
-                  y="207"
-                  textAnchor="middle"
-                  transform={'rotate(' + -a + ' 470 193)'}
-                  fontSize="42"
-                >
-                  {sign(n)}
-                </text>
-              }
-            </g>
-          );
-        })}
-        {preview != null && (
-          <path
-            className="route"
-            d={arc(angle, (85 * preview) / limit)}
-            stroke="#ffdb5c"
-            strokeWidth="7"
-            strokeDasharray="13 12"
-            fill="none"
-          />
-        )}
-        <g className="needle" style={{ transform: 'rotate(' + angle + 'deg)' }}>
-          {Array.from({ length: 14 }, (_, i) => (
-            <g key={i}>
-              <rect
-                x={i % 2 ? 464 : 459}
-                y={266 + i * 20}
-                width={i % 2 ? 12 : 22}
-                height="29"
-                rx="6"
-                fill="#3f160c"
-                stroke="#b35216"
-                strokeWidth="5"
-              />
-              <path
-                d={'M' + (i % 2 ? 466 : 461) + ' ' + (287 + i * 20) + 'v-16h9'}
-                stroke="#ffdf79"
-                strokeWidth="5"
-                fill="none"
-              />
-            </g>
-          ))}
-          <g className="fireball">
-            <circle cx="470" cy="263" r="58" fill="url(#spark)" />
-            <circle cx="470" cy="263" r="23" stroke="#ffbd32" strokeWidth="5" fill="#fff79c" />
-            <path
-              d="M448 271L432 249L451 259L462 218L479 258L501 234L490 273Z"
-              fill="#ffdf64"
-              className="lick"
-            />
-            <circle cx="470" cy="263" r="13" fill="#fff" />
-          </g>
-          <g transform={'rotate(' + -angle + ' 470 338)'}>
-            <rect
-              x="436"
-              y="316"
-              width="68"
-              height="44"
-              fill="#320d0b"
-              stroke="#ffb334"
-              strokeWidth="4"
-            />
-            <text x="470" y="352" textAnchor="middle" fontSize="43" fill="#fff2bf">
-              {sign(position)}
-            </text>
-          </g>
-        </g>
-      </svg>
-      <div className="pivot" />
-    </div>
-  );
-}
+
+const suits = [
+  'M8 15C6 12 0 9 0 5C0 0 6 -1 8 4C10 -1 16 0 16 5C16 9 10 12 8 15',
+  'M8 0L15 8L8 16L1 8Z',
+  'M8 0C6 3 0 6 0 10C0 14 5 15 7 11L5 16H11L9 11C11 15 16 14 16 10C16 6 10 3 8 0',
+  'M5 7A4 4 0 1 1 11 7A3.8 3.8 0 1 1 9 12L11 16H5L7 12A3.8 3.8 0 1 1 5 7',
+];
 
 function PlayingCard({ id, mini = false, cue, style, hidden, kind = '', ...props }) {
   const queen = royalRank(id) === 'Q';
   const face = queen ? 'Q' : label(id),
     value = signed(id);
+  const corner = queen ? face : <>{face.slice(0,-1)}<svg aria-hidden="true" viewBox="0 0 16 16"><path fill="currentColor" d={suits[suit(id)]}/></svg></>;
   const Tag = mini ? 'span' : 'button';
   return (
     <Tag
       {...props}
       style={style}
-      className={'paper ' + kind + (!queen && suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
+      className={'paper ' + (queen || Math.abs(value)>=10 ? 'wide ' : '') + kind + (!queen && suit(id) < 2 ? ' red' : '') + (hidden ? ' flying' : '')}
     >
-      <span className="cardCorner">{face}</span>
-      <b>{mini ? face.slice(-1) : queen ? '±12' : sign(value)}</b>
-      <span className="cardCorner lower">{face}</span>
+      <span className="cardCorner">{corner}</span>
+      <b>{mini ? corner : queen ? '±12' : sign(value)}</b>
+      <span className="cardCorner lower">{corner}</span>
       {cue && <Finger />}
     </Tag>
   );
@@ -408,7 +257,7 @@ export function ForgeBoard({
   return (
     <main
       className={
-        'forge board gate' +
+        'forge board machine gate' +
         gate +
         (run.opening ? '' : ' campaign') +
         ' ' +
@@ -421,14 +270,17 @@ export function ForgeBoard({
         (ready ? ' ready' : '') +
         (d.T >= goal && run.opening ? ' brokenGate' : '')
       }
+      data-level={level}
       onClick={() => setDetail('')}
     >
       <header>
         <button aria-label="Exit level" onClick={onBack}>
-          <span className="leaveLabel">EXIT</span>
+          <svg viewBox="0 0 32 32" width="74%" height="74%" aria-hidden="true">
+            <path fill="#ffde94" d="M3 4H19V10H16V7H12V30L3 27ZM14 14H23V9L31 16L23 23V18H14ZM16 22H19V27H16Z"/>
+          </svg>
         </button>
         <div className="nameplate">
-          {opponent.name}
+          <strong style={{fontSize:Math.min(6.85,108/opponent.name.length)+"cqw"}}>{opponent.name}</strong>
           <GateTrack level={level} gate={run.encounterIndex+1} mode={run.mode} wave={run.wave} />
         </div>
         <Sound sound={sound} />
@@ -436,7 +288,7 @@ export function ForgeBoard({
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          <Score value={d.T} delay={335} emphasis={level === 1} gold /> / {goal}
+          <Score value={d.T} delay={335} emphasis={level === 1} gold /> / {goal.toLocaleString('en-US')}
         </span>
       </div>
       {!run.opening && <Loadout run={run} rules={rules} mirror={mirror} help={help}/>}
@@ -465,10 +317,10 @@ export function ForgeBoard({
         className="math"
         data-shield={run.wildShieldArmed?'active':last?.shielded?'saved':undefined}
         role="group"
-        aria-label={'Pot ' + pot + ', multiplier ' + multiplier + ', payout ' + payout}
+        aria-label={'Pot ' + pot + ', multiplier ' + multiplier + ', gross payout ' + pot * multiplier + ', bank ' + payout}
       >
         <Score value={pot} emphasis={level === 1}>
-          <small>{run.wildShieldArmed&&<AbilityIcon kind="shield"/>}POT</small>
+          <small ref={run.opening ? null : refs.cards}>{run.wildShieldArmed&&<AbilityIcon kind="shield"/>}POT</small>
         </Score>
         ×
         <Score
@@ -478,10 +330,9 @@ export function ForgeBoard({
         >
           <small>MULTIPLIER</small>
         </Score>
-        {payout === pot * multiplier ? '=' : '→'}
-        <Score value={payout} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
+        =
+        <Score value={pot * multiplier} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
           <small>PAYOUT</small>
-          <Coin />
         </Score>
       </div>
       <div className="tiers">
@@ -505,9 +356,9 @@ export function ForgeBoard({
         {detail && <aside role="status">{detail}</aside>}
       </div>
       <section className="tray" ref={refs.pot}>
-        <div className="pile" ref={refs.cards}>
-          {gate > 1 && !beforeHand && 'POT'}
-          {cards.map((id, i) => (
+        <div className="pile" ref={run.opening ? refs.cards : null}>
+          {!run.opening ? 'HAND '+d.hand.length+'/'+d.handCap : gate > 1 && !beforeHand && 'POT'}
+          {run.opening && cards.map((id, i) => (
             <PlayingCard
               key={id}
               mini
@@ -526,7 +377,7 @@ export function ForgeBoard({
         </div>
         <div className="stack" ref={run.opening ? refs.discard : null}>
           DECK
-          <br />
+          {run.opening ? <br/> : ' '}
           {d.deck.length - d.pos}
         </div>
       </section>
@@ -537,11 +388,11 @@ export function ForgeBoard({
               gate !== 3 && lesson ? handLesson() : 'YOUR HAND'
             ) : (
               <>
-                HAND {d.hand.length}/{d.handCap} {d.crownBonus > 0 && ' · CROWN +' + d.crownBonus + '%'}
+                {d.crownBonus > 0 && 'CROWN +' + d.crownBonus + '%'}
               </>
             )}
           </div>
-          <div className="fan" ref={refs.hand}>
+          <div className="fan" style={{"--capacity":Math.max(6,d.handCap)}} ref={refs.hand}>
             {d.hand.map((id, index) => {
               const mirror = royalRank(id) === 'Q';
               const value = mirror ? (d.S > 0 ? -12 : 12) : signed(id);
@@ -575,6 +426,8 @@ export function ForgeBoard({
                 />
               );
             })}
+            {!run.opening && Array.from({length:d.handCap-d.hand.length},(_,i)=>
+              <span className="emptySocket" key={'empty'+i} aria-hidden="true">+</span>)}
           </div>
           {legal.some((a) => a.type === 'carry') && (
             <div className="keep-royal">
@@ -598,7 +451,7 @@ export function ForgeBoard({
             disabled={!canFlip}
             onClick={flip}
           >
-            {flipsLeft != null && <>FLIP <span className="flipCount">{flipsLeft}</span></>}
+            <b>FLIP</b><span className="openingCount">{flipsLeft != null ? flipsLeft+' LEFT' : 'DRAW'}</span>
             {flipCue && <Finger />}
           </button>
           {(gate !== 1 || canBank || last?.type === 'bank') && (
@@ -608,7 +461,7 @@ export function ForgeBoard({
               disabled={!canBank || locked}
               onClick={bank}
             >
-              BANK
+              <b>BANK</b>
               <span>
                 <Coin />+{payout}
               </span>

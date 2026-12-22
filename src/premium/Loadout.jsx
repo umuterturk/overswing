@@ -4,6 +4,7 @@ import {bossFor,heroFor} from '../external/overswingEncounters.js';
 import {LAST_FLAME_RELICS} from '../external/overswingJourneyContent.js';
 import {journeyCanMirror,canFinishGate} from '../external/overswingJourney.js';
 import {relicStatus} from '../external/overswingRelics.js';
+import {label} from "../external/engines.js";
 import RelicArt from './RelicArt.jsx';
 import './loadout.css';
 
@@ -35,6 +36,7 @@ function LoadoutSheet({run,rules,selected,hero,boss,close,mirror,help}){
           {rules.bankTax>0&&' · BANK TAX '+rules.bankTax+'%'}
           {rules.maxFlips&&' · FLIPS '+deal.flips+'/'+rules.maxFlips}
         </small>
+        {deal.pot.length>0&&<p><b>CARDS IN POT</b>{deal.pot.map(id=>label(id)).join(" · ")}</p>}
         {phoenix&&<p>Recovery is capped at 60% of the lost Pot or 24 points, whichever is smaller.</p>}
         {relics.map(id=>{
           const r=LAST_FLAME_RELICS[id],state=relicStatus(id,deal,run.encounter.relicUses);
@@ -69,9 +71,9 @@ export default function Loadout({run,rules,mirror,help}){
   // Count game actions rather than renders, so an unrelated animation or
   // sound-setting change cannot restart the arrival flash.
   const step=[deal.pos,deal.hand.join('.'),deal.bankCount,deal.swingNo].join('/');
-  return <div className="loadout-bar">
+  return <div className="loadout-bar" data-slots={ids.length}>
     <button type="button" className="loadout-limit" onClick={()=>setSelected('rules')} aria-label="Gate rules and build">
-      <span>LIMIT ±{rules.snapLimit||10}</span>
+      <span>SNAP ±{rules.snapLimit||10}</span>
       {rules.bankTax>0&&<small>TAX {rules.bankTax}%</small>}
     </button>
     <div className="loadout-slots" role="group" aria-label="Equipped relics">
@@ -88,10 +90,10 @@ export default function Loadout({run,rules,mirror,help}){
         </button>;
       })}
     </div>
-    {(!boss||ids.length<=3)&&<button className="loadout-details" type="button" onClick={()=>setSelected('hero')}
+    <button className="loadout-details" type="button" onClick={()=>setSelected('hero')}
       aria-label="Hero and build">
-      <span>{hero.name} ›</span><small>{challenge?.heroCount||0} / {hero.limit}</small>
-    </button>}
+      <i className={'hallPortrait '+hero.id}/><span>{hero.name}</span><small>{challenge?.heroCount||0} / {hero.limit}</small>
+    </button>
     {boss&&<button className="loadout-details" type="button" onClick={()=>setSelected('boss')}
       data-boss aria-label="Boss ability and build">
       <span>BOSS ›</span><small>{canFinishGate(run)?'CLEAR':'SNAP +'+bossPenalty(run.levelNumber)}</small>

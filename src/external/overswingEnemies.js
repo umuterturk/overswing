@@ -11,7 +11,7 @@ const lights=[
   [54,29,68,29,'beast'],[58,22,68,22,'beast'],[55,19,63,19,'spirit'],
   [49,10,58,10,'iron'],[60,17,70,17,'fire'],[49,17,57,17,'iron'],
   [43,16,52,16,'spirit'],[46,26,56,26,'fire'],[46,27,58,27,'spirit'],
-  [52,23,64,24,'beast'],[49,27,58,27,'fire'],[46,26,53,26,'iron']
+  [52,23,64,24,'beast'],[49,27,58,27,'fire'],[47,25,53,25,'iron']
 ];
 export const OVERSWING_ENEMIES=Object.freeze([
   ['THE ASH BUTCHER','No one leaves the furnace whole.'],

@@ -8,7 +8,7 @@ import boss from './gate3.webp';
 import hall from './forge.webp';
 import './gates.css';
 
-const gateIcons=['ash_gate','the_furnace','ember_keeper'];
+
 const doors=[
   {art:outer,name:'OUTER GATE',x:58,y:241,bottom:765,lock:535},
   {art:furnace,name:'FURNACE GATE',x:58,y:229,bottom:762,lock:481},
@@ -18,11 +18,7 @@ const doors=[
 export function GateTrack({level,gate,mode,wave}){
   return <small className="gateTrack" aria-label={'Level '+level+', gate '+gate+' of 3'}>
     {mode==='daily'?'DAILY':mode==='endless'?'WAVE '+wave:'LV '+level}
-    {doors.map(({name},i)=><GameIcon kind={gateIcons[i]} key={name}
-      className={i+1===gate?'current':i<gate?'cleared':'barred'}>
-      {i+1<gate&&<path d="M18 55L41 78L86 25" fill="none" stroke="#fff6ae" strokeWidth="16"/>}
-    </GameIcon>)}
-    {doors[gate-1].name}
+    <span aria-hidden="true" className="gateGem"/> GATE {gate}/3
   </small>;
 }
 

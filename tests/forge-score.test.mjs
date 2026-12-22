@@ -57,6 +57,20 @@ test('risk counts unseen cards, observes strict boundaries, shields, flip caps a
   assert.ok(overswingTension({ ...danger, multiplier: 1 }) < risk);
   assert.equal(overswingTension({ ...danger, deal: { ...d, T: 800 } }), 0.06);
 });
+test('scouting changes the score using only the next visible FLIP, even at the narrowest limit', () => {
+  const d = { ...newOverswing({ seed: 17 }).deal, S: 7, deck: { length: 40 } };
+  const safe = { ...d, scoutNext: 20, scoutSecond: 0 };
+  const danger = { ...d, scoutNext: 0, scoutSecond: 20 };
+  assert.equal(snapProbability(safe, 7), 0);
+  assert.equal(snapProbability(danger, 7), 1);
+  assert.equal(snapProbability(danger, 8), 0);
+  assert.equal(snapProbability(danger, 7, 0), 0);
+  const mix = (deal) => arrangement(3, overswingTension({
+    deal, gateLevel: 90, rules: { snapLimit: 7 }
+  }));
+  assert.ok(mix(danger)[1] > mix(safe)[1]);
+});
+
 test('musical cues respect Shield, jackpot, and settlement', () => {
   assert.equal(phraseFor({ type: 'flip', snap: true, shielded: true }), 'block');
   assert.equal(phraseFor({ type: 'flip', snap: true }), 'snap');

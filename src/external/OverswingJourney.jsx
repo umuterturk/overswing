@@ -1,17 +1,23 @@
+import Hall,{Portrait,TrialResult} from '../premium/Hall.jsx';
+import {bossFor} from './overswingEncounters.js';
+import {gameSession} from '../premium/showcase.js';
+import {builds,chronicle} from '../premium/codex.js';
+import {startChallenge,journeyGateGoal,journeyRerollPrice} from './overswingJourney.js';
 import {recoveryTier} from '../forge/deals.js';
 import {GatePassage} from '../forge/Gates.jsx';
 import Discovery from '../forge/Discovery.jsx';
 import Victory from '../forge/Victory.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ForgeHome,GateResult} from '../forge/Forge.jsx';
-import {gateGoal,startOpening,debugSession,starterOptions,exitJourney,canFinishGate} from './overswingJourney.js';
+import {startOpening,starterOptions,exitJourney,canFinishGate} from './overswingJourney.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import OverswingPlay from './OverswingPlay.jsx';
 import OverswingCampaignMap from './OverswingCampaignMap.jsx';
 import OverswingMarket from './OverswingMarket.jsx';
 import OverswingGateBriefing from './OverswingGateBriefing.jsx';
-import OverswingEnemyIntro from './OverswingEnemy.jsx';
+import {opponentForLevel} from './overswingEnemies.js';
+import OverswingEnemyIntro,{EnemyPortrait} from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
 import strongbox from '../forge/strongbox.webp';
@@ -28,7 +34,7 @@ import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 import {
   startJourney,stepJourney,isValidJourney,recordJourneyProgress,
   EMPTY_JOURNEY_PROGRESS,validJourneyProgress,journeyRunScore,recordJourneyGold,
-  journeyGoldBalance,journeyRelicPrice,journeyEarnedGold,journeyRetryPrice,
+  journeyGoldBalance,journeyRetryPrice,
   journeyCanRetry,RETRY_PRICE_RATES,restoreJourneyProgress,restoreJourneyRun,
   journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,marketWildPrice,resetJourneyAtLevel
 } from './overswingJourney.js';
@@ -39,7 +45,7 @@ import './overswingVisualFix.css';
 
 const RUN_KEY='card-game-lab.overswing.journey.v1';
 const PROFILE_KEY='card-game-lab.overswing.journey-profile.v1';
-const fmt=n=>Number(n).toLocaleString('en-US');
+
 function WildReward({run,onPick}){
   const options=starterOptions(run.levelNumber,run.mastered);
   if(options.length===1){
@@ -71,82 +77,61 @@ function WildReward({run,onPick}){
 function readSaved(key){
   try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}
 }
-function Relic({id,selected=false,used=false,onClick,price=0,affordable=true}){
-  const r=LAST_FLAME_RELICS[id];
-  if(!r)return null;
-  const content=<><span className="oj-relic-symbol" aria-hidden="true"><GameIcon kind={id}/></span>
-    <span className="oj-relic-copy"><strong>{r.title}</strong>
-      <small>{r.description}</small>{used&&<em>USED THIS GATE</em>}</span>
-    {onClick&&<span className="oj-relic-pick">{affordable?'BUY':'NEED'}<strong><GoldAmount value={price}/></strong></span>}</>;
-  return onClick?
-    <button className={'oj-relic '+(selected?'oj-relic-selected':'')} type="button" onClick={onClick} disabled={!affordable} aria-label={'Buy '+r.title+' for '+fmt(price)+' Gold'}>{content}</button>:
-    <div className={'oj-relic '+(used?'oj-relic-used':'')}>{content}</div>;
-}
-function Route({run,compact=false}){
-  const current=run?.encounterIndex??0;
-  return <div className={'oj-route '+(compact?'oj-route-compact':'')} aria-label="Three-gate journey">
-    {LAST_FLAME.encounters.map((e,index)=><React.Fragment key={e.id}>
-      {index>0&&<div className="oj-route-line" aria-hidden="true"/>}
-      <div className={'oj-route-node '+(index===current?'oj-route-current':'')+(index<current?' oj-route-done':'')}>
-        <span className="oj-route-icon"><GameIcon kind={e.id}/></span>
-        {!compact&&<><strong>{e.title}</strong><small><GoldAmount value={gateGoal(run?.levelNumber||1,index)}/>+</small></>}
-      </div>
-    </React.Fragment>)}
-  </div>;
-}
-function Recap({run,onMenu,progress}){
-  return <div className="oj-panel oj-recap">
-    <div className="oj-rune"><GameIcon kind="ember_keeper"/></div>
-    <p className="oj-eyebrow">THE FLAME FADES</p>
-    <h2>RUN ENDED</h2>
-    <p>{run.phase==='abandoned'?'You left the furnace. Your collected knowledge remains.':
-      'The gate demanded more fire than you could bank.'}</p>
-    <div className="oj-recap-total"><small>RUN GOLD · AFTER PURCHASES</small><strong><GoldAmount value={journeyRunScore(run)} size="lg"/></strong></div>
-    <p className="oj-gold-accounting">Gates after summon fees <GoldAmount value={journeyEarnedGold(run)}/> · Relics <GoldAmount value={run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}/> · Deck reveal <GoldAmount value={run.revealGoldSpent||0}/> · Retries <GoldAmount value={run.retryGoldSpent}/></p>
-    <p className="oj-gold-accounting">Gold balance: <GoldAmount value={journeyGoldBalance(run)}/></p>
-    <div className="oj-recap-rows">{run.completedEncounters.map(row=>
-      <div key={row.id}><span>{LAST_FLAME.encounters.find(e=>e.id===row.id)?.title}</span>
-        <strong className={row.passed?'oj-passed':'oj-failed'}><GoldAmount value={row.finalScore}/> / <GoldAmount value={row.target}/></strong></div>)}</div>
-    {(run.purchasedRelicIds||run.relicIds).length>0&&<><p className="oj-eyebrow">RELICS PURCHASED · EXPIRED AFTER EACH GATE</p>
-      <div className="oj-owned-relics">{(run.purchasedRelicIds||run.relicIds).map((id,index)=>
-        <Relic id={id} key={id+'-'+index}/>)}</div></>}
-    <p className="oj-record">Your record · {progress.wins} {progress.wins===1?'victory':'victories'} · Best <GoldAmount value={Math.max(progress.bestRunScore,journeyRunScore(run))}/></p>
-    <div className="oj-choices">
-      <button className="oj-primary" onClick={onMenu}>RETRY · MAP</button>
+function Recap({run,onMenu,onReplay}){
+  return <main className="forge hall ashes">
+    <div className="defeatArt"><EnemyPortrait level={run.levelNumber}/></div>
+    <small>LEVEL {run.levelNumber} · {opponentForLevel(run.levelNumber).name}</small>
+    <h1>RUN ENDED</h1>
+    <div className="ashesRows">{run.completedEncounters.map((row,i)=>
+      <div key={row.id} className={row.passed?'passed':'missed'}>
+        <span>GATE {i+1}</span>
+        <span><GoldAmount value={row.finalScore}/> / {row.target}</span>
+      </div>)}
     </div>
-  </div>;
+    {run.goldSpent>0&&<small>REVEALS {run.revealGoldSpent||0} · RETRIES {run.retryGoldSpent} · REROLLS {run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}</small>}
+    <small>NET GOLD · AFTER FEES AND PURCHASES</small>
+    <h2><GoldAmount value={journeyRunScore(run)} size="lg"/></h2>
+    <div className="hallLoadout">{run.relicIds.map(id=><GameIcon key={id} kind={id}/>)}</div>
+    <button className="hallAction" onClick={onReplay}>REPLAY LEVEL {run.levelNumber}</button>
+    <button className="hallBack" onClick={onMenu}>LEVEL MAP</button>
+  </main>;
 }
 function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   const available=journeyCanRetry(run),remaining=RETRY_PRICE_RATES.length-run.retryCount;
   const last=run.completedEncounters.at(-1),price=journeyRetryPrice(run);
   const tier=recoveryTier(run.levelNumber,run.gateLosses?.[run.encounterIndex]);
-  return <main className="oj-shell oj-reward"><div className="oj-panel oj-recap">
-    <div className="oj-rune"><GameIcon kind="ember_keeper"/></div>
-    <p className="oj-eyebrow">LEVEL {run.levelNumber} · GATE {run.encounterIndex+1} OF 3</p>
-    <h2>THE FLAME FADES</h2>
-    <p>{LAST_FLAME.encounters[run.encounterIndex].title}: <GoldAmount value={last.finalScore}/> / <GoldAmount value={last.target}/></p>
-    <p>{tier ? <>BALANCED HAND · {tier>1?'SAFER OPENING':'IDLE HINTS'}<br/></> :
-      available?'Retry with the same deck. ':null}Gold from earlier gates is safe.</p>
-    <div className="oj-shop-wallet">
-      <span>AVAILABLE GOLD <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></span>
-      <span>RETRIES LEFT <strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></span>
+  const banks=run.encounter.engineState.deal.bankCount;
+  const tip=banks>=3&&last.finalScore/banks<200?
+    'Banking often shrinks your hand. Try chaining two crossings before you bank.':
+    last.snaps>=2?'Near the limit, steer back with an opposite sign before you flip.':
+    'Cross zero with a hand card. Landing exactly on zero resets your multipliers.';
+  return <main className="forge hall ashes">
+    <div className="defeatArt"><EnemyPortrait level={run.levelNumber}/></div>
+    <small>{run.mode==='daily'?'DAILY TRIAL':run.mode==='endless'?'WAVE '+run.wave:'LEVEL '+run.levelNumber} · GATE {run.encounterIndex+1} OF 3</small>
+    <h1>THE FLAME FADES</h1>
+    <h2><GoldAmount value={last.finalScore}/> / {last.target}</h2>
+    <p>{tip}</p>
+    <div className="ashesRows">
+      <div><span>{run.campaign?'YOUR GOLD':'TRIAL GOLD'}</span>
+      <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></div>
+      <div><span>RETRIES LEFT</span><strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></div>
     </div>
-    {remaining>0?<div className="oj-choices">
-      <button className="oj-primary" type="button" onClick={e=>onRetry(e.currentTarget)} disabled={!available||!!pendingPurchase}>
-        RETRY GATE · <GoldAmount value={price}/> ({Math.round(RETRY_PRICE_RATES[run.retryCount]*100)}%)
-      </button>
-      {!available&&<p className="oj-hint">Not enough Gold for another attempt.</p>}
-    </div>:<p className="oj-hint">All three retries for this gate have been used.</p>}
-    <button className="oj-secondary" type="button" onClick={onDecline} disabled={!!pendingPurchase}>ACCEPT DEFEAT</button>
-  </div></main>;
+    <small>{!remaining?'NO RETRIES LEFT':!available?'NOT ENOUGH GOLD TO RETRY':
+      tier?'BALANCED HAND · KEEP YOUR BUILD':'SAME DECK · KEEP YOUR BUILD'}</small>
+    {remaining>0&&<button className="hallAction" type="button" onClick={e=>onRetry(e.currentTarget)} disabled={!available||!!pendingPurchase}>
+      RETRY GATE · <GoldAmount value={price}/>
+    </button>}
+    <button className="hallBack" type="button" onClick={onDecline} disabled={!!pendingPurchase}>END RUN</button>
+  </main>;
 }
 export default function OverswingJourney({fullView=false}){
-  const [preview]=useState(()=>debugSession(globalThis.location?.search));
+  const [preview]=useState(()=>gameSession(globalThis.location?.search));
   const [exitTo,setExitTo]=useState(null);
   const [view,setView]=useState(preview?.view||'journey');
   const [saveFailure,setSaveFailure]=useState(false);
   const [introVisible,setIntroVisible]=useState(false);
   const [briefingReady,setBriefingReady]=useState(true);
+  const [seal,setSeal]=useState(null);
   const [passing,setPassing]=useState(false);
   const [bankTransition,setBankTransition]=useState(false);
   const [lossTransition,setLossTransition]=useState(false);
@@ -176,6 +161,10 @@ export default function OverswingJourney({fullView=false}){
   // PREPARE fades away and the gate rules/relic controls fade in below it.
   const [progress,setProgress]=useState(()=>preview?.progress??
     restoreJourneyProgress(readSaved(PROFILE_KEY),readSaved(RUN_KEY)));
+  useEffect(()=>{
+    document.documentElement.dataset.finish=progress.finishId||'original';
+    return ()=>{delete document.documentElement.dataset.finish;};
+  },[progress.finishId]);
   const [run,setRun]=useState(()=>preview?null:restoreJourneyRun(readSaved(RUN_KEY),progress));
   useEffect(()=>{
     if(view==='market'){sound.setAtmosphere('market');return;}
@@ -238,7 +227,7 @@ export default function OverswingJourney({fullView=false}){
     }catch{setSaveFailure(true);}
   },[run,progress]);
   useEffect(()=>{
-    if(run)setProgress(current=>recordJourneyGold(current,run));
+    if(run)setProgress(current=>chronicle(recordJourneyGold(current,run),run,journeyRunScore(run)));
   },[run]);
   useEffect(()=>{
     if(run&&['won','lost','abandoned'].includes(run.phase)){
@@ -246,7 +235,7 @@ export default function OverswingJourney({fullView=false}){
     }
   },[run?.phase,run?.runId]);
   const begin=(level=selectedLevel)=>{
-    const restarted=resetJourneyAtLevel(progress,run,level,Date.now());
+    const restarted=resetJourneyAtLevel(progress,run,level,Date.now(),progress.heroId);
     if(!restarted)return false;
     setProgress(restarted.progress);
     setRun(restarted.run);
@@ -264,6 +253,15 @@ export default function OverswingJourney({fullView=false}){
     sound.setAtmosphere('cinematic');
     setBriefingReady(false);
     setIntroVisible(true);
+  };
+  const enterChallenge=(mode,discardId)=>{
+    sound.unlock();
+    const next=mode==='endless'&&run?.mode==='endless'&&run.phase==='won'&&view==='journey'
+      ?stepJourney(run,{type:'CONTINUE_ENDLESS',discardId})
+      :startChallenge(mode,progress.heroId);
+    setRun(next);setBankTransition(false);setLossTransition(false);setPassing(false);
+    setView('journey');setBriefingReady(false);setIntroVisible(true);
+    sound.setAtmosphere('cinematic');
   };
   const play=action=>{
     if(action?.type==='finishGate'){
@@ -292,12 +290,19 @@ export default function OverswingJourney({fullView=false}){
     sound.unlock();
     setRun(current=>current?stepJourney(current,{type:'CHOOSE_WILD',wildId}):current);
   };
-  const buy=(relicId,target)=>{
-    if(run?.phase!=='choosing_relic'||!run.offeredRelicIds.includes(relicId))return;
-    const price=journeyRelicPrice(run);
-    if(journeyGoldBalance(run)<price)return;
-    launchPurchase(target,price,'RELIC SECURED','relic:'+relicId,
-      ()=>{setPassing(true);setIntroVisible(false);setRun(current=>current?stepJourney(current,{type:'BUY_RELIC',relicId}):current);});
+  const buy=relicId=>{
+    if(purchaseLock.current||run?.phase!=='choosing_relic'||!run.offeredRelicIds.includes(relicId))return;
+    const earned=builds.find(b=>b.ids.includes(relicId)&&!progress.codex?.found?.includes(b.name)&&
+      b.ids.every(id=>id===relicId||run.relicIds.includes(id)));
+    if(earned)setSeal(earned);
+    setPassing(true);setIntroVisible(false);
+    setRun(current=>current?stepJourney(current,{type:'BUY_RELIC',relicId}):current);
+  };
+  const reroll=target=>{
+    const price=journeyRerollPrice(run);
+    if(!price||journeyGoldBalance(run)<price)return;
+    launchPurchase(target,price,'NEW RELICS','reroll',
+      ()=>setRun(current=>current?stepJourney(current,{type:'REROLL_RELICS'}):current));
   };
   const skip=()=>{
     if(purchaseLock.current)return;
@@ -328,6 +333,7 @@ export default function OverswingJourney({fullView=false}){
     launchPurchase(target,price,'WILD +1','wild:'+id,
       ()=>setProgress(current=>buyMarketWild(current,id)));
   };
+  const challenge=run?.mode==='daily'||run?.mode==='endless';
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
   const frontier=campaignNextLevel(progress.clearedChapterIds);
   const askExit=(destination='map')=>{
@@ -339,20 +345,24 @@ export default function OverswingJourney({fullView=false}){
     setRun(null);setPassing(false);setIntroVisible(false);setBriefingReady(false);
     setBankTransition(false);setLossTransition(false);setView(exitTo);setExitTo(null);
   };
-  const pause=()=>{setIntroVisible(false);setView('map');setExitTo(null);};
+  const pause=()=>{setIntroVisible(false);setBriefingReady(true);setView('map');setExitTo(null);};
   const starting=view==='journey'&&run?.phase==='choosing_relic'&&run.shopForGate===0;
   const gate=run?(run.shopForGate??run.encounterIndex+1)+1:1;
   const direct=run?.phase==='choosing_relic'&&!run.offeredRelicIds.length;
+  const boss=gate===3&&bossFor(run?.levelNumber);
   const trial=starting&&run.trialRelic;
   const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber,run.mastered).length>0;
-  const newRoyal=starting&&!starter&&!trial&&run.equippedRoyals.find(id=>
+  const newRoyal=!challenge&&starting&&!starter&&!trial&&run.equippedRoyals.find(id=>
     !(progress.seenRoyalIds||[]).includes(id));
   const reveal=newRoyal?<Discovery id={newRoyal} royal sound={sound} onTake={()=>{sound.unlock();setProgress(old=>({
     ...old,seenRoyalIds:[...(old.seenRoyalIds||[]),newRoyal]
   }));}}/>:null;
   const screen=(()=>{
   if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
-    gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
+    gate={run.encounterIndex+1} sound={sound} seal={seal} onFinish={()=>{setSeal(null);setPassing(false);}}/>;
+  if(['codex','heroes','trials'].includes(view))return <Hall view={view} profile={progress}
+    frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
+    onSelect={heroId=>{setProgress(old=>({...old,heroId}));setView('map');}}/>;
   if(view==='market')return <OverswingMarket progress={progress}
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
@@ -367,19 +377,26 @@ export default function OverswingJourney({fullView=false}){
   if(!run||view==='menu'||view==='map')return <main className="forge trail" onPointerDown={sound.unlock}>
     <header className="trailHead">
       <strong data-oj-treasury><GoldAmount value={progress.lifetimeGold}/></strong>
-      <h1>OVER<span>SWING</span></h1>
+      {preview?.showcase?<a className="leaveShowcase" href="./">PREVIEW · EXIT</a>:<h1>OVER<span>SWING</span></h1>}
       <OverswingSoundControls sound={sound}/>
     </header>
-    <OverswingCampaignMap progress={progress} selected={selectedLevel}
+    <OverswingCampaignMap sound={sound} progress={progress} selected={selectedLevel}
       onSelect={setSelectedLevel} onStart={()=>enterLevel(selectedLevel)}
       activeRun={run&&activeJourney?()=>setView('journey'):null}
-      onExit={()=>askExit()} pausedLevel={run?.levelNumber}/>
-    <nav className="trailTools">
+      onExit={()=>askExit()} pausedLevel={run?.levelNumber} challenge={challenge?run.mode:null} wave={run?.wave}/>
+    <nav className="trailTools hallNav" aria-label="Camp">
+      <button type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
+        <Portrait id={progress.heroId||'warden'}/>HEROES
+      </button>
+      <button type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
+        <GameIcon kind="twin_blades"/>TRIALS
+      </button>
+      <button type="button" onClick={()=>setView('codex')}>
+        <GameIcon kind="devils_bargain"/>CODEX
+      </button>
       <button type="button" className="oj-market-button" disabled={frontier<6}
         onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label={frontier<6?'Market unlocks at Level 6':'Open Market'}>
-        <img src={strongbox} alt=""/>
-        <span>MARKET<small>{frontier<6?'UNLOCKS AT LEVEL 6':frontier<7?'ROYAL CARDS':'ROYALS & WILDS'}</small></span>
-        {frontier<6?<GameIcon kind="vault_seal"/>:<i aria-hidden="true">›</i>}
+        <img src={strongbox} alt=""/>{frontier<6?'LV 6':'MARKET'}
       </button>
     </nav>
   </main>;
@@ -390,6 +407,7 @@ export default function OverswingJourney({fullView=false}){
      potCrackForAction(run.encounter?.engineState?.lastAction)))
     return <div className="oj-shell oj-playing">
     <OverswingPlay key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
+      onMirror={index=>setRun(current=>stepJourney(current,{type:'MIRROR',index}))}
       onReveal={purchaseReveal} purchasePending={!!pendingPurchase}
       journey={run} fullView={fullView} onBack={()=>askExit()}
       sound={sound}/>
@@ -402,11 +420,12 @@ export default function OverswingJourney({fullView=false}){
   }}/>;
   if(starter)return <WildReward run={run} onPick={claimWild}/>;
   if(run.phase==='choosing_relic')return null;
-  if(run.phase==='won')return <Victory run={run} sound={sound} onNew={enterLevel} onMenu={()=>setView('map')}/>;
+  if(challenge&&['won','lost'].includes(run.phase))return <TrialResult run={run} profile={progress}
+    onContinue={id=>enterChallenge(run.mode,id)} onMenu={()=>{setRun(null);setView('map');}}/>;
+  if(run.phase==='won')return <Victory run={run} sound={sound} onHeroes={()=>setView('heroes')} onNew={enterLevel} onMenu={()=>setView('map')}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
-  if(['lost','abandoned'].includes(run.phase))return <main className="oj-shell">
-    <Recap run={run} progress={progress} onMenu={()=>setView('map')}/>
-  </main>;
+  if(['lost','abandoned'].includes(run.phase))return <Recap run={run}
+    onReplay={()=>enterLevel(run.levelNumber)} onMenu={()=>setView('map')}/>;
   return null;
   })();
   return <>{exitTo&&<ExitLevel run={run} market={exitTo==='market'} secured={canFinishGate(run)}
@@ -415,13 +434,13 @@ export default function OverswingJourney({fullView=false}){
       <button type="button" className="storyExit" onClick={()=>askExit()}>‹ EXIT</button>}
     {saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
-        level={run.levelNumber} gate={gate} prepared={!direct&&(!introVisible||briefingReady)}
-        direct={direct&&<>{run.relicIds.length>0&&<>{LAST_FLAME_RELICS[run.relicIds[0]].title} EQUIPPED<br/></>}
-          {campaignRuleLabels(campaignLevel(run.levelNumber)).join(' · ')} · TARGET <GoldAmount value={gateGoal(run.levelNumber,gate-1)}/></>}
+        level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
+        direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {boss.description}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}
+          {campaignRuleLabels(campaignLevel(run.levelNumber)).join(' · ')} · TARGET <GoldAmount value={journeyGateGoal(run,gate-1)}/></span>}
         onContinue={()=>{sound.unlock();if(direct){skip();return;}sound.setAtmosphere('menu');setBriefingReady(true);}}
         onBack={()=>askExit()}>
         {!direct&&<OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}
-          pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip}
+          pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip} onReroll={reroll}
           onBack={()=>askExit()}/>}
       </OverswingEnemyIntro>,document.body)}</>;
 }

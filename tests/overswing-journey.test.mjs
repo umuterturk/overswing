@@ -4,7 +4,7 @@ import {newOverswing,overswingActions,overswingMultiplier,overswingFinal,stepOve
 import {LAST_FLAME} from '../src/external/overswingJourneyContent.js';
 import {startJourney,stepJourney,journeyActions,journeyRules,journeySeed,
   offerJourneyRelics,recordJourneyProgress,EMPTY_JOURNEY_PROGRESS,isValidJourney,
-  journeyRunScore,journeyEarnedGold,journeyGoldBalance,journeyRelicPrice,RELIC_PRICE_RATE,
+  journeyRunScore,journeyEarnedGold,journeyGoldBalance,journeyRelicPrice,journeyRerollPrice,
   RETRY_PRICE_RATES,journeyRetryPrice,journeyCanRetry,recordJourneyGold,
   restoreJourneyProgress,restoreJourneyRun,buyRoyal,toggleRoyalEquipped} from '../src/external/overswingJourney.js';
 
@@ -51,14 +51,14 @@ test('journey creates three distinct deterministic decks with independent reward
   assert.deepEqual(finish(b,800),first);
   const next=stepJourney(first,{type:'BUY_RELIC',relicId:first.offeredRelicIds[0]});
   const alt=stepJourney(first,{type:'BUY_RELIC',relicId:first.offeredRelicIds[1]});
-  assert.equal(RELIC_PRICE_RATE,0.20);
-  assert.equal(journeyRelicPrice(first),360);
+  assert.equal(journeyRelicPrice(first),0);
+  assert.equal(journeyRerollPrice(first),270);
   assert.equal(journeyEarnedGold(first),800);
   assert.equal(journeyGoldBalance(first),800);
   assert.equal(next.encounter.encounterId,'the_furnace');
-  assert.equal(next.goldSpent,360);
-  assert.equal(journeyGoldBalance(next),440);
-  assert.equal(journeyRunScore(next),440);
+  assert.equal(next.goldSpent,0);
+  assert.equal(journeyGoldBalance(next),800);
+  assert.equal(journeyRunScore(next),800);
   assert.deepEqual(next.encounter.engineState.deal.deck,alt.encounter.engineState.deal.deck,
     'relic selection must not alter subsequent deck');
   assert.equal(next.encounter.relicUses[first.offeredRelicIds[0]],undefined);
@@ -75,18 +75,20 @@ test('goal check waits for full deal, threshold equality wins and below fails',(
   assert.equal(passed.completedEncounters[0].target,800);
   assert.strictEqual(stepJourney(passed,{type:'PLAY',action:{type:'flip'}}),passed);
   assert.strictEqual(stepJourney(passed,{type:'BUY_RELIC',relicId:'unknown'}),passed);
-  assert.strictEqual(stepJourney(passed,{type:'CHOOSE_RELIC',relicId:passed.offeredRelicIds[0]}),passed,'legacy free-choice command cannot bypass the price');
+  assert.strictEqual(stepJourney(passed,{type:'CHOOSE_RELIC',relicId:passed.offeredRelicIds[0]}),passed,'unknown commands cannot grant relics');
   const chosen=stepJourney(passed,{type:'BUY_RELIC',relicId:passed.offeredRelicIds[0]});
   assert.strictEqual(stepJourney(chosen,{type:'BUY_RELIC',relicId:passed.offeredRelicIds[1]}),chosen);
 });
-test('shop never grants unpaid relics and SKIP advances without spending',()=>{
+test('draft grants relics even at zero Gold and SKIP advances without spending',()=>{
   const ready=finish(startJourney(24),800);
   const poor={...ready,goldSpent:800,treasuryEvents:[
     ...ready.treasuryEvents,{id:'test-expense',amount:-800,lifetimeDelta:0}]};
   assert.equal(poor.phase,'choosing_relic');
   assert.equal(journeyGoldBalance(poor),0);
-  const refused=stepJourney(poor,{type:'BUY_RELIC',relicId:poor.offeredRelicIds[0]});
-  assert.strictEqual(refused,poor);
+  const chosen=stepJourney(poor,{type:'BUY_RELIC',relicId:poor.offeredRelicIds[0]});
+  assert.deepEqual(chosen.relicIds,[poor.offeredRelicIds[0]]);
+  assert.equal(journeyGoldBalance(chosen),0);
+  assert.strictEqual(stepJourney(poor,{type:'REROLL_RELICS'}),poor);
   const skip=stepJourney(poor,{type:'SKIP_RELIC'});
   assert.equal(skip.phase,'playing');
   assert.equal(skip.encounter.encounterId,'the_furnace');
@@ -95,33 +97,34 @@ test('shop never grants unpaid relics and SKIP advances without spending',()=>{
   assert.strictEqual(stepJourney(skip,{type:'BUY_RELIC',relicId:poor.offeredRelicIds[0]}),skip);
   assert.strictEqual(stepJourney(skip,{type:'SKIP_RELIC'}),skip);
 });
-test('relic prices follow the campaign location, never player wealth or Royal ownership',()=>{
+test('reroll prices follow the campaign location, never player wealth or Royal ownership',()=>{
   for(const gold of [0,40000,100000,180000]){
     let run=finish(startJourney(71,gold),1600);
-    assert.equal(journeyRelicPrice(run),360);
+    assert.equal(journeyRerollPrice(run),270);
     run=stepJourney(run,{type:'SKIP_RELIC'});
     run=finish(run,2400);
-    assert.equal(journeyRelicPrice(run),600);
+    assert.equal(journeyRerollPrice(run),450);
+    run=stepJourney(run,{type:"REROLL_RELICS"});
     const buy=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
-    assert.equal(buy.goldSpent,600);
-    assert.equal(journeyRunScore(buy),journeyEarnedGold(buy)-600);
-    assert.equal(journeyGoldBalance(buy),gold+journeyEarnedGold(buy)-600);
+    assert.equal(buy.goldSpent,450);
+    assert.equal(journeyRunScore(buy),journeyEarnedGold(buy)-450);
+    assert.equal(journeyGoldBalance(buy),gold+journeyEarnedGold(buy)-450);
     assert.equal(buy.relicIds.length,1);
     const stored=JSON.parse(JSON.stringify(buy));
     assert.ok(isValidJourney(stored));
     assert.deepEqual(stored,buy);
   }
 });
-test('purchases never reduce cleared gate score or lifetime banked Gold',()=>{
+test('a free draft preserves both banked score and Gold',()=>{
   let run=finish(startJourney(91),800);
   const before=run.completedEncounters[0];
   const bought=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
   assert.deepEqual(bought.completedEncounters[0],before);
   assert.equal(bought.completedEncounters[0].passed,true);
-  assert.equal(journeyRunScore(bought),journeyRunScore(run)-360);
-  assert.equal(bought.goldSpent,360);
+  assert.equal(journeyRunScore(bought),journeyRunScore(run));
+  assert.equal(bought.goldSpent,0);
   assert.strictEqual(stepJourney(bought,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]}),bought);
-  assert.equal(recordJourneyProgress(EMPTY_JOURNEY_PROGRESS,stepJourney(bought,{type:'ABANDON'})).bestRunScore,440);
+  assert.equal(recordJourneyProgress(EMPTY_JOURNEY_PROGRESS,stepJourney(bought,{type:'ABANDON'})).bestRunScore,800);
 });
 test('steady hand consumes once only on noncrossing STEER; ordinary quick play unchanged',()=>{
   let run=forceRelic(startJourney(22),'steady_hand');
@@ -181,10 +184,10 @@ test('boss SNAP increases target 200, while earlier stages stay unchanged',()=>{
   run=finish(run,800);
   run=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
   run=finish(run,1800);
-  assert.equal(journeyRelicPrice(run),750);
-  assert.equal(journeyGoldBalance(run),2240);
+  assert.equal(journeyRelicPrice(run),0);
+  assert.equal(journeyGoldBalance(run),2600);
   run=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
-  assert.equal(run.goldSpent,1110);
+  assert.equal(run.goldSpent,0);
   assert.equal(run.encounter.encounterId,'ember_keeper');
   assert.equal(run.encounter.effectiveTarget,3000);
   const d=run.encounter.engineState.deal;
@@ -284,10 +287,10 @@ test('failed BANKs earn no permanent Gold; only clear gates credit and spending 
   assert.strictEqual(recordJourneyGold(progress,JSON.parse(JSON.stringify(run))),progress);
   const bought=stepJourney(run,{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]});
   progress=recordJourneyGold(progress,bought);
-  assert.equal(progress.lifetimeGold,840,'buying a relic costs the same spendable Gold');
+  assert.equal(progress.lifetimeGold,1200,'drafting preserves the wallet');
   assert.strictEqual(recordJourneyGold(progress,bought),progress);
   const nextJourney=startJourney(2005,progress.lifetimeGold);
-  assert.equal(journeyGoldBalance(nextJourney),840,'Gold persists across journeys');
+  assert.equal(journeyGoldBalance(nextJourney),1200,'Gold persists across journeys');
 });
 test('retry preserves passed gates and relics, then resets retry count at next gate',()=>{
   let run=finish(startJourney(2006),800);
@@ -296,7 +299,7 @@ test('retry preserves passed gates and relics, then resets retry count at next g
   const relicId=run.relicIds[0];
   run=finish(run,1000);
   assert.equal(run.phase,'retry_offer');
-  assert.equal(journeyGoldBalance(run),440,'failed Furnace does not deposit its score');
+  assert.equal(journeyGoldBalance(run),800,'failed Furnace does not deposit its score');
   assert.equal(journeyRetryPrice(run),1800);
   assert.equal(journeyCanRetry(run),false,'remaining Gold cannot be borrowed');
   // A player with previously saved Gold can afford the same retry.

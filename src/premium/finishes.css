@@ -1,0 +1,66 @@
+[data-swatch=original] {
+  --fc-edge:#d3af84; --fc-light:#fff4d9; --fc-mid:#ffe4ba; --fc-deep:#eab477;
+  --fc-metal:#ad4225; --fc-ink:#660e13;
+}
+:root[data-finish=frost],[data-swatch=frost] {
+  --fc-edge:#65ddd9; --fc-light:#fbffff; --fc-mid:#d0f4f6; --fc-deep:#6fb5c2;
+  --fc-metal:#358d96; --fc-ink:#07344c;
+}
+:root[data-finish=imperial],[data-swatch=imperial] {
+  --fc-edge:#bf7717; --fc-light:#fff9da; --fc-mid:#ffe496; --fc-deep:#d89931;
+  --fc-metal:#dfac3a; --fc-ink:#46152d;
+}
+:root[data-finish=dawn],[data-swatch=dawn] {
+  --fc-edge:#ff9eac; --fc-light:#fffbe9; --fc-mid:#ffdbc5; --fc-deep:#c496d9;
+  --fc-metal:#ed8b7a; --fc-ink:#531d62;
+}
+/* Keep all card geometry, warning states, tutorial cues and rank colors intact. */
+:root:is([data-finish=frost],[data-finish=imperial],[data-finish=dawn]) :is(.board .paper:not(.royal),.os8-flip-flight .os8-flip-face:not(.os8-summon-face),.os8-hand .os8-card:not(.os8-royal)),
+.finishFace {
+  background:
+    linear-gradient(125deg,transparent 23%,#ffffff70 24%,transparent 39%),
+    radial-gradient(ellipse,var(--fc-light) 20%,var(--fc-mid) 71%,var(--fc-deep));
+}
+:root:is([data-finish=frost],[data-finish=imperial],[data-finish=dawn]) :is(.board .paper,.os8-flip-flight .os8-flip-face,.os8-hand .os8-card):not(.royal,.unsafe,.good,.recovery,.pick,.os8-royal,.os8-selected,.os8-summon-face),
+.finishFace {
+  border-color:var(--fc-edge);
+  box-shadow:inset 0 0 0 1px var(--fc-metal),inset 0 0 0 2px #fff9,0 2px 3px #0c0409;
+}
+:root:is([data-finish=frost],[data-finish=imperial],[data-finish=dawn]) :is(.forge .backs,.board.dealing .paper:after),
+.finishBack {
+  background:
+    linear-gradient(45deg, transparent 46%, var(--fc-metal) 47% 53%, transparent 54%) center/8px 8px,
+    linear-gradient(-45deg, transparent 46%, var(--fc-metal) 47% 53%, transparent 54%) center/8px 8px,
+    var(--fc-ink);
+  border-color:var(--fc-light);
+  box-shadow:inset 0 0 0 2px var(--fc-metal),0 .6cqw 1cqw #080104;
+}
+.hall .finishes {flex:1;display:flex;flex-direction:column;gap:2.2cqw;min-height:0;overflow:auto;overscroll-behavior:contain}
+.finishBalance{display:flex;align-items:center;justify-content:space-between;background:#120307af;border-block:1px solid #995337;padding:1.4cqw 3cqw;font:6cqw/1 Forge}
+.hall .finishes p {font-size:3.6cqw;color:#ffd2aa}
+.finishGrid{display:grid;grid-template-columns:repeat(2,1fr);gap:2.4cqw;flex:1}
+.forge.hall .finishGrid button{display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3cqw 1cqw;gap:2.5cqw;border:2px ridge #975333;border-radius:2cqw;background:radial-gradient(ellipse at 50% 22%,var(--fc-ink),#14050a 72%);opacity:1;filter:none}
+.forge.hall .finishGrid [aria-pressed=true]{border-color:#ffd185;box-shadow:inset 0 0 5cqw #e2933538}
+.finishGrid b{font:5.5cqw/.95 Forge;color:#ffedcb;text-transform:uppercase}
+.finishSample{position:relative;width:23cqw;height:25cqw;display:block;margin:1cqw auto}
+.finishSample>span{position:absolute;width:66%;height:90%;top:5%;border-width:.65cqw;border-radius:1.3cqw;border-style:solid}
+.finishBack{left:0;transform:rotate(-13deg)}
+.finishFace{right:0;transform:rotate(9deg);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1cqw;font:4.8cqw/.82 Forge;text-shadow:none;color:#960f0d}
+.finishFace i{font-style:normal;align-self:flex-start}
+.finishFace i:last-child{align-self:flex-end}
+.finishFace strong{font:8cqw/.9 Forge}
+.finishPrice{width:92%;display:flex;align-items:center;justify-content:center;gap:1cqw;border:1px solid #ca7846;border-radius:1cqw;height:10cqw;font:4.6cqw/1 Forge;color:#fff3d3;background:linear-gradient(#9b351b,#44100a)}
+.finishGrid button:disabled .finishPrice{background:#16080c;color:#dabca9;border-color:#6c3a2b}
+.finishGrid [aria-pressed=true]:disabled .finishPrice{color:#ffd781;border-color:transparent}
+.hall .finishAsk{width:min(85vw,414px);margin:auto;box-sizing:border-box;padding:18px;color:#ffedcb;background:radial-gradient(ellipse at 50% 0,#542320,#15060c 68%);border:3px ridge #d9884c;border-radius:10px;container-type:inline-size}
+.hall .finishAsk[open]{display:flex;flex-direction:column;gap:3.8cqw;text-align:center}
+.finishAsk::backdrop{background:#08020cd9}
+.hall .finishAsk p{font-size:clamp(14px,5cqw,19px)}
+.hall .finishAsk h2{font-size:10cqw}
+.finishAsk .os-gold-amount{vertical-align:middle}
+.hall .finishAsk button{display:flex;justify-content:center;align-items:center;gap:1.4cqw;font-size:8cqw;min-height:46px}
+.hall .finishGrid b{font-size:6cqw}
+.hall .finishPrice{font-size:5cqw;height:11.8cqw}
+@media (max-aspect-ratio: 11/20) {
+  .finishGrid .finishSample {scale:1.25;margin-block:5cqw}
+}

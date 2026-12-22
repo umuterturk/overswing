@@ -24,7 +24,7 @@ test('purchases use exactly the BANK particle flight in reverse direction',()=>{
 test('all paid actions identify their Treasury and purchase destination',()=>{
   const journey=read('OverswingJourney.jsx');
   assert.match(journey,/purchaseFlightPoints\(target,document\)/);
-  assert.match(journey,/launchPurchase\(target,price,'RELIC SECURED'/);
+  assert.match(journey,/launchPurchase\(target,price,'NEW RELICS','reroll'/);
   assert.match(journey,/launchPurchase\(target,journeyRetryPrice\(run\),'GATE REPLAY'/);
   assert.match(journey,/launchPurchase\(target,price,'ROYAL ACQUIRED'/);
   assert.match(journey,/launchPurchase\(target,price,'WILD \+1'/);

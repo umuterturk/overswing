@@ -21,7 +21,7 @@ assert.match(sw,/addEventListener\('install'/);
 assert.match(sw,/addEventListener\('fetch'/);
 assert.ok(sw.includes('./'+entry),'Offline entry not cached');
 assert.ok(sw.includes('./overswing-icon-512.png'),'Icon not cached');
-for(let level=1;level<=12;level++){
+for(let level=1;level<=30;level++){
   const file='enemies/rival-'+String(level).padStart(2,'0')+'.webp';
   assert.ok(existsSync(join(out,file))&&sw.includes('./'+file),'Missing offline portrait '+file);
 }

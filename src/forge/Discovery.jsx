@@ -1,3 +1,4 @@
+import RelicArt from "../premium/RelicArt.jsx";
 import React,{useEffect} from 'react';
 import {LAST_FLAME_RELICS} from '../external/overswingJourneyContent.js';
 import {ROYAL_RULES} from '../external/overswingRoyals.js';
@@ -23,11 +24,11 @@ export default function Discovery({id,royal=false,onTake,sound}){
     <section aria-labelledby="reward-name">
       <p>{royal?'ROYAL UNLOCKED':'NEW RELIC'}</p>
       <div className={'artifact '+(royal?'royalArt':'seal')}>
-        {royal?(id==='J'?<img src={scoutArt} alt="Jack"/>:<><GameIcon kind={id}/><strong>{id}</strong></>):<GameIcon kind={id}/>}
+        {royal?(id==='J'?<img src={scoutArt} alt="Jack"/>:<><GameIcon kind={id}/><strong>{id}</strong></>):<span className="reward-art"><RelicArt id={id}/></span>}
       </div>
       <h2 id="reward-name">{card.title}</h2>
-      <div className="lessonText">{id==='J'?'Play the Jack safely to see the next FLIP.':royal?card.description:lessons[id]}</div>
-      <small>{royal?'YOURS FOREVER':'FREE FOR GATE 1'}</small>
+      <div className="lessonText">{id==='J'?'Play the Jack safely to see the next FLIP.':royal?card.description:lessons[id]||card.description}</div>
+      <small>{royal?'YOURS FOREVER':'LASTS THIS RUN'}</small>
       <button type="button" onClick={onTake}>{royal?'CONTINUE':'EQUIP RELIC'}</button>
     </section>
   </main>;

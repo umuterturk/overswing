@@ -1,6 +1,8 @@
 import {OVERSWING_TUTORIAL_DECK,OVERSWING_TUTORIAL_STEPS,overswingTutorialExpectedAction} from './overswingTutorial.js';
 import {isRoyal,royalRank,royalValue,royalSuit,KING_INITIAL_BANK_BONUS,KING_DECAY_PER_MOVE} from './overswingRoyals.js';
 
+import {startRelicAction,bankCapacity,settleBank,addLineage,safeRelicMove,finishRelicPot} from './overswingRelics.js';
+
 export const rank = c => isRoyal(c)?royalValue(c):c % 10 + 1;
 export const suit = c => isRoyal(c)?royalSuit(c):Math.floor(c / 10);
 export const SUITS = ['♥','♦','♠','♣'];
@@ -49,7 +51,7 @@ function dealSwing(rng,override,royals=[],handSize=8){
   return {deck,pos:handSize,hand:deck.slice(0,handSize),
     royalQueue:royals.slice(),summonedRoyals:[],consecutiveSummons:0,
     ordinaryRefills:0,
-    handCap:handSize,bankCount:0,scoutNext:null,
+    handCap:handSize,startingCapacity:handSize,bankCount:0,scoutNext:null,scoutSecond:null,
     crownBonus:0,resonancePoints:0,
     pot:[],discard:[],S:0,W:0,T:0,swingNo:1,flips:0,plays:0,
     flipStreak:0,flipFactor:1,jackpotFactor:1};
@@ -82,7 +84,7 @@ function overswingEffectiveRules(input={}){
   for(const [name,allowed] of Object.entries({
     steerNoncrossPenalty:[0,1],flipCrossJackpotGain:[1,2],steerAlwaysToPot:[false,true],
     bankCapacityLoss:[0,1],steerCrossSwingBonus:[0,1],
-    flipNoncrossPenalty:[0,1],snapLimit:[8,9,10],
+    flipNoncrossPenalty:[0,1],snapLimit:[7,8,9,10],
     bankTax:[0,5,10,15],polarityReverse:[false,true],shieldNextSnap:[false,true],
     summonBeforeRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
     enableJackpotFactor:[false,true],enableResonance:[false,true]
@@ -96,7 +98,7 @@ function overswingEffectiveRules(input={}){
 // Separate from the draw stream so the effect, replay and rules always agree.
 export function bankBreakCard(s,rules={}){
   const d=s.deal;
-  const capacity=Math.max(2,d.handCap-(rules.bankCapacityLoss??1));
+  const capacity=bankCapacity(d,rules);
   const remaining=d.hand.filter(id=>royalRank(id)!=='K');
   if(remaining.length<=capacity)return null;
   const random=seeded(s.seed ^ Math.imul(d.bankCount+1,0x9e3779b1) ^ s.dealIndex);
@@ -128,18 +130,21 @@ export function overswingActions(s,rules={}){
   }
   return a;
 }
-export function overswingPayout(s,rules={}){
-  const d=s.deal,base=(d.pot.reduce((a,c)=>a+rank(c),0)+(d.resonancePoints||0))*overswingMultiplier(d);
+export const overswingPot=d=>d.pot.reduce((a,c)=>a+rank(c),0)+(d.resonancePoints||0)+(d.relicPoints||0);
+function bankQuote(d,effective,triggered){
+  const base=overswingPot(d)*overswingMultiplier(d);
   const crown=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
-  const gross=Math.floor(base*(100+crown)/100);
-  return Math.floor(gross*(100-overswingEffectiveRules(rules).bankTax)/100);
+  return settleBank(d,base,crown,effective,triggered);
+}
+export function overswingPayout(s,rules={}){
+  return bankQuote(s.deal,overswingEffectiveRules(rules)).gain;
 }
 function resetMultipliers(d){
   d.W=0;d.flipStreak=0;
   d.flipFactor=1;d.jackpotFactor=1;
 }
 function clearSwing(d){
-  d.S=0;d.pot=[];d.plays=0;d.resonancePoints=0;
+  d.S=0;d.pot=[];d.plays=0;d.resonancePoints=0;d.relicPoints=0;
   resetMultipliers(d);
   d.swingNo++;
 }
@@ -170,13 +175,16 @@ export function stepOverswing(s,a,rules={}){
     summonedRoyals:[...(s.deal.summonedRoyals||[])]};
   let n={...s,deal:d,dealTotals:[...s.dealTotals],history:[...s.history]};
   let msg='',ended=false;
-  const previousS=d.S,previousW=d.W,previousPot=d.pot.reduce((sum,c)=>sum+rank(c),0)+(d.resonancePoints||0);
+  const ids=effective.relicIds||[],triggered=[];
+  if(ids.length)startRelicAction(d,a);
+  const previousS=d.S,previousW=d.W,previousPot=overswingPot(d);
   const previousMultiplier=overswingMultiplier(d);
   const previousFlipFactor=d.flipFactor,previousJackpotFactor=d.jackpotFactor;
   if(a.type==='summon'){
     const card=d.royalQueue.shift();
     d.hand.push(card);d.summonedRoyals.push(card);
     d.consecutiveSummons=(d.consecutiveSummons||0)+1;
+    if(d.consecutiveSummons===2&&ids.includes('herald'))triggered.push('herald');
     d.flipStreak=0;
     if(royalRank(card)==='K')d.crownBonus=KING_INITIAL_BANK_BONUS;
     n.lastAction={type:'summon',card,remaining:d.royalQueue.length,
@@ -190,17 +198,19 @@ export function stepOverswing(s,a,rules={}){
     msg='CARRY: '+label(kept)+' retained.';
   }else if(a.type==='bank'){
     d.consecutiveSummons=0;
-    const gross=overswingPayout(s,{...effective,bankTax:0});
-    const gain=overswingPayout(s,effective);
+    const {gross,gain}=bankQuote(d,effective,triggered);
     const crownBonus=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
     d.T+=gain;d.discard.push(...d.pot);d.resonancePoints=0;
     const requestedDrop=bankBreakCard(s,effective);
     const crowned=d.hand.filter(id=>royalRank(id)==='K');
     d.hand=d.hand.filter(id=>royalRank(id)!=='K');
     d.discard.push(...crowned);
+    if(crowned.length)addLineage(d,'K',ids,triggered);
     d.crownBonus=0;
     const oldCap=d.handCap;
-    d.handCap=d.handCap===0?0:Math.max(2,d.handCap-effective.bankCapacityLoss);d.bankCount++;
+    d.handCap=bankCapacity(d,effective);
+    if(d.bankCount===1&&ids.includes('smugglers_pocket'))triggered.push('smugglers_pocket');
+    d.bankCount++;
     let dropped=null;
     if(d.hand.length>d.handCap){
       dropped=d.hand.splice(d.hand.indexOf(requestedDrop),1)[0];
@@ -208,7 +218,7 @@ export function stepOverswing(s,a,rules={}){
     }
     n.lastAction={type:'bank',points:gain,gross,taxPaid:gross-gain,bankTax:effective.bankTax,pot:previousPot,multiplier:previousMultiplier,
       crownBonus,crowned:crowned.length>0,oldCap,newCap:d.handCap,dropped,
-      modifiersApplied:effective.bankCapacityLoss===0?['vault_seal']:[]};
+      modifiersApplied:effective.bankCapacityLoss===0&&!effective.wardenGuard?['vault_seal']:[]};
     msg='BANK: +'+gain+' points'+(crownBonus?' (Crown +'+crownBonus+'%)':'')+'. Hand capacity '+oldCap+' → '+d.handCap+
       (dropped===null?'':'; discarded '+label(dropped))+'.';
     ended=true;
@@ -216,10 +226,16 @@ export function stepOverswing(s,a,rules={}){
     d.consecutiveSummons=0;
     const opening=d.plays===0;
     const c=a.type==='flip'?d.deck[d.pos++]:d.hand.splice(a.index,1)[0];
-    if(a.type==='flip'){d.flips++;d.scoutNext=null;}
+    if(a.type==='flip'){
+      d.flips++;
+      d.scoutNext=d.scoutSecond??null;
+      d.scoutSecond=null;
+    }
     d.plays++;
     if(d.hand.some(id=>royalRank(id)==='K')){
-      d.crownBonus=Math.max(0,(d.crownBonus||0)-KING_DECAY_PER_MOVE);
+      const eternal=ids.includes('eternal_crown');
+      if(eternal)triggered.push('eternal_crown');
+      d.crownBonus=Math.max(0,(d.crownBonus||0)-(eternal?5:KING_DECAY_PER_MOVE));
       if(d.crownBonus===0){
         const expired=d.hand.filter(id=>royalRank(id)==='K');
         d.hand=d.hand.filter(id=>royalRank(id)!=='K');
@@ -228,6 +244,7 @@ export function stepOverswing(s,a,rules={}){
     }else d.crownBonus=0;
     const reversed=a.type==='steer'&&royalRank(c)!=='Q'&&effective.polarityReverse;
     const movement=royalRank(c)==='Q'?a.direction*12:signed(c)*(reversed?-1:1);
+    if(reversed&&effective.mirrorShard)triggered.push('mirror_shard');
     const outcome=applySwing(d.S,d.W,movement,effective.snapLimit);
     if(outcome.snap){
       const shielded=effective.shieldNextSnap;
@@ -269,21 +286,30 @@ export function stepOverswing(s,a,rules={}){
         if(!outcome.swung&&!zeroBreak)d.W=Math.max(0,d.W-effective.steerNoncrossPenalty);
         // Exact zero still deposits a STEER card in the Pot, without any bonus.
         if(opening||outcome.swung||zeroBreak||effective.steerAlwaysToPot){
-          if(effective.enableResonance&&d.pot.length&&
-             suit(d.pot.at(-1))===suit(c)&&d.resonancePoints<6)
-            d.resonancePoints+=2;
+          if(effective.enableResonance&&d.pot.length&&suit(d.pot.at(-1))===suit(c)){
+            const crimson=ids.includes('crimson_resonance');
+            const cap=crimson?12:6;
+            if(d.resonancePoints<cap){
+              d.resonancePoints=Math.min(cap,d.resonancePoints+(crimson?4:2));
+              if(crimson)triggered.push('crimson_resonance');
+            }
+          }
           d.pot.push(c);destination='pot';
         }else{d.discard.push(c);destination='discard';}
       }
       if(zeroBreak)resetMultipliers(d);
       if(royalRank(c)==='J'&&d.pos<d.deck.length)d.scoutNext=d.deck[d.pos];
       const addedToPot=destination==='pot'?rank(c):0;
+      const relicGain=ids.length?safeRelicMove(d,s.deal,ids,{
+        flip:a.type==='flip',crossed:outcome.swung,zero:zeroBreak,
+        rank:royalRank(c),value:rank(c),discarded:destination==='discard'
+      },triggered):0;
       const resonanceGained=(d.resonancePoints||0)-(s.deal.resonancePoints||0);
       n.lastAction={type:a.type,card:c,from:previousS,to:d.S,
         snap:false,swung:outcome.swung,zeroBreak,
         polarityReversed:reversed,
         resetFromMultiplier:zeroBreak?previousMultiplier:null,
-        gain:zeroBreak?0:outcome.gain+(a.type==='steer'&&outcome.swung?effective.steerCrossSwingBonus:0),
+        gain:Math.max(0,d.W-previousW),relicGain,
         swingPenalty:!outcome.swung&&!zeroBreak&&d.W<previousW,
         destination,
         openingSteer:opening&&a.type==='steer',addedToPot,resonanceGained,scouted:royalRank(c)==='J'?d.scoutNext:null,
@@ -292,13 +318,13 @@ export function stepOverswing(s,a,rules={}){
         swingTierGained:d.W>previousW,flipTierGained:d.flipFactor>previousFlipFactor,
         jackpotTierGained:d.jackpotFactor>previousJackpotFactor,
         modifiersApplied:[
-          ...(a.type==='steer'&&!outcome.swung&&!zeroBreak&&effective.steerNoncrossPenalty===0?['steady_hand']:[]),
+          ...(a.type==='steer'&&!outcome.swung&&!zeroBreak&&previousW>0&&effective.steerNoncrossPenalty===0?['steady_hand']:[]),
           ...(a.type==='steer'&&outcome.swung&&effective.steerCrossSwingBonus>0?['swing_coil']:[]),
           ...(a.type==='flip'&&outcome.swung&&effective.flipCrossJackpotGain>1?['jackpot_spark']:[])
         ]};
       if(a.type==='flip')n.lastFlip=n.lastAction;
       msg=zeroBreak
-        ?'ZERO BREAK! '+label(c)+' landed exactly on zero. Pot kept, all multipliers reset to ×1.'
+        ?'ZERO BREAK! '+label(c)+' landed exactly on zero. Pot kept, multiplier ×'+overswingMultiplier(d)+'.'
         :(a.type==='flip'?'FLIP ':'STEER ')+label(c)+' → '+d.S+
           ', '+(destination==='pot'?'added to Pot':'discarded')+
           '. Total multiplier ×'+overswingMultiplier(d)+'.';
@@ -311,16 +337,24 @@ export function stepOverswing(s,a,rules={}){
       // and play count so the saved payout remains available to BANK.
       d.S=0;
     }else clearSwing(d);
+    if(ids.length)finishRelicPot(d,s.deal,ids,n.lastAction,previousPot,triggered);
   }
   const refill=refillEmptyHand(d);
   // Refill consumes the top of the ordinary deck. A Scout preview must always
   // point at the next actual FLIP card, never a card moved into the hand.
-  if(d.scoutNext!=null&&refill.length)
+  if(d.scoutNext!=null&&refill.length){
     d.scoutNext=d.pos<d.deck.length?d.deck[d.pos]:null;
+    if(d.scoutSecond!=null)d.scoutSecond=d.deck[d.pos+1]??null;
+  }
   if(n.lastAction?.type==='steer'&&royalRank(n.lastAction.card)==='J'&&!n.lastAction.snap){
     d.scoutNext=d.pos<d.deck.length?d.deck[d.pos]:null;
+    if(ids.includes('jacks_lantern')){
+      d.scoutSecond=d.deck[d.pos+1]??null;
+      if(d.scoutSecond!=null)triggered.push('jacks_lantern');
+    }
     n.lastAction={...n.lastAction,scouted:d.scoutNext};
   }
+  if(triggered.length)n.lastAction.modifiersApplied=[...(n.lastAction.modifiersApplied||[]),...triggered];
   if(refill.length){
     msg+=' Hand refilled with '+refill.length+' cards (capacity '+d.handCap+').';
     n.lastRefill=refill;

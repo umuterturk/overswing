@@ -5,14 +5,15 @@ import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
-import {bankBreakCard,rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
+import {bankCapacity} from './overswingRelics.js';
+import {overswingPot,bankBreakCard,rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
 import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
 import {journeyRules,journeyActions,journeySummonPrice,SUMMON_FEES,SUMMON_PROTECTION} from './overswingJourney.js';
-import {WILD_RULES} from './overswingWilds.js';
-import {unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
+import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
+import {journeyCanMirror,unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
 import DoomFire from './DoomFire.jsx';
 import GoldAmount,{GoldCoin} from './GoldCoin.jsx';
@@ -54,9 +55,9 @@ function Outcome({e}){
   if(e.type==='wild')return <><b>WILD SHUFFLE!</b> Refreshed {e.replaced} ordinary hand cards.</>;
   if(e.type==='bank')return <><b><GoldAmount value={e.points} prefix="+"/> BANKED</b>{e.taxPaid>0?<> · TAX <GoldAmount value={e.taxPaid} prefix="−"/></>:''}{e.crownBonus?' · CROWN +'+e.crownBonus+'%':''} · Hand limit {e.oldCap} → {e.newCap}. {e.dropped!=null?name(e.dropped)+' discarded. ':''}{e.refilled?.length?'Hand refilled.':''}</>;
   if(e.snap&&e.shielded)return <><b>EMBER SHIELD!</b> SNAP contained: <b>{name(e.card)}</b>. Pot and ×{e.prevMultiplier} multiplier saved.</>;
-  if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {val(e.from)} → {val(e.to)}. Lost {e.lostPayout.toLocaleString('en-US')} potential points.</>;
-  if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {val(e.from)} → 0. <b>All multipliers reset to ×1.</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
-  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {val(e.from)} → {val(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}</>;
+  if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {val(e.from)} → {val(e.to)}. {e.recoveredBase>0?'Recovered '+e.recoveredBase+' Pot points.':'Lost '+e.lostPayout.toLocaleString('en-US')+' potential points.'}{e.recoveredCard!=null?' Recovered '+name(e.recoveredCard)+'.':''}</>;
+  if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {val(e.from)} → 0. <b>{e.multiplier>1?'Kept ×'+e.multiplier+'.':'All multipliers reset to ×1.'}</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
+  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {val(e.from)} → {val(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.relicGain>0?<b> · BONUS +{e.relicGain}</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}</>;
 }
 
 function FlameMeter({position,limit=10,action=null}){
@@ -184,7 +185,8 @@ function SwingImpact({impact}){
     </svg>
     <div className="os8-impact-caption">
       <strong>{snap?'SNAP!':'ZERO BREAK'}</strong>
-      <span>{snap?'POT LOST':'ALL MULTIPLIERS → ×1'}</span>
+      <span>{snap?(impact.saved?'SAVED '+impact.saved+' POT':'POT LOST'):
+        impact.multiplier>1?'KEPT ×'+impact.multiplier:'ALL MULTIPLIERS → ×1'}</span>
     </div>
   </div>,document.body);
 }
@@ -282,7 +284,7 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
-export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,purchasePending=false,journey=null,onBack=null,fullView=false,sound=null}){
+export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,journey=null,onBack=null,fullView=false,sound=null}){
   const [openFactor,setOpenFactor]=useState(null);
   const [polarityPick,setPolarityPick]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -381,7 +383,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     const area=potSectionRef.current?.getBoundingClientRect();
     const centerX=area?Math.round(area.left+area.width/2):Math.round(window.innerWidth/2);
     const centerY=area?Math.round(area.top+area.height/2):Math.round(window.innerHeight*.62);
-    setPotCrack({...loss,serial:++crackSerial.current,style:{
+    setPotCrack({...loss,recoveredBase:action.recoveredBase,serial:++crackSerial.current,style:{
       '--crack-x':centerX+'px','--crack-y':centerY+'px'
     }});
   },[s.lastAction,s.dealIndex,s.seed]);
@@ -393,13 +395,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     const rect=meterRef.current?.getBoundingClientRect();
     const frame=rect?{left:rect.left,top:rect.top,width:rect.width,height:rect.height}:
       {left:0,top:0,width:window.innerWidth,height:window.innerHeight*.28};
-    setImpact(previous=>({...event,frame,serial:(previous?.serial||0)+1}));
+    setImpact(previous=>({...event,saved:s.lastAction.recoveredBase,multiplier:s.lastAction.multiplier,frame,serial:(previous?.serial||0)+1}));
   },[s.lastAction,s.seed,s.dealIndex]);
   useEffect(()=>setHelpOpen(false),[s.mode,s.dealIndex]);
   const tutorial=s.mode==='tutorial';
   const isJourney=!!journey;
   const tutorialStep=tutorial?OVERSWING_TUTORIAL_STEPS[s.tutorialStep]:null;
-  const d=s.deal,legal=isJourney?journeyActions(journey):overswingActions(s),pot=d.pot.reduce((a,c)=>a+rank(c),0)+(d.resonancePoints||0);
+  const d=s.deal,legal=isJourney?journeyActions(journey):overswingActions(s),pot=overswingPot(d);
   const rules=isJourney?journeyRules(journey):{};
   const limit=rules.snapLimit||10;
   const payout=overswingPayout(s,rules),multiplier=overswingMultiplier(d);
@@ -422,9 +424,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     canSummon&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const shieldActive=!!journey?.wildShieldArmed;
-  const wilds=isJourney?unlockedWilds(journey.levelNumber):[];
+  const wilds=isJourney?(['daily','endless'].includes(journey.mode)?WILD_IDS:unlockedWilds(journey.levelNumber)):[];
   const wildCounts=isJourney?journeyWildBalance(journey):null;
-  const nextCap=Math.max(2,d.handCap-(rules.bankCapacityLoss??1));
+  const nextCap=bankCapacity(d,rules);
   // Only enabled gameplay actions pulse after five seconds without input.
   // Reset on any interaction or game move; never count time spent offscreen
   // or with a help/choice dialog open. No recurring timers while inactive.
@@ -459,13 +461,15 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   useEffect(()=>{setHistoryOpen(false);setPolarityPick(false);},
     [journey?.encounterIndex,journey?.retryCount,s.dealIndex]);
   const triggerWild=(wildId,index)=>{
-    if(!journeyCanUseWild(journey,wildId))return;
-    if(wildId==='polarity'){
+    const mirror=wildId==='mirror_shard';
+    if(mirror?!journeyCanMirror(journey):!journeyCanUseWild(journey,wildId))return;
+    if(mirror||wildId==='polarity'){
       const card=d.hand[index];
       saveSteerSource(index,handContainerRef.current?.querySelector('[data-hand-card="'+card+'"]'));
     }
     sound?.unlock();
-    onWild?.(wildId,index);
+    if(mirror)onMirror?.(index);
+    else onWild?.(wildId,index);
     setPolarityPick(false);
   };
   const doSteer=(index,element)=>{
@@ -499,7 +503,10 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   const guidedActionFirst=tutorial&&s.tutorialIntroDone&&(tutorialStep?.type==='flip'||tutorialStep?.type==='bank');
   const scoutedFlip=canFlip?d.scoutNext:null;
   const flipsLeft=rules.maxFlips==null?null:Math.max(0,rules.maxFlips-d.flips);
+  const mirrorPick=polarityPick==='mirror_shard';
+  const secondFlip=scoutedFlip!=null&&flipsLeft!==1?d.scoutSecond:null;
   const flipLabel=['Flip',scoutedFlip!=null?name(scoutedFlip)+' '+val(signed(scoutedFlip)):null,
+    secondFlip!=null?'then '+name(secondFlip)+' '+val(signed(secondFlip)):null,
     flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
   const actionButtons=<div className="os8-controls">
@@ -512,6 +519,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
           <span className={'os8-next-flip-card '+(suit(scoutedFlip)<2?'os8-next-red':'os8-next-black')}>
             <strong>{name(scoutedFlip)}</strong><span>{val(signed(scoutedFlip))}</span>
           </span>:<b>FLIP</b>}
+        {secondFlip!=null&&<span className={'second-scout '+(suit(secondFlip)<2?'os8-next-red':'os8-next-black')}>
+          <strong>{name(secondFlip)}</strong><span>{val(signed(secondFlip))}</span>
+        </span>}
         {flipsLeft!=null?
           <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
           scoutedFlip==null&&<small>RANDOM CARD</small>}
@@ -530,7 +540,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK</b>
         <small><GoldAmount value={payout} prefix="+"/></small>
-        {isJourney&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
+        {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
+        {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAVED</em>}
       </button>
     </div>
     {isJourney&&<div className={'os8-abilities '+(isJourney?'os8-abilities-journey':'os8-abilities-quick')}
@@ -581,22 +592,48 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
   </>;
 
   if(fullView&&helpOpen)return <section className="os8 os8-full os8-help-screen" aria-label="How to play Overswing">
-    <div className="os8-help-heading"><h2>HOW TO PLAY</h2><button type="button" onClick={()=>setHelpOpen(false)}>✕ CLOSE</button></div>
-    <h3>FLIP · STEER · BANK</h3>
-    <p><b>FLIP</b> draws into your Pot. <b>STEER</b> plays from hand. {showSummon&&<>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</>} <b>BANK</b> secures your points. If your hand exceeds its new limit, one random card breaks. After reaching the goal, finish or keep banking extra Gold.</p>
-    <h3>THE PENDULUM</h3>
-    <p>Red cards move right (+), black cards left (−). Keep the meter between −{limit} and +{limit}. Crossing zero grows SWING. Landing exactly on zero resets all multipliers.</p>
-    <h3>MULTIPLIERS</h3>
-    <p>Noncrossing FLIPs grow FLIP. Crossing FLIPs grow JACKPOT and SWING, but not FLIP. Matching-suit STEER deposits earn +2 Pot (up to +6 per Swing). A SNAP loses your Pot{wilds.includes('shield')?' unless Shield is active':''}.</p>
-    <h3>THE JOURNEY</h3>
-    <p>Follow the level map. Each level changes visible rules: hand size, SNAP limit, FLIP cap or BANK tax. {journey?.levelNumber>=3&&'Buy one relic per gate or skip.'} Boss SNAPs increase the target.</p>
-    {wilds.length>0&&<><h3>WILD CARDS</h3>
-      {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
-      <p>{wilds.length===1?'Once per gate.':'Use two different cards per gate.'}</p></>}
-    <h3>REVEALED</h3>
-    <p>REVEALED lets
-      you buy all remaining deck card identities, sorted by rank and suit—not draw order.
-      The fewer cards remain, the higher the Gold price.</p>
+    <div className="os8-help-heading"><h2>HOW TO PLAY</h2>
+      <button type="button" onClick={()=>setHelpOpen(false)}>CLOSE ×</button></div>
+    <div className="rulebook">
+      <p>Bank enough Gold to clear each gate. After reaching the goal, finish the gate or stay to earn more.</p>
+      <details open>
+        <summary>FLIP · STEER · BANK</summary>
+        <p><b>FLIP</b> draws from the deck into your Pot.</p>
+        <p><b>STEER</b> plays a hand card. It joins your Pot if it starts the Pot, crosses zero or lands on zero.</p>
+        <p><b>BANK</b> secures your payout and resets the Pot. It usually costs a hand slot. If your hand no longer fits, a random card breaks.</p>
+      </details>
+      <details>
+        <summary>THE PENDULUM</summary>
+        <p>Red cards move right (+), black cards left (−). Stay between −{limit} and +{limit}. Go beyond the limit and the pendulum snaps, costing you your Pot.</p>
+        <p>From +4, a −6 card crosses zero and lands at −2. A −4 card lands on zero and normally resets all multipliers. You keep the Pot.</p>
+      </details>
+      <details>
+        <summary>MULTIPLIERS</summary>
+        <p>Multiply your Pot by all three factors. Crossing zero grows <b>SWING</b>. Starting farther from zero can earn more tiers.</p>
+        <p>A crossing FLIP also raises <b>JACKPOT</b>. Chain safe noncrossing flips to raise your <b>FLIP</b> factor. Missing a crossing normally costs a SWING tier.</p>
+        <p>Match the top Pot card’s suit with a STEER deposit for {journey?.relicIds.includes('crimson_resonance')?'+4 Pot (up to +12)':'+2 Pot (up to +6)'}.</p>
+      </details>
+      <details>
+        <summary>HEROES &amp; BOSSES</summary>
+        <p>Tap the hero or boss above the pendulum to check their powers. Watch for changes to the target. At a boss gate, a SNAP raises the target even if you use a Shield.</p>
+      </details>
+      {journey?.levelNumber>=3&&<details>
+        <summary>RELICS</summary>
+        <p>Pick a relic for free and keep it through the run. Spend Gold to reroll up to twice per gate. Tap a relic above the pendulum to check its effect or use Mirror Shard.</p>
+        <p>Collect all three pieces of a set in one run to earn its seal in the Codex.</p>
+      </details>}
+      {showSummon&&<details>
+        <summary>SUMMON ROYALS</summary>
+        <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</p>
+        <p><b>Jack</b> reveals the next FLIP if you play him safely. <b>Queen</b> moves 12 in either direction, favoring the safe choice. Hold the <b>King</b> for a BANK bonus that shrinks each move.</p>
+      </details>}
+      {wilds.length>0&&<details><summary>WILD CARDS</summary>
+        {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
+        <p>{wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
+      <details><summary>REVEALED DECK</summary>
+        <p>Spend Gold to inspect the remaining cards, sorted by rank and suit. Their draw order stays hidden. The fewer cards remain, the more a peek costs.</p>
+      </details>
+    </div>
     <button type="button" className="os8-help-return" onClick={()=>setHelpOpen(false)}>BACK TO GAME</button>
   </section>;
   const effects=<>
@@ -614,15 +651,16 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
       <div className="os8-wild-modal" role="dialog" aria-modal="true"
         aria-labelledby="os8-polarity-title">
         <div className="os8-wild-heading">
-          <h3 id="os8-polarity-title">POLARITY SWITCH</h3>
+          <h3 id="os8-polarity-title">{mirrorPick?'MIRROR SHARD':'POLARITY SWITCH'}</h3>
           <button type="button" onClick={()=>setPolarityPick(false)}
-            aria-label="Cancel Polarity Switch">✕</button>
+            aria-label={mirrorPick?'Cancel Mirror Shard':'Cancel Polarity Switch'}>✕</button>
         </div>
-        <p>Pick an ordinary card, Jack or King to reverse its sign and STEER immediately.</p>
+        <p>{mirrorPick?'Pick an ordinary card':'Pick an ordinary card, Jack or King'} to reverse its sign and STEER immediately.</p>
         <div className="os8-wild-polarity-cards">
-          {d.hand.map((id,index)=>(id<40||['J','K'].includes(royalRank(id)))&&
-            <button key={id} type="button" onClick={()=>triggerWild('polarity',index)}
-              aria-label={'Reverse and STEER '+name(id)}>
+          {d.hand.map((id,index)=>(id<40||(!mirrorPick&&['J','K'].includes(royalRank(id))))&&
+            <button key={id} type="button" onClick={()=>triggerWild(mirrorPick?'mirror_shard':'polarity',index)}
+              data-snap={Math.abs(d.S-signed(id))>limit||undefined}
+              aria-label={'Reverse and STEER '+name(id)+(Math.abs(d.S-signed(id))>limit?' causes a SNAP':'')}>
               <strong>{name(id)}</strong>
               <span>{val(signed(id))} → {val(-signed(id))}</span>
               <small>{Math.abs(d.S-signed(id))>limit?'SNAP':
@@ -649,7 +687,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onReveal=null,p
     <ForgeBoard
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
-    help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
+    mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
     summoning={summonFlight?.card} run={journey} sound={sound} onBack={onBack}
     refs={{gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
       discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}

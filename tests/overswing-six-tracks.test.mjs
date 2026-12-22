@@ -5,7 +5,8 @@ import {
   MUSIC_TRACKS,MUSIC_RIFF,trackNoteAt,trackForGate,shuffledTrackBag
 } from '../src/external/overswingTracks.js';
 import {createOverswingAudio,scoreNoteAt} from '../src/external/overswingAudio.js';
-import {overswingTension} from '../src/external/overswingTension.js';
+import {OVERSWING_MAX_GATE_LEVEL,overswingTension} from '../src/external/overswingTension.js';
+import {CAMPAIGN_LEVELS} from '../src/external/overswingCampaign.js';
 import {newOverswing} from '../src/external/engines.js';
 
 const read=file=>readFileSync(new URL('../src/external/'+file,import.meta.url),'utf8');
@@ -45,20 +46,21 @@ test('Sixteen-track shuffle bag has no repeats until the full library plays',()=
   const seeds=[1,257,98765,1709999988777,4294967295];
   for(const seed of seeds){
     const sequence=[];
-    for(let level=1;level<=12;level++)for(let gate=0;gate<3;gate++){
+    for(const {number:level} of CAMPAIGN_LEVELS)for(let gate=0;gate<3;gate++){
       const selected=trackForGate(seed,level,gate);
       sequence.push(selected);
       assert.equal(selected,trackForGate(seed,level,gate),
         'a save/retry must replay the same track');
       assert.ok(selected>=0&&selected<16);
     }
-    assert.equal(sequence.length,36);
-    for(let block=0;block<2;block++){
+    assert.equal(sequence.length,OVERSWING_MAX_GATE_LEVEL);
+    for(let block=0;block<Math.floor(sequence.length/16);block++){
       const sixteen=sequence.slice(block*16,block*16+16);
       assert.equal(new Set(sixteen).size,16,
         'every 16-gate shuffle bag contains every track exactly once');
     }
-    assert.equal(new Set(sequence.slice(32,36)).size,4);
+    const tail=sequence.slice(sequence.length-sequence.length%16);
+    assert.equal(new Set(tail).size,tail.length);
     for(let i=1;i<sequence.length;i++)
       assert.notEqual(sequence[i],sequence[i-1],
         'no identical back-to-back themes across bags');
@@ -68,16 +70,28 @@ test('Sixteen-track shuffle bag has no repeats until the full library plays',()=
   assert.throws(()=>trackForGate(1,1,3),RangeError);
 });
 
+test('the soundtrack’s campaign progression spans all 90 gates',()=>{
+  assert.equal(OVERSWING_MAX_GATE_LEVEL,90);
+  const deal=newOverswing({seed:11}).deal;
+  const tension=gateLevel=>overswingTension({deal,gateLevel});
+  assert.equal(tension(1),.06);
+  for(let gate=4;gate<=OVERSWING_MAX_GATE_LEVEL;gate++){
+    assert.ok(tension(gate)>tension(gate-3),'same gate in next level grows tenser at '+gate);
+  }
+  assert.equal(tension(90),.21);
+  assert.equal(tension(93),.21,'campaign contribution stays capped after the final boss');
+});
+
 test('Achieving target resets tension to the calm baseline even in late gates',()=>{
   const d=newOverswing({seed:142}).deal;
   const tense=overswingTension({deal:{...d,T:799,pos:35,hand:[]},
-    target:800,gateLevel:36});
+    target:800,gateLevel:OVERSWING_MAX_GATE_LEVEL});
   const cleared=overswingTension({deal:{...d,T:800,pos:35,hand:[]},
-    target:800,gateLevel:36});
+    target:800,gateLevel:OVERSWING_MAX_GATE_LEVEL});
   assert.ok(tense>.35);
   assert.equal(cleared,.06);
   assert.equal(overswingTension({deal:{...d,T:1200,pos:40,hand:[]},
-    target:800,gateLevel:36}),.06);
+    target:800,gateLevel:OVERSWING_MAX_GATE_LEVEL}),.06);
   const play=read('OverswingPlay.jsx');
   assert.match(play,/const goalMet=isJourney&&d\.T>=gateTarget/);
   assert.match(play,/sound\?\.setTension\(tension,\{goalMet\}\)/);

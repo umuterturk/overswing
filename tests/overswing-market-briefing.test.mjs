@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {
   startJourney,stepJourney,buyMarketWild,buyRoyal,
-  EMPTY_JOURNEY_PROGRESS,MARKET_WILD_PRICES,journeyGoldBalance,marketWildPrice,restoreJourneyProgress,journeyRelicPrice,gateGoal
+  EMPTY_JOURNEY_PROGRESS,MARKET_WILD_PRICES,journeyGoldBalance,marketWildPrice,restoreJourneyProgress,journeyRelicPrice,journeyRerollPrice,gateGoal
 } from '../src/external/overswingJourney.js';
 import {campaignLevel,campaignRuleLabels} from '../src/external/overswingCampaign.js';
 import {createOverswingAudio} from '../src/external/overswingAudio.js';
@@ -60,7 +60,7 @@ test('cinematic intro leads into a single fading gate briefing under the charact
   assert.match(briefing,/og-panel/);
   assert.match(briefing,/run\.offeredRelicIds\.map/);
   assert.match(briefing,/campaignRuleLabels\(level\)/);
-  assert.match(briefing,/FIGHT WITHOUT RELIC/);
+  assert.match(briefing,/Skip this relic and enter gate/);
   assert.doesNotMatch(briefing,/ROYAL|AUTO-EQUIPPED|RoyalWorkshop/);
   assert.match(css,/animation:og-panel-in 1\.45s/);
   assert.match(market,/ROYALS/);
@@ -102,7 +102,7 @@ test('each tactic has a saved price independent of rewards and remaining charges
   assert.strictEqual(buyMarketWild(poor,'shield'),poor);
 });
 
-test('paid relics increase this run’s rate, skips do not, a new run starts fresh',()=>{
+test('reroll price resets at each gate independently of drafting or skipping',()=>{
   const start=()=>startJourney(7777,10000,7,['J'],{campaign:true,shopBeforeFirstGate:true});
   const advance=(run,buy)=>{
     const entered=stepJourney(run,buy?{type:'BUY_RELIC',relicId:run.offeredRelicIds[0]}:{type:'SKIP_RELIC'});
@@ -112,8 +112,10 @@ test('paid relics increase this run’s rate, skips do not, a new run starts fre
   };
   const second=advance(start(),true);
   const third=advance(second,true);
-  assert.equal(journeyRelicPrice(second),Math.round(gateGoal(7,1)*.25/10)*10);
-  assert.equal(journeyRelicPrice(third),Math.round(gateGoal(7,2)*.30/10)*10);
-  assert.ok(journeyRelicPrice(advance(second,false))<journeyRelicPrice(third));
-  assert.equal(journeyRelicPrice(start()),170);
+  assert.equal(journeyRerollPrice(second),Math.round(gateGoal(7,1)*.15/10)*10);
+  assert.equal(journeyRerollPrice(third),Math.round(gateGoal(7,2)*.15/10)*10);
+  assert.equal(journeyRerollPrice(advance(second,false)),journeyRerollPrice(third));
+  const rerolled=stepJourney(start(),{type:'REROLL_RELICS'});
+  assert.equal(journeyRerollPrice(rerolled),Math.round(gateGoal(7,0)*.30/10)*10);
+  assert.equal(journeyRerollPrice(advance(rerolled,true)),journeyRerollPrice(second));
 });

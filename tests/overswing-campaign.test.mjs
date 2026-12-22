@@ -6,7 +6,7 @@ import {
 } from '../src/external/engines.js';
 import {
   startJourney,journeyRules,journeyActions,stepJourney,
-  recordJourneyProgress,EMPTY_JOURNEY_PROGRESS,isValidJourney,journeyRelicPrice
+  recordJourneyProgress,EMPTY_JOURNEY_PROGRESS,isValidJourney,journeyRerollPrice
 } from '../src/external/overswingJourney.js';
 import {
   CAMPAIGN_LEVELS,campaignLevel,campaignNextLevel,campaignRuleLabels
@@ -54,19 +54,19 @@ test('exact-zero FLIP resets all multipliers and keeps Pot',()=>{
 });
 
 test('level map is sequential, persistent and old victories unlock level 2',()=>{
-  assert.equal(CAMPAIGN_LEVELS.length,12);
+  assert.equal(CAMPAIGN_LEVELS.length,30);
   assert.equal(campaignNextLevel([]),1);
   assert.equal(campaignNextLevel(['last_flame_v1']),2);
   let progress=EMPTY_JOURNEY_PROGRESS;
-  for(let number=1;number<=12;number++){
+  for(let number=1;number<=30;number++){
     assert.equal(campaignNextLevel(progress.clearedChapterIds),number);
     const won={...startJourney(300+number,0,number),phase:'won'};
     assert.ok(isValidJourney(won));
     progress=recordJourneyProgress(progress,won);
     assert.ok(progress.clearedChapterIds.includes(campaignLevel(number).id));
-    assert.equal(campaignNextLevel(progress.clearedChapterIds),Math.min(number+1,12));
+    assert.equal(campaignNextLevel(progress.clearedChapterIds),Math.min(number+1,30));
   }
-  assert.equal(progress.wins,12);
+  assert.equal(progress.wins,30);
 });
 test('map publishes initial hand, pendulum, flip cap and bank tax constraints',()=>{
   assert.deepEqual(campaignRuleLabels(campaignLevel(1)),['STANDARD RULES']);
@@ -75,7 +75,7 @@ test('map publishes initial hand, pendulum, flip cap and bank tax constraints',(
   assert.ok(campaignRuleLabels(campaignLevel(4)).includes('FLIP ≤18'));
   assert.ok(campaignRuleLabels(campaignLevel(5)).includes('BANK TAX 5%'));
   assert.ok(campaignRuleLabels(campaignLevel(12)).includes('BANK TAX 15%'));
-  assert.throws(()=>startJourney(1,0,13),RangeError);
+  assert.throws(()=>startJourney(1,0,31),RangeError);
 });
 test('hand capacity and target rules are applied at level start',()=>{
   const s=startJourney(41,0,6);
@@ -124,11 +124,13 @@ test('BANK tax reduces deposited Gold and matches forecast precisely',()=>{
   assert.equal(bank.lastAction.taxPaid,1);
   assert.equal(bank.deal.T,5);
 });
-test('relic prices track the entered gate target and modifier survives shop progression',()=>{
+test('reroll prices track the entered gate target and modifier survives shop progression',()=>{
   const normal=startJourney(5),advanced=startJourney(5,0,12);
-  assert.equal(journeyRelicPrice(normal),360);
-  assert.equal(journeyRelicPrice(advanced),180); // 20% of 875 rounded to tens
-  assert.equal(journeyRelicPrice({...advanced,shopForGate:2}),200);
+  const draftPrice=(run,index)=>journeyRerollPrice({...run,phase:'choosing_relic',
+    shopForGate:index,offeredRelicIds:['steady_hand']});
+  assert.equal(draftPrice(normal,1),270);
+  assert.equal(draftPrice(advanced,1),130);
+  assert.equal(draftPrice(advanced,2),150);
   assert.deepEqual(journeyRules(advanced).snapLimit,8);
   assert.equal(journeyRules(advanced).bankTax,15);
   assert.equal(journeyRules(advanced).maxFlips,12);

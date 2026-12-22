@@ -1,15 +1,21 @@
 import { signed, overswingMultiplier, overswingPayout } from './engines.js';
+import { CAMPAIGN_LEVELS } from './overswingCampaign.js';
+import { LAST_FLAME } from './overswingJourneyContent.js';
+
+const GATES_PER_LEVEL = LAST_FLAME.encounters.length;
 export const OVERSWING_CARD_POOL = 40;
-export const OVERSWING_MAX_GATE_LEVEL = 36;
+export const OVERSWING_MAX_GATE_LEVEL = CAMPAIGN_LEVELS.length * GATES_PER_LEVEL;
 const clamp = (n) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
 
 // Estimate from public information alone. Never read the hidden deck order.
 export function snapProbability(deal, limit = 10, maxFlips = null) {
   if (deal.pos >= deal.deck.length || (maxFlips != null && deal.flips >= maxFlips)) return 0;
+  // A Jack or Oracle preview replaces uncertainty for this FLIP only.
+  if (deal.scoutNext != null) return Number(Math.abs(deal.S + signed(deal.scoutNext)) > limit);
   const seen = new Set([...deal.hand, ...deal.pot, ...deal.discard]);
   let total = 0,
     unsafe = 0;
-  for (let id = 0; id < 40; id++) {
+  for (let id = 0; id < OVERSWING_CARD_POOL; id++) {
     if (seen.has(id)) continue;
     total++;
     if (Math.abs(deal.S + signed(id)) > limit) unsafe++;
@@ -34,8 +40,8 @@ export function overswingTension({
   const depletion = 1 - clamp((flips + deal.hand.length) / 40);
   const progress = clamp(deal.T / target);
   const pressure = clamp(0.35 * progress + depletion * (1 - 0.45 * progress));
-  const gate = ((gateLevel - 1) % 3) / 2;
-  const campaign = clamp((gateLevel - 1) / 35);
+  const gate = ((gateLevel - 1) % GATES_PER_LEVEL) / (GATES_PER_LEVEL - 1);
+  const campaign = clamp((gateLevel - 1) / (OVERSWING_MAX_GATE_LEVEL - 1));
   const probability = snapProbability(deal, rules.snapLimit, rules.maxFlips);
   const stake = clamp((payout ?? overswingPayout({ deal }, rules)) / remaining);
   const leverage = clamp(Math.log2(multiplier ?? overswingMultiplier(deal)) / 3.5);

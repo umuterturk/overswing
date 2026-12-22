@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Conquer,reduced} from './Effects.jsx';
 import {countFrame} from './lesson.js';
+import {HEROES} from '../external/overswingEncounters.js';
 import {campaignLevel} from '../external/overswingCampaign.js';
 import {journeyEarnedGold} from '../external/overswingJourney.js';
 import {EnemyPortrait} from '../external/OverswingEnemy.jsx';
@@ -8,6 +9,8 @@ import {opponentForLevel} from '../external/overswingEnemies.js';
 import GoldAmount,{GoldCoin} from '../external/GoldCoin.jsx';
 import DoomFire from '../external/DoomFire.jsx';
 import chest from './strongbox.webp';
+import {StoryInterlude} from '../premium/StoryInterlude.jsx';
+import {storyChapter, victoryLine} from '../premium/story.js';
 import './victory.css';
 
 function Hoard(){
@@ -59,20 +62,34 @@ function Winnings({total,sound}){
   </div>;
 }
 
-export default function Victory({run,sound,onNew,onMenu}){
+export default function Victory({run,sound,onNew,onMenu,onHeroes}){
+  const unlock=HEROES.find(h=>h.unlockLevel===run.levelNumber+1);
   const next=campaignLevel(run.levelNumber+1);
+  const chapter=storyChapter(run.levelNumber);
+  const chapterEnd=chapter?.last===run.levelNumber;
+  const [storyOpen,setStoryOpen]=useState(false);
+  if(storyOpen)return <StoryInterlude level={run.levelNumber} sound={sound}
+    onContinue={next?()=>onNew(next.number):onMenu}/>;
   return <main className="forge triumph">
     <Conquer sound={sound} level={run.levelNumber}/>
     <section className="prize">
       <h1>{next?'LEVEL '+run.levelNumber+' CLEARED':'ALL LEVELS CLEARED'}</h1>
+      <p className="victoryBeat">{victoryLine(run.levelNumber)}</p>
       <Hoard/>
       <Winnings total={journeyEarnedGold(run)} sound={sound}/>
-      {next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
+      {chapterEnd?<button className="nextRival toChapter" onClick={()=>setStoryOpen(true)}>
+        <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>
+          {next?'TURN THE PAGE':'SEE THE ENDING'}</span>
+        <b aria-hidden="true">›</b>
+      </button>:next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
         <EnemyPortrait level={next.number} alt=""/>
         <span><small>NEXT · LEVEL {next.number}</small>{opponentForLevel(next.number).name}</span>
         <b aria-hidden="true">›</b>
       </button>}
-      <button className="toMap" onClick={onMenu}>LEVEL MAP</button>
+      <div className="prizeLinks">
+        {unlock&&onHeroes&&<button className="toMap" onClick={onHeroes}>{unlock.name.toUpperCase()} · HEROES ›</button>}
+        <button className="toMap" onClick={onMenu}>LEVEL MAP</button>
+      </div>
     </section>
   </main>;
 }

@@ -120,11 +120,11 @@ test('boss gives eight flips and can finish from the hand without dead ends', ()
 });
 
 test('level links isolate a fresh campaign and unlock only the intended levels', () => {
-  for (const search of ['', '?level=0', '?level=13', '?level=2.5', '?level=3abc', '?level='])
+  for (const search of ['', '?level=0', '?level=31', '?level=2.5', '?level=3abc', '?level='])
     assert.equal(levelPreview(search), null);
   assert.deepEqual(levelPreview('?level=1'), levelPreview('?opening=1'));
   assert.equal(levelPreview('?level=1').run, null);
-  for (let level = 2; level <= 12; level++) {
+  for (let level = 2; level <= 30; level++) {
     const { progress, run } = levelPreview('?level=' + level, 123);
     assert.equal(run.levelNumber, level);
     assert.equal(run.encounterIndex, 0);
@@ -204,7 +204,7 @@ test('campaign reveals one mechanic at a time and reserves level 5 for practice'
     const {run,progress}=levelPreview('?level='+level,22);
     const trial=({3:'vault_seal',4:'swing_coil',8:'steady_hand'})[level];
     assert.equal(run.trialRelic,trial||null);
-    assert.equal(run.offeredRelicIds.length,[3,4,8].filter(n=>level>=n).length);
+    assert.equal(run.offeredRelicIds.length,level<3?0:level===3?1:3);
     const royal=progress.ownedRoyalIds.filter(id=>!progress.seenRoyalIds.includes(id));
     assert.ok(Number(!!trial)+Number(run.wildRewardAvailable)+royal.length<=1);
     assert.equal(unlockedWilds(level).length,[7,10,11].filter(n=>level>=n).length);
@@ -227,11 +227,11 @@ test('campaign reveals one mechanic at a time and reserves level 5 for practice'
     assert.equal(playing.phase,'playing');
     const retry=resetJourneyAtLevel(progress,playing,level,35);
     assert.equal(retry.run.trialRelic,null);
-    assert.ok(retry.run.offeredRelicIds.includes(trial));
+    assert.ok(retry.run.offeredRelicIds.length>0);
   }
 });
 
-test('first Vault Seal triggers once, then expires at the next gate',()=>{
+test('first Vault Seal triggers once, then recharges at the next gate',()=>{
   const {run}=levelPreview('?level=3',99);
   let game=next(stepJourney(run,{type:'EQUIP_TRIAL'}));
   const d=game.encounter.engineState.deal;
@@ -243,9 +243,9 @@ test('first Vault Seal triggers once, then expires at the next gate',()=>{
   Object.assign(deal,{pos:deal.deck.length,hand:[],pot:[0],plays:2,T:2000});
   const shop=bank(game);
   assert.equal(shop.phase,'choosing_relic');
-  assert.deepEqual(shop.offeredRelicIds,['vault_seal']);
-  assert.deepEqual(next(shop).relicIds,[]);
-  const bought=stepJourney(shop,{type:'BUY_RELIC',relicId:'vault_seal'});
-  assert.ok(bought.goldSpent>0);
-  assert.equal(journeyRules(bought).bankCapacityLoss,0);
+  assert.deepEqual(shop.offeredRelicIds,[]);
+  const gate2=next(shop);
+  assert.deepEqual(gate2.relicIds,['vault_seal']);
+  assert.equal(gate2.goldSpent,0);
+  assert.equal(journeyRules(gate2).bankCapacityLoss,0);
 });

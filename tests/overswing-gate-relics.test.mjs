@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   startJourney,stepJourney,journeyActions,journeyGoldBalance,
-  journeyRelicPrice,offerJourneyRelics,journeyRules,
+  journeyRelicPrice,journeyRerollPrice,offerJourneyRelics,journeyRules,
   restoreJourneyRun,recordJourneyProgress,EMPTY_JOURNEY_PROGRESS
 } from '../src/external/overswingJourney.js';
 
@@ -17,14 +17,15 @@ function finish(run,score){
   return stepJourney(prepared,{type:'PLAY',action:{type:'bank'}});
 }
 
-test('a new live journey offers a paid relic before Gate 1',()=>{
+test('a new live journey offers a free relic before Gate 1',()=>{
   const run=startJourney(7521,1000,1,[],{shopBeforeFirstGate:true});
   assert.equal(run.phase,'choosing_relic');
   assert.equal(run.shopForGate,0);
   assert.deepEqual(run.relicIds,[]);
   assert.equal(run.offeredRelicIds.length,3);
   assert.deepEqual(run.offeredRelicIds,offerJourneyRelics(run));
-  assert.equal(journeyRelicPrice(run),160,'20% of Gate 1 target');
+  assert.equal(journeyRelicPrice(run),0);
+  assert.equal(journeyRerollPrice(run),120);
   assert.deepEqual(journeyActions(run),[]);
   const id=run.offeredRelicIds[0];
   const next=stepJourney(run,{type:'BUY_RELIC',relicId:id});
@@ -32,8 +33,8 @@ test('a new live journey offers a paid relic before Gate 1',()=>{
   assert.equal(next.encounterIndex,0);
   assert.deepEqual(next.relicIds,[id]);
   assert.deepEqual(next.purchasedRelicIds,[id]);
-  assert.equal(next.goldSpent,160);
-  assert.equal(journeyGoldBalance(next),840);
+  assert.equal(next.goldSpent,0);
+  assert.equal(journeyGoldBalance(next),1000);
   assert.equal(stepJourney(run,{type:'BUY_RELIC',relicId:'unknown'}),run);
   assert.equal(stepJourney(next,{type:'BUY_RELIC',relicId:id}),next);
   const skip=stepJourney(run,{type:'SKIP_RELIC'});
@@ -42,44 +43,39 @@ test('a new live journey offers a paid relic before Gate 1',()=>{
   assert.equal(skip.goldSpent,0);
 });
 
-test('relics expire between gates, can be purchased again and cost Gold each time',()=>{
+test('relics accumulate between gates, never duplicate, and remain equipped on skip',()=>{
   const initial=startJourney(8642,2000,1,[],{shopBeforeFirstGate:true});
-  const secondOffer=offerJourneyRelics({...initial,shopForGate:1});
-  const repeatId=initial.offeredRelicIds.find(id=>secondOffer.includes(id));
-  assert.ok(repeatId,'at least two of each three-card offer overlap');
-  const gate1=stepJourney(initial,{type:'BUY_RELIC',relicId:repeatId});
+  const first=initial.offeredRelicIds[0];
+  const gate1=stepJourney(initial,{type:'BUY_RELIC',relicId:first});
   const shop2=finish(gate1,800);
   assert.equal(shop2.phase,'choosing_relic');
   assert.equal(shop2.shopForGate,1);
-  assert.deepEqual(shop2.relicIds,[],'Gate 1 relic expires immediately');
-  assert.deepEqual(shop2.purchasedRelicIds,[repeatId],'history remains');
-  assert.equal(journeyRelicPrice(shop2),450);
-  assert.ok(shop2.offeredRelicIds.includes(repeatId),'used relic may be sold again');
-
-  const gate2=stepJourney(shop2,{type:'BUY_RELIC',relicId:repeatId});
-  assert.deepEqual(gate2.relicIds,[repeatId]);
-  assert.deepEqual(gate2.purchasedRelicIds,[repeatId,repeatId]);
-  assert.equal(gate2.goldSpent,610,'pay 160 + 450 for the same relic');
+  assert.deepEqual(shop2.relicIds,[first]);
+  assert.ok(!shop2.offeredRelicIds.includes(first));
+  assert.equal(stepJourney(shop2,{type:'BUY_RELIC',relicId:first}),shop2);
+  const second=shop2.offeredRelicIds[0];
+  const gate2=stepJourney(shop2,{type:'BUY_RELIC',relicId:second});
+  assert.deepEqual(gate2.relicIds,[first,second]);
+  assert.deepEqual(gate2.purchasedRelicIds,gate2.relicIds);
   const shop3=finish(gate2,1800);
-  assert.equal(shop3.phase,'choosing_relic');
   assert.equal(shop3.shopForGate,2);
-  assert.deepEqual(shop3.relicIds,[],'Gate 2 relic also expires');
-  assert.equal(journeyRelicPrice(shop3),900);
-  const gate3=stepJourney(shop3,{type:'SKIP_RELIC'});
+  assert.ok(shop3.offeredRelicIds.every(id=>!shop3.relicIds.includes(id)));
+  const skipped=stepJourney(shop3,{type:'SKIP_RELIC'});
+  assert.deepEqual(skipped.relicIds,gate2.relicIds);
+  const gate3=stepJourney(shop3,{type:'BUY_RELIC',relicId:shop3.offeredRelicIds[0]});
   assert.equal(gate3.encounterIndex,2);
   assert.equal(gate3.phase,'playing');
-  assert.deepEqual(gate3.relicIds,[],'skipping never inherits a previous relic');
-  assert.equal(gate3.goldSpent,610);
-  assert.deepEqual(gate3.purchasedRelicIds,[repeatId,repeatId]);
-  assert.deepEqual(journeyRules(gate3).bankCapacityLoss,1);
+  assert.equal(gate3.relicIds.length,3);
+  assert.equal(gate3.goldSpent,0);
+  assert.deepEqual(journeyRules(gate3).relicIds,gate3.relicIds);
   const abandoned=stepJourney(gate3,{type:'ABANDON'});
   const progress=recordJourneyProgress(EMPTY_JOURNEY_PROGRESS,abandoned);
-  assert.ok(progress.discoveredRelicIds.includes(repeatId));
+  assert.deepEqual(progress.discoveredRelicIds,gate3.relicIds);
 });
 
 test('a retry is still the same gate, keeping its purchased relic and its cost',()=>{
   const shop=startJourney(9342,2000,1,[],{shopBeforeFirstGate:true});
-  const id=shop.offeredRelicIds[0];
+  const id=shop.offeredRelicIds.find(id=>id!=='merchants_coin');
   const first=stepJourney(shop,{type:'BUY_RELIC',relicId:id});
   const lost=finish(first,799);
   assert.equal(lost.phase,'retry_offer');
@@ -97,7 +93,9 @@ test('a retry is still the same gate, keeping its purchased relic and its cost',
 test('older saved cumulative relics are cleared or reduced to the current gate purchase',()=>{
   const first=finish(startJourney(3589,1000),800);
   const current=stepJourney(first,{type:'BUY_RELIC',relicId:first.offeredRelicIds[0]});
-  const {purchasedRelicIds,shopForGate,...oldCurrent}=current;
+  const {purchasedRelicIds,shopForGate,mode,...oldCurrent}=current;
+  oldCurrent.treasuryEvents=[...oldCurrent.treasuryEvents,
+    {id:oldCurrent.runId+'|relic:1',amount:-360,lifetimeDelta:0}];
   const playing=restoreJourneyRun(oldCurrent);
   assert.deepEqual(playing.relicIds,current.relicIds);
   assert.deepEqual(playing.purchasedRelicIds,current.relicIds);
@@ -112,7 +110,7 @@ test('older saved cumulative relics are cleared or reduced to the current gate p
   assert.deepEqual(restored.purchasedRelicIds,current.relicIds);
   assert.equal(restored.shopForGate,2);
   assert.equal(restored.offeredRelicIds.length,3);
-  assert.equal(journeyRelicPrice(restored),750);
+  assert.equal(journeyRelicPrice(restored),0);
 
   const withoutCurrentPayment={...oldCurrent,encounterIndex:2,
     encounter:{...oldCurrent.encounter,encounterId:'ember_keeper'}};

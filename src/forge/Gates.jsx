@@ -15,9 +15,9 @@ const doors=[
   {art:boss,name:'BOSS GATE',x:58,y:208,bottom:796,lock:524}
 ];
 
-export function GateTrack({level,gate}){
+export function GateTrack({level,gate,mode,wave}){
   return <small className="gateTrack" aria-label={'Level '+level+', gate '+gate+' of 3'}>
-    LV {level}
+    {mode==='daily'?'DAILY':mode==='endless'?'WAVE '+wave:'LV '+level}
     {doors.map(({name},i)=><GameIcon kind={gateIcons[i]} key={name}
       className={i+1===gate?'current':i<gate?'cleared':'barred'}>
       {i+1<gate&&<path d="M18 55L41 78L86 25" fill="none" stroke="#fff6ae" strokeWidth="16"/>}
@@ -111,7 +111,7 @@ function paint(c,images,gate,t,particles){
   c.fillRect(0,0,576,1024);
 }
 
-export function GatePassage({gate,level,sound,onFinish}){
+export function GatePassage({gate,level,sound,seal,onFinish}){
   const canvas=useRef(null),finish=useRef(onFinish),audio=useRef(sound);
   finish.current=onFinish;audio.current=sound;
   useEffect(()=>{
@@ -148,6 +148,10 @@ export function GatePassage({gate,level,sound,onFinish}){
     <button type="button" aria-label={'Enter '+doors[gate-1].name+' now'} onClick={onFinish}>
       <canvas width="576" height="1024" ref={canvas}/>
       <span>GATE {gate} / 3<strong>{doors[gate-1].name}</strong></span>
+      {seal&&<div className="newSeal" role="status">CODEX SET DISCOVERED
+        <strong>{seal.name.toUpperCase()}</strong>
+        {seal.ids.map(id=><GameIcon key={id} kind={id}/>)}
+      </div>}
       <small>TAP TO SKIP</small>
     </button>
   </div>;

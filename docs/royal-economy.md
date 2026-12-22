@@ -6,7 +6,9 @@ Each gate attempt has three summon prices in order, regardless of rank. They cos
 
 Gate qualification uses the full banked score. A successful gate deposits the score less accepted fees in one transaction. A score of 720 with three full-price summons therefore qualifies against a target of 720 and deposits 520. Failed gates and exits before qualification pay nothing and incur no summon fees. A retry resets the summon sequence. Leaving after qualification still settles the secured gate.
 
-## Simulation
+## Original 12-level simulation
+
+> These results predate free relic drafts. The [current campaign simulation](premium-balance.md#persistent-economy) includes earnings, fees, retries and rerolls through level 30.
 
 Run `node scripts/simulate-economy.mjs 500`. For the baseline, run the same script with the game code from commit `6439886`. The unprotected comparison uses the new prices and sets SUMMON_PROTECTION to zero in an isolated copy.
 

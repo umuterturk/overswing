@@ -19,7 +19,7 @@
   width:43cqw;aspect-ratio:1; border:2cqw ridge #efaa48; transform:rotate(45deg);
   margin:14cqw 0;outline:1cqw double #e89236;outline-offset:1.2cqw;
 }
-.artifact.seal svg {width:80%;transform:rotate(-45deg);filter:drop-shadow(0 0 2cqw #fb6b14)}
+.artifact.seal .reward-art {width:80%;transform:rotate(-45deg);filter:drop-shadow(0 0 2cqw #fb6b14)}
 .artifact.royalArt {width:43cqw;aspect-ratio:2/3;border-radius:2cqw;overflow:hidden}
 .royalArt img {width:100%;display:block}
 .royalArt svg {width:94%}

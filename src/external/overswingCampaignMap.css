@@ -13,26 +13,145 @@
 .trailHead .os-audio-settings-trigger{opacity:1!important;background:#26060d!important;border:2px ridge #c37943!important}
 .trailHead .os-audio-settings-trigger span{display:none}
 .trailHead .os-audio-settings-trigger svg{width:6cqw;height:6cqw;color:#ffd786}
-.trail .trailLevels{display:grid;grid-template-rows:minmax(0,1fr) 10% 16%;min-height:0}
-.rivalStage{position:relative;isolation:isolate;overflow:hidden;border:3px ridge #c87637;
-  border-radius:48cqw 48cqw 2cqw 2cqw;box-shadow:0 0 0 3px #2d0806,0 0 14px #ff510060;
-  background:radial-gradient(ellipse at center,#fe6e2259,transparent 68%),url(../forge/forge.webp) center 35%/cover}
-.rivalStage .ocm-opponent-art{position:absolute;inset:0;width:100%;height:100%;z-index:-1;
-  mask-image:linear-gradient(black 70%,transparent 95%);animation:rivalBreath 5s ease-in-out infinite alternate}
-.rivalStage .oe-sprite{width:107%;left:-3.5%;top:3%}
-.rivalStage button{position:absolute;top:40%;width:12cqw;height:15cqw;font:11cqw/1 Forge;
-  background:#26080ce8;border:2px ridge #ffc269;color:#ffda8e;border-radius:1.6cqw;z-index:1}
-.rivalStage button:first-of-type{left:2%}
-.rivalStage button:last-of-type{right:2%}
-.rivalStage button:disabled{opacity:.35}
-.rivalName{position:absolute;inset:auto 0 0;padding:12cqw 0 4cqw;background:linear-gradient(transparent,#170306eb 37%,#11030a)}
-.rivalName small{font:5.1cqw/1 Forge;letter-spacing:.26cqw;color:#ffbc65}
-.rivalName h2{font:9.4cqw/1 Forge;margin:1.2cqw 0 2cqw;color:#fff0bc;text-shadow:0 3px #7a1c09,0 0 13px #fc5a1f80}
-.rivalName p{margin:0;font:4.7cqw/1 Forge;color:#efbd9d}
-.trailProgress{display:flex;align-items:center;gap:1cqw;color:#ffcd77;font:4.7cqw/1 Forge}
-.trailProgress i{background:#442328;height:1.65cqw;flex:1;box-shadow:inset 0 0 0 1px #734232}
-.trailProgress .defeated{background:#df6e20}
-.trailProgress .selected{height:3cqw;background:#ffeb9f;box-shadow:0 0 10px 1px #ff7a18}
+.trail .trailLevels {
+  display:grid;
+  grid-template-rows:13.5cqw minmax(0,1fr) 17cqw 20cqw;
+  min-height:0;
+}
+.trail button.trailBook {
+  display:flex;gap:2cqw;align-items:center;
+  color:#ffefd1;
+  font:5.55cqw/1 Forge;
+  letter-spacing:.07cqw;
+  border-top:1px solid #ae5d30;
+  background:linear-gradient(90deg,transparent,#2e0e11a3 25% 75%,transparent);
+}
+.trail .trailBook svg {width:6.3cqw;color:#ffd287}
+.trail .trailBook span {margin-left:auto;color:#ffc886;font:4.5cqw/1 Forge}
+.trail button.trailBook:disabled {opacity:1;filter:none;justify-content:center}
+.rivalStage {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  border:3px ridge #c87637;
+  border-radius:9cqw 9cqw 2cqw 2cqw;
+  box-shadow:0 0 0 3px #2d0806,0 0 14px #ff510060;
+  background:#210808;
+  container-type:size;
+}
+.rivalStage .chapterScene {z-index:-2}
+.rivalStage .chapterScene::after {
+  content:"";position:absolute;inset:0;
+  box-shadow:inset 0 0 13cqw #140008d9;
+  background:linear-gradient(#0c020d35,#50100024 60%,#160008);
+}
+.rivalStage .ocm-opponent-art {
+  position:absolute;inset:0;width:100%;height:100%;z-index:-1;
+  mask-image:linear-gradient(black 64%,transparent 96%);
+  animation:rivalBreath 5s ease-in-out infinite alternate;
+}
+.rivalStage .oe-sprite {
+  width:min(102cqw,106cqh);
+  left:50%;translate:-50% 0;top:2%;
+  filter:drop-shadow(0 0 3cqw #ff79195e)
+}
+.rivalStage button {
+  position:absolute;top:38%;width:13cqw;height:16cqw;font:11cqw/.85 Forge;
+  background:#26080ccb;border:2px ridge #ffc269;color:#ffda8e;border-radius:1.6cqw;z-index:1
+}
+.rivalStage button:first-of-type {left:2%}
+.rivalStage button:last-of-type {right:2%}
+.rivalStage button:disabled {opacity:.35}
+.rivalName {
+  position:absolute;inset:auto 0 0;padding:12cqw 0 4cqw;
+  background:linear-gradient(transparent,#170306ed 37%,#11030a);
+}
+.rivalName small {font:5.1cqw/1 Forge;letter-spacing:.26cqw;color:#ffbc65}
+.rivalName h2 {font:9.4cqw/1 Forge;margin:1.2cqw 0 2cqw;color:#fff0bc;text-shadow:0 3px #7a1c09,0 0 13px #fc5a1f80}
+.rivalName p {margin:0;font:4.7cqw/1 Forge;color:#efbd9d}
+.trailProgress {display:grid;grid-template-columns:repeat(6,1fr);position:relative}
+.trailProgress::before {
+  content:"";position:absolute;inset:calc(50% - 1px) 5% auto;
+  height:2px;background:linear-gradient(90deg,#875035,#e2a260,#875035);
+}
+.trailProgress button,.challengePause {display:grid;place-items:center;color:#ffd595;font:5.8cqw/1 Forge}
+.trailProgress button span {
+  position:relative;display:grid;place-items:center;
+  width:11.3cqw;aspect-ratio:1;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 100%,#6c341d,#250610 68%);
+  border:.53cqw solid #bf7840;box-shadow:inset 0 0 0 .55cqw #1b0206,0 0 0 .6cqw #1a080b;
+}
+.trailProgress button:disabled {
+  opacity:1;filter:none;
+}
+.trailProgress button:disabled:not(.defeated):not([aria-current]) span {
+  color:#ad9085;background:#291318;border-color:#624445;
+}
+.trailProgress button.defeated span {
+  background:linear-gradient(#95411d,#501017);color:#ffde9c;border-color:#f59846;
+}
+.trailProgress button.defeated span::after {
+  content:"";position:absolute;bottom:-4%;left:calc(50% - .85cqw);width:1.7cqw;aspect-ratio:1;
+  transform:rotate(45deg);background:#ffea9e;box-shadow:0 0 2px #de520b;
+}
+.trailProgress button[aria-current] span {
+  width:13cqw;
+  border-color:#ffe698;
+  color:#fff2d9;
+  background:linear-gradient(#ff9a25,#b63509 64%,#791307);
+  box-shadow:inset 0 0 0 .55cqw #a63d0e,0 0 .8cqw #ff771d,0 0 4cqw #ff680088;
+  font-size:6.7cqw;
+}
+.trail .chapterBook {
+  margin:auto;padding:0;
+  border:2px ridge #d78c49;
+  color:#ffefcc;
+  background:#19050b;
+  width:min(96vw,56dvh,525px);
+  height:min(92dvh,200vw,1050px);
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 12px);
+  max-width:none;
+  text-align:center;
+  container-type:size;
+  box-shadow:0 0 12px #19050b;
+}
+.trail .chapterBook::backdrop {background:#08010ad9}
+.chapterPages {
+  height:100%;
+  display:grid;
+  grid-template-rows:16cqw repeat(5,minmax(0,1fr));
+  gap:2.3cqw;
+  padding:0 3cqw 3cqw;
+}
+.chapterTitle {display:flex;align-items:center;justify-content:space-between}
+.chapterTitle h2 {margin:0 1cqw;font:8.2cqw/1 Forge;color:#ffd38e;letter-spacing:.2cqw}
+.chapterTitle button {width:13cqw;height:13cqw;font:9cqw/.9 Forge}
+.chapterCard {
+  display:flex;position:relative;isolation:isolate;
+  border:1px solid #a55632;
+  border-radius:1.8cqw;
+  overflow:hidden;
+}
+.chapterCard .chapterScene {z-index:-2}
+.chapterCard:before {
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#140309c9 16%,#0e010968 80%),linear-gradient(transparent,#18030942 48%,#180309a3);
+}
+.chapterCard.chosen {border-color:#ffd573;box-shadow:0 0 2cqw #ff721760}
+.chapterCard.sealed .chapterScene {filter:saturate(.24) brightness(.6)}
+.chapterCard button.chapterPick {
+  flex:1;text-align:left;padding:0 4cqw;font:7cqw/1 Forge;
+  color:#fff3cc;text-shadow:0 .5cqw #170505,0 0 1cqw #250406;
+}
+.chapterCard button.chapterPick:disabled {opacity:1;color:#dcc0ad;filter:none}
+.chapterCard .chapterPick small {display:block;font:4.8cqw/1 Forge;color:#ffc67d;letter-spacing:.15cqw;margin-bottom:1.4cqw}
+.chapterCard .chapterPick:disabled small {color:#cda688}
+.chapterCard button.chapterMemory {
+  background:#160307af;align-self:center;margin-right:3cqw;
+  width:17cqw;height:18cqw;font:4.1cqw/1 Forge;
+  border:1px solid #dca45d;border-radius:1cqw;color:#ffdfa4;
+}
+.chapterMemory svg {width:7.2cqw;display:block;margin:0 auto 1cqw}
 .trailActions,.trailTools{display:flex;gap:2.6cqw;align-items:stretch;padding:1cqw 0}
 .trailTools{padding-top:2cqw}
 .trailTools button,.trailActions .endPaused,.exitLevel button,.marketHall .marketHead button{

@@ -1,5 +1,7 @@
 # First-attempt campaign difficulty
 
+> This benchmark covers the original 12 levels at commit `8d7dcd4`. See [the current 30-level report](premium-balance.md) for heroes, boss rules, persistent relics and challenges.
+
 Run `node scripts/simulate-campaign.mjs 500 12001` for the full comparison. Append a level number and optionally a strategy name to inspect a subset. JSON lines include attempts reaching and clearing each gate, gates with a triggered relic, Royal summons and individual Wild uses.
 
 Each percentage is the share of 500 runs that cleared all three gates on the first attempt. Each cell shows **unaided → equipped**. Both runs use the same starting seed. The 60,000 runs cover seeds 12001 through 12500. Small differences may be sampling noise. With 500 attempts per group the approximate 95% margin can reach 4.4 percentage points. These are automated strategies, not forecasts of player retention or human win rates.

@@ -62,7 +62,7 @@ test('only banked Gold qualifies, and the player can collect a bonus or leave a 
 });
 
 test('a boss SNAP during extra play cannot revoke a cleared gate or duplicate a reward',()=>{
-  let run=startJourney(71,0,5,[],{campaign:true});
+  let run=startJourney(71,0,6,[],{campaign:true});
   for(let gate=0;gate<3;gate++){
     const d=run.encounter.engineState.deal;
     Object.assign(d,{T:run.encounter.effectiveTarget-1,pot:[9],plays:2});

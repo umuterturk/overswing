@@ -81,8 +81,9 @@ export function PotCrack({crack,onFinish}){
           fill="#180c14" stroke="#ff633b" strokeWidth="5"/>
       </svg>
       <div className="os8-pot-crack-caption">
-        <strong>POT SHATTERED</strong>
-        <span>{crack.pointsLost.toLocaleString('en-US')} POTENTIAL GOLD LOST</span>
+        <strong>{crack.recoveredBase?'EMBER SAVED':'POT SHATTERED'}</strong>
+        <span>{crack.recoveredBase?crack.recoveredBase+' POT POINTS RECOVERED':
+          crack.pointsLost.toLocaleString('en-US')+' POTENTIAL GOLD LOST'}</span>
       </div>
     </div>,document.body
   );

@@ -1,5 +1,7 @@
 import React from 'react';
 import {opponentForLevel} from './overswingEnemies.js';
+import {ChapterScene} from '../premium/StoryInterlude.jsx';
+import {storyChapter} from '../premium/story.js';
 import './overswingEnemy.css';
 // Vite builds for GitHub Pages with base='./'. Resolve images against the
 // DOCUMENT, not against the generated stylesheet in /assets/. An inline CSS
@@ -35,15 +37,17 @@ function PortraitImage({enemy,style}){
   </div>;
 }
 
-export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,direct=null,prepared=false,children=null}){
+export default function OverswingEnemyIntro({level,gate=1,mode,wave,onContinue,onBack,direct=null,prepared=false,children=null}){
   const enemy=opponentForLevel(level);
   const panel=React.useRef(null);
+  const chapter=storyChapter(level);
   React.useEffect(()=>{
-    if(prepared)panel.current?.querySelector('.og-fight')?.focus({preventScroll:true});
+    if(prepared)panel.current?.querySelector('.draft-pick, .og-fight')?.focus({preventScroll:true});
   },[prepared]);
   return <div className={'oe-intro'+(prepared?' oe-intro-prepared':'')}
     role="dialog" aria-modal="true" aria-label={'Level '+level+' opponent: '+enemy.name}>
-    <div className="oe-stage">
+    <div className="oe-stage" data-act={chapter?.numeral}>
+      {chapter&&<ChapterScene chapter={chapter} decorative/>}
       <div className="oe-intro-image-shell">
         <EnemyPortrait level={level} className="oe-intro-art" alt=""/>
       </div>
@@ -54,7 +58,7 @@ export default function OverswingEnemyIntro({level,gate=1,onContinue,onBack,dire
       </div>
       <header>
         {onBack&&<button type="button" className="oe-intro-back" onClick={onBack}>‹ MAP</button>}
-        <span>LEVEL {level}</span>
+        <span>{mode==='daily'?'DAILY TRIAL':mode==='endless'?'ENDLESS · WAVE '+wave:'LEVEL '+level}</span>
       </header>
       <div className="oe-intro-words">
         <div className="oe-rival-gate">

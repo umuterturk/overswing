@@ -619,7 +619,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function play(action){
     score?.cue(action);
-    const cue=['forgeHit','dealCard','victory','gateRumble'].includes(action?.type)?action.type:audioCueForAction(action);
+    const cue=['forgeHit','dealCard','victory','gateRumble','homecoming'].includes(action?.type)?action.type:audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
@@ -632,6 +632,20 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         if(heavy===3)tone(58,time+.18,.85,.13,'triangle',sfxBus,24);
         return;
       }
+      case 'homecoming':
+        // Linn's two knocks, answered by the sunken bells as the windows light.
+        for(const offset of [0,.265]){
+          blast(time+offset,.065,.10,sfxBus,1300);
+          tone(248,time+offset,.15,.2,'triangle',sfxBus,127);
+          tone(623,time+offset,.07,.055,'sine',sfxBus,436);
+        }
+        [293.66,440,587.33,739.99,880].forEach((hz,index)=>{
+          const at=time+.8+index*.27;
+          tone(hz,at,2.45,.1,'sine',sfxBus);
+          tone(hz*2.008,at,.85,.026,'sine',sfxBus);
+          tone(hz*2.76,at,.42,.013,'sine',sfxBus);
+        });
+        return;
       case 'victory':
         [392,493.88,587.33,783.99].forEach((hz,i)=>{
           const at=time+i*.16;

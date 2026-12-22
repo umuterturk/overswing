@@ -9,9 +9,9 @@ export default function ExitLevel({run,onStay,onPause,onExit,market,secured}){
   },[]);
   return <dialog ref={ref} className="exitLevel" aria-labelledby="leave-title"
     onCancel={event=>{event.preventDefault();onStay();}}>
-    <small>LEVEL {run.levelNumber} · GATE {(run.shopForGate??run.encounterIndex)+1}</small>
+    <small>{run.mode==='daily'?'DAILY TRIAL':run.mode==='endless'?'WAVE '+run.wave:'LEVEL '+run.levelNumber} · GATE {(run.shopForGate??run.encounterIndex)+1}</small>
     <h2 id="leave-title">{market?'END RUN TO SHOP?':'LEAVE LEVEL?'}</h2>
-    <p>{secured?'Your banked gold is safe.':run.phase==='playing'?
+    <p>{run.mode==='daily'||run.mode==='endless'?'Leaving ends this trial. Your campaign is unaffected.':secured?'Your banked gold is safe.':run.phase==='playing'?
       'Ending the run loses this gate’s progress. You keep gold from cleared gates.':
       'Ending the run keeps gold from cleared gates.'}</p>
     <button type="button" className="trailPlay" onClick={onStay}>{onPause?'KEEP PLAYING':'CANCEL'}</button>

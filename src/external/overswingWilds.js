@@ -32,7 +32,7 @@ export function shuffleWildHand(engine,seed){
   const remaining=shuffled.slice(ordinaryIndexes.length);
   const hand=d.hand.slice();
   ordinaryIndexes.forEach((index,i)=>{hand[index]=picks[i];});
-  const deal={...d,hand,deck:[...d.deck.slice(0,d.pos),...remaining],scoutNext:null};
+  const deal={...d,hand,deck:[...d.deck.slice(0,d.pos),...remaining],scoutNext:null,scoutSecond:null};
   const msg='WILD SHUFFLE: '+ordinaryIndexes.length+' ordinary hand cards refreshed.';
   return {...engine,deal,last:msg,lastRefill:[],
     lastAction:{type:'wild',wildId:'shuffle',replaced:ordinaryIndexes.length},

@@ -1,16 +1,15 @@
 import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
-import {bossPenalty} from '../external/overswingCampaign.js';
+import Loadout from '../premium/Loadout.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import atlas from './atlas.webp';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { royalRank } from '../external/overswingRoyals.js';
-import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
 import AbilityIcon from '../external/OverswingAbilityIcon.jsx';
 import React, { useState } from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
-import { label, signed, suit, applySwing, overswingMultiplier } from '../external/engines.js';
+import { label, signed, suit, applySwing, stepOverswing, overswingMultiplier } from '../external/engines.js';
 import './forge.css';
 import { Finger, Weld, useArrival, useHint, useDeal } from './Effects.jsx';
 import './effects.css';
@@ -300,13 +299,13 @@ export function ForgeBoard({
   rules,
   carry,
   help,
+  mirror,
   summoning,
 }) {
   const [detail, setDetail] = useState('');
   const gate = run.opening ? run.encounterIndex + 1 : 3,
     limit = rules.snapLimit || 10,
     level = run.levelNumber || 1,
-    relic = run.relicIds[0],
     opponent = opponentForLevel(level),
     { engineState: s, effectiveTarget: goal } = run.encounter;
   const { deal: d, lastAction: last } = s;
@@ -366,7 +365,7 @@ export function ForgeBoard({
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
     if (protect) return 'BANK +' + payout;
-    if (path) return 'CROSS → ×' + overswingMultiplier({...d, W:path.W + (rules.steerCrossSwingBonus || 0)});
+    if (path) return 'CROSS → ×' + overswingMultiplier(stepOverswing(s, tip, rules).deal);
     if (tip) return 'CROSS ZERO';
     if (last?.modifiersApplied?.includes('vault_seal')) return 'HAND SLOT SAVED';
     if (last?.modifiersApplied?.includes('swing_coil')) return 'COIL · +1 SWING';
@@ -379,7 +378,13 @@ export function ForgeBoard({
         return 'FREE A SLOT TO SUMMON';
     }
     if (ready) return 'BANK TO WIN';
-    if (last?.snap) return 'SNAP · POT LOST';
+    if (last?.snap) {
+      if (last.recoveredBase) return 'SAVED ' + last.recoveredBase + ' POT';
+      if (last.recoveredCard != null) return 'RECOVERED ' + label(last.recoveredCard);
+      return last.lost ? 'SNAP · POT LOST' : 'SNAP · RESET';
+    }
+    if (last?.zeroBreak && last?.modifiersApplied?.includes('philosophers_stone')) return 'STONE · ×' + multiplier;
+    if (d.relicState?.sun && !d.relicState?.sunUsed) return 'CROSS FOR +2 JACKPOT';
     if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
     if (last?.type === 'bank') return '+' + last.points + ' BANKED';
     if (gate === 1) return !d.plays ? 'TAP FLIP' : d.S === 9 ? 'DON’T PASS +10' : 'STAY INSIDE ±10';
@@ -397,7 +402,7 @@ export function ForgeBoard({
     if (Math.abs(d.S) >= limit - 2) return '» NEAR THE LIMIT «';
     if (last?.swung) return 'SWING +' + last.gain;
     if (last?.destination === 'discard') return 'DISCARDED';
-    return d.plays ? 'STAY INSIDE ±' + limit : 'FLIP TO START';
+    return d.plays ? 'STAY INSIDE ±' + limit : canFlip ? 'FLIP TO START' : 'PLAY YOUR HAND';
   }
   const cards = d.pot.slice(-3);
   return (
@@ -424,7 +429,7 @@ export function ForgeBoard({
         </button>
         <div className="nameplate">
           {opponent.name}
-          <GateTrack level={level} gate={run.encounterIndex+1} />
+          <GateTrack level={level} gate={run.encounterIndex+1} mode={run.mode} wave={run.wave} />
         </div>
         <Sound sound={sound} />
       </header>
@@ -434,28 +439,7 @@ export function ForgeBoard({
           <Score value={d.T} delay={335} emphasis={level === 1} gold /> / {goal}
         </span>
       </div>
-      {!run.opening && (
-        <div className="conditions">
-          <span>
-            LIMIT ±{limit}
-          </span>
-          {rules.bankTax > 0 && <span>TAX {rules.bankTax}%</span>}
-          {!cleared && run.encounterIndex === 2 && <span>SNAP +{bossPenalty(level)}</span>}
-          {relic && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setDetail(detail ? '' : LAST_FLAME_RELICS[relic].description);
-              }}
-            >
-              <GameIcon kind={relic}/> {run.encounter.relicUses[relic] ? 'USED' : 'RELIC'}
-            </button>
-          )}
-          <button onClick={help} aria-label="How to play">
-            HELP
-          </button>
-        </div>
-      )}
+      {!run.opening && <Loadout run={run} rules={rules} mirror={mirror} help={help}/>}
       <section className="instrument" ref={refs.meter}>
         <Furnace
           preview={preview}

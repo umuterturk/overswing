@@ -15,7 +15,7 @@ test('explicit jumps seed a restorable campaign, leaving unrelated URLs alone',(
     assert.deepEqual(profile.ownedRoyalIds,['J','Q','K'].filter((_,i)=>n>[5,8,11][i]));
   }
   assert.equal(debugSession('?opening=1').temporary,true);
-  for(const url of ['','?level=13','?level=0','?gold=10000','?level=2x'])assert.equal(debugSession(url),null);
+  for(const url of ['','?level=31','?level=0','?gold=10000','?level=2x'])assert.equal(debugSession(url),null);
 });
 
 test('market purchases survive restore and carry into the selected fight',()=>{

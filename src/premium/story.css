@@ -1,0 +1,149 @@
+/* Each square is a full painting. The surrounding frame crops the square
+   instead of stretching its sky or revealing neighbouring tiles. */
+.chapterScene {
+  position:absolute;
+  inset:0;
+  overflow:hidden;
+  pointer-events:none;
+  container-type:size;
+}
+.chapterScene > div {
+  width:max(100cqw,100cqh);
+  aspect-ratio:1;
+  position:absolute;
+  left:50%;
+  top:50%;
+  translate:-50% -50%;
+  background:url(./chapters.webp) var(--scene-x) var(--scene-y) / 300% 200% no-repeat;
+  transform:scale(1.025);
+}
+.forge.storyInterlude {
+  height:min(100cqh,215cqw);
+  display:grid;
+  grid-template-rows:minmax(0,1fr) auto auto;
+  overflow:hidden;
+  background:radial-gradient(ellipse at top,#6b2012,#16050c 63%,#0d0409);
+  padding:0 0 6cqw;
+}
+.chapterBook .forge.storyInterlude {height:100%}
+.storyInterlude.daybreak {background:radial-gradient(ellipse at top,#f09036,#2a120c 60%,#14080b)}
+.storyWindow {position:relative;overflow:hidden;isolation:isolate;mask-image:linear-gradient(#000 80%,transparent)}
+.storyWindow .chapterScene>div {animation:storyFocus 16s ease-out both}
+.storyWindow::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(#0c0414a8,transparent 32%,transparent 72%,#13000996);
+  box-shadow:inset 0 0 13cqw #2c040ba3;
+}
+.storyWindow .chapterScene+.chapterScene {
+  animation:storyDawn 1.6s ease-out;
+}
+.storyRibbon {
+  position:absolute;
+  top:6%;
+  width:100%;
+  z-index:1;
+  background:linear-gradient(90deg,transparent,#160309e3 17% 83%,transparent);
+  padding:2.5cqw 0;
+  font:4.7cqw/1 Forge;
+  color:#ffd88a;
+  letter-spacing:.24cqw;
+}
+.storyWeight {position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 3px #ff7518)}
+.storySwing {transform-origin:50% 8.47%;animation:storySwing 2.9s ease-in-out infinite alternate}
+.storyLines {position:relative;margin:-4cqw 7% 3cqw;animation:storyWords .65s .16s ease-out both}
+.daybreak .storyLines {animation-delay:.56s}
+.storyLines h1 {
+  margin:0;
+  font:9.8cqw/.96 Forge;
+  color:#fff0bd;
+  text-shadow:0 .7cqw #7b290d,0 0 4cqw #ffa72d88;
+}
+.storyLines h1:after {
+  content:"";
+  display:block;
+  width:68%;
+  margin:3cqw auto;
+  height:1px;
+  background:linear-gradient(90deg,transparent,#bb5729,#ffd18c,#bb5729,transparent);
+}
+.storyLines p {margin:0 auto 3.5cqw;font:4.45cqw/1.35 'DM Sans',sans-serif;text-wrap:pretty;color:#fff1d6}
+.storyEnd {font:4.7cqw/1 Forge;letter-spacing:1cqw;color:#ffc477;margin:4cqw auto 2cqw}
+.forge .storyNext {
+  margin:auto 6%;
+  padding:4.8cqw 0;
+  background:linear-gradient(#ef7d21,#ad370e 52%,#691809);
+  font:6.8cqw/1 Forge;
+  color:#fff3c8;
+  border:1cqw ridge #ffc563;
+  border-radius:1.7cqw;
+  box-shadow:inset 0 0 0 2px #6b2408,0 1cqw #460d09,0 0 4cqw #fa751f54;
+}
+.storyDust {position:absolute;inset:0;pointer-events:none}
+.storyDust i {
+  position:absolute;
+  bottom:0;
+  width:.6cqw;
+  height:.8cqw;
+  opacity:0;
+  border-radius:50%;
+  background:#fff3b6;
+  box-shadow:0 0 1.2cqw .42cqw #ff791b;
+  animation:storyDrift linear infinite;
+}
+@keyframes storyFocus {from {transform:scale(1.14)}}
+@keyframes storyDawn {0% {opacity:0;filter:brightness(2)} 40% {filter:brightness(2)} 100% {opacity:1;filter:none}}
+@keyframes storySwing {from {transform:rotate(-34deg)} to {transform:rotate(34deg)}}
+@keyframes storyWords {from {opacity:0;transform:translateY(2cqw)}}
+@keyframes storyDrift {0%{transform:translate(0,0)} 20%,70%{opacity:.85} 100%{transform:translate(6cqw,-108cqw);opacity:0}}
+@media(prefers-reduced-motion:reduce){.storyInterlude *{animation:none!important}}
+
+.forge.chapterJournal {
+  isolation:isolate;
+  grid-template-rows:auto minmax(0,1fr) auto;
+}
+.chapterJournal .chapterScene {z-index:-1}
+.chapterJournal .chapterScene::after {
+  position:absolute;
+  content:"";
+  inset:0;
+  background:linear-gradient(#13040bd9,#13040bb5 36%,#13040be8);
+}
+.chapterJournal h1 {margin:7cqw 0 0;color:#ffe0a8;font:8.2cqw/1 Forge}
+.chapterJournal ol {
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-evenly;
+  list-style:none;
+  padding:0 6%;
+  margin:4cqw 0;
+}
+.chapterJournal li {
+  display:grid;grid-template-columns:9cqw 1fr;align-items:center;
+  text-align:left;
+  font:4.05cqw/1.36 'DM Sans',sans-serif;
+  text-wrap:pretty;
+  padding:2.3cqw 0;
+}
+.chapterJournal li+li {border-top:1px solid #efba754d}
+.chapterJournal li b {font:5.8cqw/1 Forge;color:#ffcc76}
+.storyWindow .hearthLight {
+  opacity:0;
+  position:absolute;
+  aspect-ratio:1;
+  width:17%;
+  translate:-50% -50%;
+  background:radial-gradient(#fff8c8,#ffac3382 18%,transparent 66%);
+  mix-blend-mode:screen;
+  animation:hearthWake 2.8s ease-out both;
+}
+.daybreak .storyRibbon {top:1%;background:none;text-shadow:0 2px 3px #351e11}
+@keyframes hearthWake {
+  0% {opacity:0;transform:scale(.2)}
+  25% {opacity:1;transform:scale(1.6)}
+  58% {opacity:.5;transform:scale(.65)}
+  72% {opacity:.58;transform:scale(.83)}
+  100% {opacity:.38;transform:scale(.7)}
+}

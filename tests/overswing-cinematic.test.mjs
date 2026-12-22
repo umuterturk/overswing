@@ -82,8 +82,8 @@ test('cinematic mode persists through iOS interruption until the player exits',(
 });
 
 test('each level resolves a unique square enemy sprite and two light anchors',()=>{
-  assert.equal(OVERSWING_ENEMIES.length,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,12);
+  assert.equal(OVERSWING_ENEMIES.length,30);
+  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,30);
   for(const enemy of OVERSWING_ENEMIES){
     assert.equal(opponentForLevel(enemy.level),enemy);
     const [x,y,rightX,rightY,motion]=enemy.lights;

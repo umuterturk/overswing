@@ -5,10 +5,10 @@ import {startJourney,buyRoyal,EMPTY_JOURNEY_PROGRESS} from '../src/external/over
 import {OVERSWING_ENEMIES,opponentForLevel} from '../src/external/overswingEnemies.js';
 const read=file=>readFileSync(new URL('../src/external/'+file,import.meta.url),'utf8');
 
-test('the twelve three-gate levels have unique enemies and unique portrait files',()=>{
-  assert.equal(OVERSWING_ENEMIES.length,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.name)).size,12);
-  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,12);
+test('all thirty three-gate levels have unique enemies and unique portrait files',()=>{
+  assert.equal(OVERSWING_ENEMIES.length,30);
+  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.name)).size,30);
+  assert.equal(new Set(OVERSWING_ENEMIES.map(e=>e.art)).size,30);
   assert.match(opponentForLevel(1).name,/BUTCHER/);
   const map=read('OverswingCampaignMap.jsx');
   assert.match(map,/ocm-opponent-art/);
@@ -51,7 +51,7 @@ test('the Market owns Royal purchases and the gate briefing sits below the portr
   assert.match(brief,/<EnemyPortrait/);
   assert.match(brief,/campaignRuleLabels\(level\)/);
   assert.match(brief,/run\.offeredRelicIds\.map/);
-  assert.match(brief,/FIGHT WITHOUT RELIC/);
+  assert.match(brief,/Skip this relic and enter gate/);
   assert.doesNotMatch(brief,/ROYAL|RoyalWorkshop/);
   assert.match(css,/\.og-panel-visible/);
   assert.match(css,/@keyframes og-panel-in/);
@@ -105,7 +105,7 @@ test('purchased Royals are equipped in the Market and summoned during gameplay',
   assert.equal(run.encounter.engineState.deal.hand.filter(id=>id>=40).length,0);
   const jsx=read('OverswingJourney.jsx');
   const coordinator=read('overswingJourney.js');
-  assert.match(jsx,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\)\)/);
+  assert.match(jsx,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\),progress\.heroId\)/);
   assert.match(coordinator,/settled\.equippedRoyalIds/);
   assert.match(read('OverswingMarket.jsx'),/UNEQUIP/);
 });
@@ -115,6 +115,6 @@ test('campaign tools offer the strongbox Market without a legacy practice route'
   assert.doesNotMatch(jsx,/quickRestart|view==='quick'|PRACTICE/);
   assert.ok(jsx.includes('src={strongbox}'));
   assert.ok(jsx.includes('disabled={frontier<6}'));
-  assert.ok(jsx.includes('UNLOCKS AT LEVEL 6'));
+  assert.ok(jsx.includes('Market unlocks at Level 6'));
   assert.ok(jsx.includes("setView('market')"));
 });

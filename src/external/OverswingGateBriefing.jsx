@@ -1,54 +1,72 @@
-import GameIcon from '../forge/GameIcon.jsx';
 import React from 'react';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
 import {campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
-import {LAST_FLAME,LAST_FLAME_RELICS} from './overswingJourneyContent.js';
-import {gateGoal,journeyGoldBalance,journeyRelicPrice,relicPricePercent} from './overswingJourney.js';
+import {bossFor} from './overswingEncounters.js';
+import {LAST_FLAME_RELICS} from './overswingJourneyContent.js';
+import {journeyGateGoal,journeyGoldBalance,journeyRerollPrice} from './overswingJourney.js';
 import GoldAmount from './GoldCoin.jsx';
+import RelicArt from '../premium/RelicArt.jsx';
+import {linkedRelic} from './relicLinks.js';
 import './overswingGateBriefing.css';
 
-const SHORT_RELICS=Object.freeze({
-  herald:'SUMMON TWICE',steady_hand:'KEEP SWING ×1',
-  jackpot_spark:'JACKPOT +1',
-  vault_seal:'KEEP HAND ×1',
-  swing_coil:'SWING +1'
-});
-export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onBack,pendingPurchase=null,embedded=false}){
+export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onReroll,onBack,pendingPurchase=null,embedded=false}){
   const level=campaignLevel(run.levelNumber),enemy=opponentForLevel(run.levelNumber);
   const gateIndex=run.shopForGate??run.encounterIndex+1;
-  const gate=LAST_FLAME.encounters[gateIndex],price=journeyRelicPrice(run);
-  const balance=journeyGoldBalance(run),canAfford=balance>=price;
-  const shopping=run.levelNumber>=3&&run.offeredRelicIds.length>0;
-  const panel=<div className={'og-panel'+(ready?' og-panel-visible':'')} aria-label={shopping?'Rules and relics':'Gate rules'}>
-
-      <div className="og-top">
-        <strong>{gate.title}</strong>
-        <span>TARGET <GoldAmount value={gateGoal(level.number,gateIndex)}/></span>
+  const boss=gateIndex===2&&bossFor(level.number);
+  const balance=journeyGoldBalance(run),price=journeyRerollPrice(run);
+  const shopping=run.offeredRelicIds.length>0;
+  const panel=<div className={'og-panel forge-draft'+(ready?' og-panel-visible':'')} aria-label={shopping?'Rules and relics':'Gate rules'}>
+    <div className="draft-brief">
+      <div className="og-rules">
+        <strong>TARGET <GoldAmount value={journeyGateGoal(run,gateIndex)}/></strong>
+        {campaignRuleLabels(level).map(label=><span key={label}>{label}</span>)}
       </div>
-      <div className="og-rules">{campaignRuleLabels(level).map(label=>
-        <span key={label}>{label}</span>)}</div>
-      {shopping&&<>
-      <div className="og-wallet">
-        <span>{canAfford?'ONE RELIC · '+relicPricePercent(run)+'% OF TARGET':'NOT ENOUGH GOLD'}</span>
+      {boss&&<p><b>{boss.name}</b> · {boss.description}</p>}
+    </div>
+    {shopping&&<>
+      <div className="draft-heading">
+        <h3>{run.offeredRelicIds.length===1?'CLAIM A RELIC':'CHOOSE A RELIC'}</h3>
+        {run.relicIds.length>0?<div className="draft-equipped" aria-label="Equipped relics">
+          {run.relicIds.map(id=><span key={id} role="img" aria-label={LAST_FLAME_RELICS[id].title}>
+            <RelicArt id={id}/>
+          </span>)}
+        </div>:<small>FREE · LASTS THIS RUN</small>}
+      </div>
+      <div className="draft-cards" aria-live="polite" key={run.rerollCount||0}>
+        {run.offeredRelicIds.map((id,index)=>{
+          const relic=LAST_FLAME_RELICS[id], pair=linkedRelic(id,run.relicIds);
+          return <button type="button" key={id} className="draft-pick" data-rarity={relic.rarity}
+            style={{'--order':index}} disabled={!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
+            aria-label={'Equip '+relic.title+'. '+relic.rarity+'. '+relic.description+
+              (pair?' Pairs with '+LAST_FLAME_RELICS[pair.link].title+'.':'')+' Enter gate '+(gateIndex+1)}>
+            <span className="draft-medallion"><RelicArt id={id}/></span>
+            <span className="draft-info">
+              <span className="draft-line"><strong>{relic.title}</strong><small>{relic.rarity}</small></span>
+              <span>{relic.description}</span>
+              {pair&&<span className="draft-link" data-complete={pair.complete||undefined}><i><RelicArt id={pair.link}/></i>
+                {pair.hint}</span>}
+              {run.offeredRelicIds.length===1&&<span className="draft-claim">TAKE FOR FREE ›</span>}
+            </span>
+          </button>;
+        })}
+      </div>
+    </>}
+    <div className="draft-actions">
+      {price>0&&<>
         <strong data-oj-treasury><GoldAmount value={balance}/></strong>
-      </div>
-      <div className="og-relics" style={{gridTemplateColumns:`repeat(${run.offeredRelicIds.length},minmax(0,1fr))`}}>{run.offeredRelicIds.map(id=>{
-        const relic=LAST_FLAME_RELICS[id];
-        return <button key={id} type="button" className={'og-relic'+(pendingPurchase==='relic:'+id?' og-relic-buying':'')}
-          disabled={!canAfford||!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
-          title={relic.description}
-          aria-label={'Buy '+relic.title+' for '+price+' Gold and enter gate'}>
-          <b><GameIcon kind={id}/></b><strong>{relic.title}</strong>
-          <small>{SHORT_RELICS[id]}</small>
-          <span className="og-buy">{pendingPurchase==='relic:'+id?'BUYING…':<>
-            {canAfford?'BUY':'NEED'} <GoldAmount value={price}/></>}</span>
-        </button>;
-      })}</div></>}
-      <button type="button" className="oj-primary og-fight" onClick={onSkip} disabled={!!pendingPurchase}>
-        {shopping?'FIGHT WITHOUT RELIC ›':'ENTER GATE '+(gateIndex+1)+' ›'}
+        <button type="button" className="og-buy" disabled={!!pendingPurchase||price>balance}
+          aria-label={'Reroll relics for '+price+' Gold, '+(2-(run.rerollCount||0))+' rerolls left'}
+          onClick={e=>onReroll(e.currentTarget)}>
+          {pendingPurchase?'FORGING…':<>REROLL <GoldAmount value={price}/></>}
+        </button>
+      </>}
+      <button type="button" className="og-fight" onClick={onSkip} disabled={!!pendingPurchase}
+        aria-label={shopping?'Skip this relic and enter gate '+(gateIndex+1):'Enter gate '+(gateIndex+1)}>
+        {shopping?'SKIP ›':'ENTER GATE '+(gateIndex+1)+' ›'}
       </button>
-    </div>;
+    </div>
+  </div>;
   if(embedded)return panel;
   return <main className="oj-shell og-briefing">
     <button type="button" className="oj-back og-back" onClick={onBack} disabled={!!pendingPurchase}>‹ MAP</button>

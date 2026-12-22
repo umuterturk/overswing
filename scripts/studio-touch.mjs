@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { catalog, available } from '../src/studio/catalog.js';
+
+// Use the same mobile context as the offline suite, including an existing save.
+export async function studioTouch(page, base, width) {
+  const storage = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
+  const saved = await storage();
+  const visible = (sel) => page.waitForSelector(sel, { visible: true });
+  const tap = async (sel) => {
+    await visible(sel);
+    await page.tap(sel);
+  };
+  await page.goto(base + '?debug=animations&play=oracle&level=1');
+  await visible('.devDeck');
+  await tap('.devDeck div:nth-child(2) button');
+  await page.select('[aria-label="Background"]', 'check');
+  await page.select('[aria-label="Speed"]', '0.25');
+  await tap('.devDeck div:nth-child(2) button:nth-child(4)');
+  await tap('.devDeck div:first-child button');
+  await visible('.devPanel');
+  const ids = Object.keys(catalog);
+  for (const id of ids) {
+    await page.click('[data-preview="' + id + '"]');
+    await visible('[data-cinema="' + id + '"]');
+    const fits = await page.evaluate(() => {
+      const range = document.querySelector('.devDeck input');
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
+        range,
+        range.max * 0.73,
+      );
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      const text = document.querySelector('.cineText').getBoundingClientRect();
+      return (
+        text.bottom <= document.querySelector('.devDeck').getBoundingClientRect().top &&
+        text.left >= 0 &&
+        text.right <= innerWidth
+      );
+    });
+    assert.ok(fits, id + ' at ' + width);
+    await page.click('.devDeck div:first-child button');
+    await visible('.devPanel');
+  }
+  await page.goto(base + '?debug=progression');
+  await visible('.devPanel');
+  await page.evaluate(() =>
+    [...document.querySelectorAll('.devPanel button')].find((b) => b.innerText === 'The Oracle').click(),
+  );
+  await tap('.nextRival');
+  await tap('[data-cinema="oracle"] .cineButtons button:last-child');
+  await visible('.oe-intro');
+  assert.equal(await storage(), saved);
+  for (const n of [2, 3, 5, 6, 7, 9, 12, 13, 19, 25, 30]) {
+    await page.goto(base + '?showcase=' + n);
+    await visible('.trailPlay');
+    const actual = await page.$$eval('[data-tab]', (nodes) => nodes.map((node) => node.dataset.tab));
+    assert.deepEqual(
+      actual,
+      ['heroes', 'daily', 'codex', 'market'].filter((key) => available(n)[key]),
+    );
+    if (n === 3 || n === 9 || n === 12) {
+      await tap('[data-tab=codex]');
+      await visible('.hallTabs');
+      assert.equal((await page.$$('.hallTabs button')).length, n === 3 ? 1 : n === 9 ? 2 : 3);
+      assert.equal(await page.$('.hallShelf .sealed:enabled'), null);
+    }
+    if (n === 13 || n === 19) {
+      await tap('[data-tab=daily]');
+      await visible('.hallTrials');
+      assert.equal((await page.$$('.hallTrials button')).length, n === 13 ? 1 : 2);
+    }
+  }
+  assert.equal(await storage(), saved);
+  console.log(width + ' studio OK · reveals, touch controls, Oracle choice, milestones, isolated save');
+}

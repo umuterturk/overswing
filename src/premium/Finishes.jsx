@@ -3,7 +3,7 @@ import GoldAmount from '../external/GoldCoin.jsx';
 import {FINISHES,ownsFinish,equipFinish} from './finishes.js';
 import './finishes.css';
 
-function Preview({id}){
+export function FinishSample({id}){
   return <span className="finishSample" data-swatch={id} aria-hidden="true">
     <span className="finishBack"/>
     <span className="finishFace"><i>A♥</i><strong>+1</strong><i>A♥</i></span>
@@ -18,7 +18,7 @@ function Approval({finish,gold,onBuy,onCancel}){
     return ()=>node.close();
   },[]);
   return <dialog ref={ref} className="finishAsk" aria-labelledby="finishTitle" onCancel={onCancel}>
-    <Preview id={finish.id}/>
+    <FinishSample id={finish.id}/>
     <h2 id="finishTitle">{finish.name}</h2>
     <p>Spend <GoldAmount value={finish.price}/> from your campaign to unlock this finish permanently?</p>
     <p>You’ll have <GoldAmount value={gold-finish.price}/> left. This purchase can’t be undone.</p>
@@ -27,7 +27,7 @@ function Approval({finish,gold,onBuy,onCancel}){
   </dialog>;
 }
 
-export function Finishes({profile,onChange,locked=false}){
+export function Finishes({frontier,profile,onChange,locked=false}){
   const [pending,ask]=useState(null);
   const gold=profile.lifetimeGold || 0;
   const apply=(id,confirmed=false)=>{
@@ -40,11 +40,12 @@ export function Finishes({profile,onChange,locked=false}){
     <div className="finishGrid">
       {FINISHES.map(f=>{
         const owned=ownsFinish(profile,f), active=(profile.finishId||'original')===f.id;
+        if(f.reward&&!owned)return frontier>=25?<button key={f.id} disabled><b>?</b>One flame remains</button>:null;
         const canBuy=!locked&&!f.reward&&gold>=f.price;
         return <button type="button" key={f.id} data-swatch={f.id} aria-pressed={active}
           disabled={active||(!owned&&!canBuy)}
           onClick={()=>owned?apply(f.id):ask(f)}>
-          <Preview id={f.id}/>
+          <FinishSample id={f.id}/>
           <b>{f.name}</b>
           <span className="finishPrice">{active?'EQUIPPED':owned?'EQUIP':f.reward?'CLEAR LEVEL 30':
             <>{canBuy?'UNLOCK ':''}<GoldAmount value={f.price}/></>}</span>

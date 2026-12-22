@@ -1,3 +1,5 @@
+import {simulate} from '../src/studio/simulator.js';
+import {studioTouch} from './studio-touch.mjs';
 // Smoke test the built PWA using real browser touch events and local saves.
 // Run npm run build first, then CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs.
 import puppeteer from 'puppeteer-core';
@@ -149,8 +151,19 @@ async function check(browser,width,height){
     await tap('.storyNext');
     await visible('.daybreak');
     await tap('.storyNext');
+    await tap('.cineButtons button');
     await visible('.hallNav');
     assert.ok((await save(PROFILE)).clearedChapterIds.includes('the_last_flame'));
+    await studioTouch(page,base,width);
+    await page.goto(base+'?level=4');
+    await visible('.trailPlay');
+    await load(simulate({level:4},'won').run);
+    await tap('.nextRival');
+    await tap('[data-cinema=oracle] .cineButtons button:last-child');
+    await visible('.oe-intro');
+    assert.equal((await save(RUN)).heroId,'oracle');
+    assert.equal((await save(PROFILE)).heroId,'oracle');
+    assert.ok((await save(PROFILE)).seenScenes.includes('oracle'));
     assert.deepEqual(errors,[]);
     console.log(width+'x'+height+' OK: hero, daily, draft, flip, build sheet, pause, offline, previews, loss, endless swap, ending');
   }catch(error){

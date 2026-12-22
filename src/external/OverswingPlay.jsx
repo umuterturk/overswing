@@ -615,17 +615,17 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>
       <details>
         <summary>HEROES &amp; BOSSES</summary>
-        <p>Tap the hero or boss above the pendulum to check their powers. Watch for changes to the target. At a boss gate, a SNAP raises the target even if you use a Shield.</p>
+        <p>Tap the hero or boss above the pendulum to check their powers. Watch for changes to the target. At a boss gate, a SNAP raises the target {wilds.length?'even if you use a Shield.':'.'}</p>
       </details>
       {journey?.levelNumber>=3&&<details>
         <summary>RELICS</summary>
-        <p>Pick a relic for free and keep it through the run. Spend Gold to reroll up to twice per gate. Tap a relic above the pendulum to check its effect or use Mirror Shard.</p>
-        <p>Collect all three pieces of a set in one run to earn its seal in the Codex.</p>
+        <p>Pick a relic for free and keep it through the run. Spend Gold to reroll up to twice per gate. Tap a relic above the pendulum to check its effect {journey.relicIds.includes('mirror_shard')?'or use Mirror Shard.':'.'}</p>
+        {journey.levelNumber>=9&&<p>Collect all three pieces of a set in one run to earn its seal in the Codex.</p>}
       </details>}
       {showSummon&&<details>
         <summary>SUMMON ROYALS</summary>
         <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</p>
-        <p><b>Jack</b> reveals the next FLIP if you play him safely. <b>Queen</b> moves 12 in either direction, favoring the safe choice. Hold the <b>King</b> for a BANK bonus that shrinks each move.</p>
+        <p><b>Jack</b> reveals the next FLIP if you play him safely. {journey.equippedRoyals.includes('Q')&&<> <b>Queen</b> moves 12 in either direction.</>}{journey.equippedRoyals.includes('K')&&<> Hold the <b>King</b> for a BANK bonus that shrinks each move.</>}</p>
       </details>}
       {wilds.length>0&&<details><summary>WILD CARDS</summary>
         {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}

@@ -31,6 +31,7 @@ function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
         </div>
         {CHAPTERS.map(chapter=>{
           const locked=chapter.first>frontier;
+          if(locked)return <div key={chapter.index} className="chapterCard sealed"><small>CHAPTER {chapter.numeral} · SEALED</small></div>;
           const complete=cleared.has(CAMPAIGN_LEVELS[chapter.last-1]?.id);
           const selected=chapter.index===current.index;
           return <div className={'chapterCard'+(selected?' chosen':'')+(locked?' sealed':'')} key={chapter.index}>
@@ -59,10 +60,10 @@ export default function OverswingCampaignMap({progress,selected,onSelect,onStart
   const replay=cleared.has(level.id);
   const challengeName=activeRun&&(challenge==='daily'?'DAILY CHALLENGE':challenge==='endless'?'ENDLESS · WAVE '+wave:'');
   return <section className="trailLevels" aria-label="Choose level">
-    <button type="button" className="trailBook" onClick={()=>setBook(true)} disabled={!!activeRun}
+    <button type="button" className="trailBook" onClick={()=>setBook(true)} disabled={!!activeRun||next<7}
       aria-label={challengeName || 'Choose chapter · '+chapter.title}>
-      {challengeName || <><BookMark/>{chapter.numeral} · {chapter.title.toUpperCase()}
-      {!activeRun&&<span>CHAPTERS ›</span>}</>}
+      {challengeName || <>{next>=7&&<BookMark/>}{chapter.numeral} · {chapter.title.toUpperCase()}
+      {!activeRun&&next>=7&&<span>CHAPTERS ›</span>}</>}
     </button>
     <div className="rivalStage">
       <ChapterScene chapter={chapter} decorative/>

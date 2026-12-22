@@ -1,3 +1,7 @@
+import Studio from '../studio/Studio.jsx';
+import {available,debugStart,victories,catalog} from '../studio/catalog.js';
+import {Cinematic} from '../studio/Cinematic.jsx';
+import {simulate} from '../studio/simulator.js';
 import Hall,{Portrait,TrialResult} from '../premium/Hall.jsx';
 import {bossFor} from './overswingEncounters.js';
 import {gameSession} from '../premium/showcase.js';
@@ -125,14 +129,23 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   </main>;
 }
 export default function OverswingJourney({fullView=false}){
-  const [preview]=useState(()=>gameSession(globalThis.location?.search));
+  const [debug]=useState(()=>debugStart(window.location.search));
+  const [simulation,replace]=useState(null);
+  return <Campaign key={simulation?.serial||0} fullView={fullView} simulation={simulation} debug={debug}
+    reset={(fixture,action)=>replace({fixture,action,serial:(simulation?.serial||0)+1})}/>;
+}
+function Campaign({fullView,debug,simulation,reset}){
+  const [preview]=useState(()=>debug?{...(simulation?.fixture||simulate({level:1},'start')),temporary:true}
+    :gameSession(window.location.search));
+  const [scene,showScene]=useState(()=>preview?.scene?{id:preview.scene,after:()=>{}}:null);
+  const [newTab,highlight]=useState(null);
+
   const [exitTo,setExitTo]=useState(null);
   const [view,setView]=useState(preview?.view||'journey');
   const [saveFailure,setSaveFailure]=useState(false);
   const [introVisible,setIntroVisible]=useState(false);
   const [briefingReady,setBriefingReady]=useState(true);
-  const [seal,setSeal]=useState(null);
-  const [passing,setPassing]=useState(false);
+  const [passing,setPassing]=useState(!!preview?.passing);
   const [bankTransition,setBankTransition]=useState(false);
   const [lossTransition,setLossTransition]=useState(false);
   const [purchaseFlight,setPurchaseFlight]=useState(null);
@@ -156,7 +169,7 @@ export default function OverswingJourney({fullView=false}){
     ];
   };
   useEffect(()=>()=>purchaseTimers.current.forEach(window.clearTimeout),[]);
-  const sound=useOverswingSound();
+  const sound=useOverswingSound(!!debug);
   // The cinematic image remains mounted in exactly the same position while
   // PREPARE fades away and the gate rules/relic controls fade in below it.
   const [progress,setProgress]=useState(()=>preview?.progress??
@@ -165,7 +178,7 @@ export default function OverswingJourney({fullView=false}){
     document.documentElement.dataset.finish=progress.finishId||'original';
     return ()=>{delete document.documentElement.dataset.finish;};
   },[progress.finishId]);
-  const [run,setRun]=useState(()=>preview?null:restoreJourneyRun(readSaved(RUN_KEY),progress));
+  const [run,setRun]=useState(()=>preview?preview.run||null:restoreJourneyRun(readSaved(RUN_KEY),progress));
   useEffect(()=>{
     if(view==='market'){sound.setAtmosphere('market');return;}
     if(introVisible){sound.setAtmosphere('cinematic');return;}
@@ -234,8 +247,21 @@ export default function OverswingJourney({fullView=false}){
       setProgress(current=>recordJourneyProgress(current,run));
     }
   },[run?.phase,run?.runId]);
-  const begin=(level=selectedLevel)=>{
-    const restarted=resetJourneyAtLevel(progress,run,level,Date.now(),progress.heroId);
+  const remember=id=>setProgress(p=>({...p,seenScenes:[...new Set([...(p.seenScenes||[]),id])]}));
+  const show=(id,after,options={})=>{
+    if(!id||progress.seenScenes?.includes(id)){after();return}
+    showScene({id,after,...options});
+  };
+  const finishScene=heroId=>{
+    showScene(null);
+    // Starting the next level replaces the settled profile. Apply presentation
+    // flags and the hero choice to that profile, not the one from the victory.
+    scene.after(typeof heroId==='string'?heroId:null);
+    remember(scene.id);
+    if(typeof heroId==='string')setProgress(p=>({...p,heroId}));
+  };
+  const begin=(level=selectedLevel,hero=progress.heroId)=>{
+    const restarted=resetJourneyAtLevel(progress,run,level,Date.now(),hero);
     if(!restarted)return false;
     setProgress(restarted.progress);
     setRun(restarted.run);
@@ -244,17 +270,18 @@ export default function OverswingJourney({fullView=false}){
     setView('journey');
     return true;
   };
-  const enterLevel=level=>{
+  const enterLevel=(level,hero)=>{
     if(level===1){
       sound.unlock();setRun(startOpening());setPassing(true);setView('journey');return;
     }
-    if(!begin(level))return;
+    if(!begin(level,hero||progress.heroId))return;
     sound.unlock();
     sound.setAtmosphere('cinematic');
     setBriefingReady(false);
     setIntroVisible(true);
   };
   const enterChallenge=(mode,discardId)=>{
+    if(!access[mode]||activeJourney)return;
     sound.unlock();
     const next=mode==='endless'&&run?.mode==='endless'&&run.phase==='won'&&view==='journey'
       ?stepJourney(run,{type:'CONTINUE_ENDLESS',discardId})
@@ -277,6 +304,11 @@ export default function OverswingJourney({fullView=false}){
     }
     setRun(current=>current?stepJourney(current,{type:'PLAY',action}):current);
   };
+  useEffect(()=>{
+    if(!['bank','snap'].includes(simulation?.action))return;
+    const timer=setTimeout(()=>play({type:simulation.action==='bank'?'bank':'flip'}),700);
+    return ()=>clearTimeout(timer);
+  },[]);
   const useWild=(wildId,index)=>setRun(current=>current?
     stepJourney(current,{type:'USE_WILD',wildId,index}):current);
   const purchaseReveal=target=>{
@@ -294,8 +326,11 @@ export default function OverswingJourney({fullView=false}){
     if(purchaseLock.current||run?.phase!=='choosing_relic'||!run.offeredRelicIds.includes(relicId))return;
     const earned=builds.find(b=>b.ids.includes(relicId)&&!progress.codex?.found?.includes(b.name)&&
       b.ids.every(id=>id===relicId||run.relicIds.includes(id)));
-    if(earned)setSeal(earned);
-    setPassing(true);setIntroVisible(false);
+    const sealId=earned&&access.sets&&'seal'+builds.indexOf(earned);
+    const revealId=sealId||(progress.discoveredRelicIds.includes(relicId)?null:relicId);
+    if(revealId&&!progress.seenScenes?.includes(revealId))show(revealId,()=>setPassing(true));
+    else setPassing(true);
+    setIntroVisible(false);
     setRun(current=>current?stepJourney(current,{type:'BUY_RELIC',relicId}):current);
   };
   const reroll=target=>{
@@ -336,6 +371,33 @@ export default function OverswingJourney({fullView=false}){
   const challenge=run?.mode==='daily'||run?.mode==='endless';
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
   const frontier=campaignNextLevel(progress.clearedChapterIds);
+  const access=available(frontier);
+  const today=new Date().toISOString().slice(0,10);
+  const [freshTrial,setFreshTrial]=useState(false);
+  useEffect(()=>{
+    if(view!=='map'||!access.daily||progress.lastTrialDay===today)return;
+    setFreshTrial(!!progress.lastTrialDay);
+    setProgress(p=>({...p,lastTrialDay:today}));
+  },[view,access.daily,today]);
+  const complete=progress.clearedChapterIds.includes('the_last_flame');
+  const map=()=>{setRun(null);setView('map')};
+  const advance=next=>{
+    const n=run.levelNumber,id=victories[n]||(n===6?'chapter2':null);
+    const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex',dawn:'codex'})[id];
+    if(progress.seenScenes?.includes(id)){if(next)enterLevel(next);else map();return}
+    const go=hero=>{
+      if(tab)highlight(tab);
+      if(next)enterLevel(next,hero);else map();
+    };
+    show(id,go,{choice:id==='oracle'||id==='reaper',label:id==='dawn'?'Return home':undefined});
+  };
+  useEffect(()=>{
+    if(view!=='map'||activeJourney||scene||preview?.showcase||(!debug&&preview&&preview.level===frontier))return;
+    const id=frontier>=12?'styles':frontier>=9?'sets':frontier>=6?'market':
+      access.codex&&progress.discoveredRelicIds.length?'codex':null;
+    if(id&&!progress.seenScenes?.includes(id)&&catalog[id].level>=frontier-1)
+      show(id,()=>highlight(id==='market'?'market':'codex'));
+  },[view,frontier,activeJourney]);
   const askExit=(destination='map')=>{
     if(!purchaseLock.current)setExitTo(destination);
   };
@@ -354,12 +416,13 @@ export default function OverswingJourney({fullView=false}){
   const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber,run.mastered).length>0;
   const newRoyal=!challenge&&starting&&!starter&&!trial&&run.equippedRoyals.find(id=>
     !(progress.seenRoyalIds||[]).includes(id));
-  const reveal=newRoyal?<Discovery id={newRoyal} royal sound={sound} onTake={()=>{sound.unlock();setProgress(old=>({
+  const reveal=newRoyal?<Discovery id={newRoyal} royal key={newRoyal} sound={sound} onTake={()=>{sound.unlock();remember(newRoyal);setProgress(old=>({
     ...old,seenRoyalIds:[...(old.seenRoyalIds||[]),newRoyal]
   }));}}/>:null;
   const screen=(()=>{
+  if(scene)return null;
   if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
-    gate={run.encounterIndex+1} sound={sound} seal={seal} onFinish={()=>{setSeal(null);setPassing(false);}}/>;
+    gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
   if(['codex','heroes','trials'].includes(view))return <Hall view={view} profile={progress}
     frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
     onSelect={heroId=>{setProgress(old=>({...old,heroId}));setView('map');}}/>;
@@ -367,38 +430,43 @@ export default function OverswingJourney({fullView=false}){
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
   if(!run&&!progress.clearedChapterIds.length&&view==='journey')
-    return <ForgeHome sound={sound} onPlay={()=>{sound.unlock();setPassing(true);setRun(startOpening());}}/>;
+    return <ForgeHome sound={sound} onPlay={()=>{sound.unlock();show('ignition',()=>{setPassing(true);setRun(startOpening());});}}/>;
   if(run?.opening&&view==='journey'&&!(bankTransition&&run.phase==='choosing_relic')&&!(lossTransition&&run.phase==='retry_offer')&&
       ['choosing_relic','retry_offer'].includes(run.phase))
     return <GateResult run={run} sound={sound} onContinue={()=>{
       if(run.phase==='retry_offer')setRun(current=>stepJourney(current,{type:'REPLAY_GATE'}));
       else skip();
     }}/>;
-  if(!run||view==='menu'||view==='map')return <main className="forge trail" onPointerDown={sound.unlock}>
+  if(!run||view==='menu'||view==='map')return <main className={'forge trail'+(complete?' mastered':'')+(!access.codex?' minimal':'')} onPointerDown={sound.unlock}>
     <header className="trailHead">
       <strong data-oj-treasury><GoldAmount value={progress.lifetimeGold}/></strong>
       {preview?.showcase?<a className="leaveShowcase" href="./">PREVIEW · EXIT</a>:<h1>OVER<span>SWING</span></h1>}
       <OverswingSoundControls sound={sound}/>
     </header>
     <OverswingCampaignMap sound={sound} progress={progress} selected={selectedLevel}
-      onSelect={setSelectedLevel} onStart={()=>enterLevel(selectedLevel)}
+      onSelect={level=>{
+        const chapter=Math.ceil(level/6);
+        if(chapter!==Math.ceil(selectedLevel/6))show('chapter'+chapter,()=>setSelectedLevel(level));
+        else setSelectedLevel(level);
+      }} onStart={()=>enterLevel(selectedLevel)}
       activeRun={run&&activeJourney?()=>setView('journey'):null}
       onExit={()=>askExit()} pausedLevel={run?.levelNumber} challenge={challenge?run.mode:null} wave={run?.wave}/>
-    <nav className="trailTools hallNav" aria-label="Camp">
-      <button type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
+    {access.codex&&<nav className="trailTools hallNav" aria-label="Camp"
+      data-new={newTab} onClick={()=>highlight(null)}>
+      {access.heroes&&<button data-tab="heroes" type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
         <Portrait id={progress.heroId||'warden'}/>HEROES
-      </button>
-      <button type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
+      </button>}
+      {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
         <GameIcon kind="twin_blades"/>TRIALS
-      </button>
-      <button type="button" onClick={()=>setView('codex')}>
+      </button>}
+      {access.codex&&<button data-tab="codex" type="button" onClick={()=>setView('codex')}>
         <GameIcon kind="devils_bargain"/>CODEX
-      </button>
-      <button type="button" className="oj-market-button" disabled={frontier<6}
-        onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label={frontier<6?'Market unlocks at Level 6':'Open Market'}>
-        <img src={strongbox} alt=""/>{frontier<6?'LV 6':'MARKET'}
-      </button>
-    </nav>
+      </button>}
+      {access.market&&<button data-tab="market" type="button" className="oj-market-button"
+        onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label="Open Market">
+        <img src={strongbox} alt=""/>MARKET
+      </button>}
+    </nav>}
   </main>;
   if(run.phase==='playing'||(bankTransition&&
      ['choosing_relic','choosing_wild','won'].includes(run.phase)&&
@@ -415,24 +483,30 @@ export default function OverswingJourney({fullView=false}){
   // The cinematic briefing is rendered in a body portal, never inside the
   // transformed FullscreenFit surface (which has zero flow-height here).
   if(trial)return <Discovery id={trial} sound={sound} onTake={()=>{
-    sound.unlock();
+    sound.unlock();remember(trial);
     setRun(current=>stepJourney(current,{type:'EQUIP_TRIAL'}));
   }}/>;
+  if(starter&&starterOptions(run.levelNumber,run.mastered).length===1){
+    const id=starterOptions(run.levelNumber,run.mastered)[0];
+    return <Cinematic id={id} sound={sound} label="Take ×1" done={()=>{remember(id);claimWild(id)}}/>;
+  }
   if(starter)return <WildReward run={run} onPick={claimWild}/>;
   if(run.phase==='choosing_relic')return null;
   if(challenge&&['won','lost'].includes(run.phase))return <TrialResult run={run} profile={progress}
     onContinue={id=>enterChallenge(run.mode,id)} onMenu={()=>{setRun(null);setView('map');}}/>;
-  if(run.phase==='won')return <Victory run={run} sound={sound} onHeroes={()=>setView('heroes')} onNew={enterLevel} onMenu={()=>setView('map')}/>;
+  if(run.phase==='won')return <Victory run={run} sound={sound} onNew={advance} onMenu={()=>advance(null)}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
   if(['lost','abandoned'].includes(run.phase))return <Recap run={run}
     onReplay={()=>enterLevel(run.levelNumber)} onMenu={()=>setView('map')}/>;
   return null;
   })();
-  return <>{exitTo&&<ExitLevel run={run} market={exitTo==='market'} secured={canFinishGate(run)}
+  return <>{debug&&<Studio debug={simulation?{mode:'1'}:debug} sound={sound} reset={reset} frontier={frontier} progress={progress} setProgress={setProgress}/>}
+    {scene&&<Cinematic key={scene.id} id={scene.id} sound={sound} label={scene.label} choose={scene.choice?finishScene:null} done={()=>finishScene()}/>}
+    {exitTo&&<ExitLevel run={run} market={exitTo==='market'} secured={canFinishGate(run)}
     onStay={()=>setExitTo(null)} onPause={view==='journey'?pause:null} onExit={leave}/>}
     {(trial||starter||newRoyal||(run?.opening&&view==='journey'&&['choosing_relic','retry_offer'].includes(run.phase)))&&
       <button type="button" className="storyExit" onClick={()=>askExit()}>‹ EXIT</button>}
-    {saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
+    {saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!scene&&!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
         direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {boss.description}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}

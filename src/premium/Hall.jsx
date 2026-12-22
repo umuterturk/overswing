@@ -1,3 +1,4 @@
+import {available} from '../studio/catalog.js';
 import React,{useState} from 'react';
 import {HEROES,heroFor} from '../external/overswingEncounters.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from '../external/overswingJourneyContent.js';
@@ -19,7 +20,7 @@ function Heroes({profile,frontier,onSelect}){
   const hero=heroFor(focus),locked=frontier<hero.unlockLevel;
   return <>
     <section className="hallCompany">
-      {HEROES.map(h=><button key={h.id} aria-pressed={focus===h.id} onClick={()=>choose(h.id)}>
+      {HEROES.filter(h=>frontier>=h.unlockLevel).map(h=><button key={h.id} aria-pressed={focus===h.id} onClick={()=>choose(h.id)}>
         <Portrait id={h.id}/>
         <b>{h.name}</b>
         <small>{frontier<h.unlockLevel?'LV '+h.unlockLevel:h.id===(profile.heroId||'warden')?'ACTIVE':'READY'}</small>
@@ -35,7 +36,7 @@ function Heroes({profile,frontier,onSelect}){
     </button>
   </>;
 }
-function Trials({profile,onStart}){
+function Trials({profile,onStart,frontier}){
   const today=new Date().toISOString().slice(0,10);
   const best=profile.dailyBest?.date===today?fmt(profile.dailyBest.score):'—';
   return <div className="hallTrials">
@@ -44,16 +45,17 @@ function Trials({profile,onStart}){
       <b>DAILY TRIAL</b>
       <p>Three gates as the Warden. Everyone gets the same deal. Try again for a higher score.</p>
     </button>
-    <button onClick={()=>onStart('endless')}>
+    {available(frontier).endless&&<button onClick={()=>onStart('endless')}>
       <small>BEST {fmt(profile.endlessBest)} · {fmt(profile.endlessGates)} GATES</small>
       <b>ENDLESS</b>
       <p>Enter as the {heroFor(profile.heroId||'warden').name}. Carry six relics through ever harder waves. How far can you go?</p>
-    </button>
+    </button>}
     <p>Each trial starts with 1,500 gold, three Royals and one of each Wild. Spending lowers your score. Campaign gold stays safe.</p>
   </div>;
 }
 
-function Codex({profile,onChange,locked}){
+function Codex({profile,onChange,locked,frontier}){
+  const access=available(frontier);
   const [tab,setTab]=useState('relics');
   const [id,setId]=useState(null);
   const found=new Set(profile.codex?.found),known=new Set(profile.discoveredRelicIds);
@@ -70,27 +72,27 @@ function Codex({profile,onChange,locked}){
   return <>
     <div className="hallTabs">
       <button aria-pressed={tab==='relics'} onClick={()=>setTab('relics')}>RELICS {known.size}/{relics.length}</button>
-      <button aria-pressed={tab==='builds'} onClick={()=>setTab('builds')}>SETS {found.size}/{builds.length}</button>
-      <button aria-pressed={tab==='styles'} onClick={()=>setTab('styles')}>CARDS</button>
+      {access.sets&&<button aria-pressed={tab==='builds'} onClick={()=>setTab('builds')}>SETS {found.size}/{builds.length}</button>}
+      {access.styles&&<button aria-pressed={tab==='styles'} onClick={()=>setTab('styles')}>CARDS</button>}
     </div>
-    {tab==='styles'?<Finishes profile={profile} onChange={onChange} locked={locked}/>:tab==='relics'?<div className="hallShelf">
-      {classes.map(group=><section key={group}><small>{group}</small>
+    {tab==='styles'?<Finishes frontier={frontier} profile={profile} onChange={onChange} locked={locked}/>:tab==='relics'?<div className="hallShelf">
+      {classes.filter(group=>relics.some(r=>r.archetype===group&&known.has(r.id))).map(group=><section key={group}><small>{group}</small>
         <div>{relics.filter(r=>r.archetype===group).map(r=>
           <button key={r.id} data-rarity={r.rarity} className={known.has(r.id)?'':'sealed'}
-            onClick={()=>setId(r.id)} aria-label={known.has(r.id)?r.title:'Preview '+group+' relic, level '+r.level}>
+            disabled={!known.has(r.id)} onClick={()=>setId(r.id)} aria-label={known.has(r.id)?r.title:'Undiscovered relic'}>
             <RelicArt id={r.id}/>
-            {!known.has(r.id)&&<span>{r.level}</span>}
+            {!known.has(r.id)&&<span>?</span>}
           </button>)}</div>
       </section>)}
-      <p>Numbers show the first campaign level. Tap to preview. Equip a relic to light it.</p>
+      <p>Equip a relic to reveal its story.</p>
     </div>:<div className="buildList">
       <p>Carry all three in one run to earn a seal. Each relic keeps its usual effect.</p>
-      {builds.map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
-        <small>{found.has(b.name)?'✦ ':''}{b.name}</small>
-        <div>{b.ids.map(key=><button key={key} onClick={()=>setId(key)}>
-          <RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}
+      {builds.filter(b=>b.ids.some(key=>known.has(key))).map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
+        <small>{found.has(b.name)?'✦ ':''}{b.ids.filter(key=>known.has(key)).length>=2?b.name:'Unknown set'}</small>
+        <div>{b.ids.map(key=><button key={key} disabled={!known.has(key)} onClick={()=>setId(key)}>
+          {known.has(key)?<><RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}</>:'?'}
         </button>)}</div>
-        <p>{b.hint}</p>
+        <p>{b.ids.filter(key=>known.has(key)).length>=2?b.hint:'Find another piece to reveal a hint.'}</p>
       </section>)}
     </div>}
   </>;
@@ -103,8 +105,8 @@ export default function Hall({view,profile,frontier,onChange,locked,onSelect,onS
       <h1>{{heroes:'HEROES',trials:'TRIALS',codex:'CODEX'}[view]}</h1>
     </div>
     {view==='heroes'&&<Heroes profile={profile} frontier={frontier} onSelect={onSelect}/>}
-    {view==='trials'&&<Trials profile={profile} onStart={onStart}/>}
-    {view==='codex'&&<Codex profile={profile} onChange={onChange} locked={locked}/>}
+    {view==='trials'&&<Trials frontier={frontier} profile={profile} onStart={onStart}/>}
+    {view==='codex'&&<Codex frontier={frontier} profile={profile} onChange={onChange} locked={locked}/>}
   </main>;
 }
 

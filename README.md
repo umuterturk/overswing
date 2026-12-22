@@ -29,3 +29,31 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 For QA, `?showcase=30` opens a temporary, unsaved campaign at level 30. `?story=30` previews the ending. **The existing `?level=X` debug link permanently replaces local progress.** Only use it on a test profile.
 
 GitHub Actions publishes the verified build to GitHub Pages on changes to main. Originally developed in [Card Game Lab](https://github.com/umuterturk/card-game-lab/tree/1ca6286d0fe4acdae5174dc4cbc6e7ead41e4303).
+
+## Developer Studio
+
+The [animation gallery](https://umuterturk.github.io/overswing/?debug=animations) and
+[progression simulator](https://umuterturk.github.io/overswing/?debug=progression) run in memory.
+Reload to discard the session. Open [the game with DEV enabled](https://umuterturk.github.io/overswing/?debug=1)
+to begin with a blank profile. Debug mode takes precedence over a level reset.
+Ordinary standalone `?level=X` links still replace campaign progress.
+
+- Tap an illustration to inspect the production reveal. Share its ID as
+  [a direct link](https://umuterturk.github.io/overswing/?debug=animations&play=oracle).
+  The timeline and frame steps sample the same motion at 1/60 second intervals.
+  Clean hides the panel until the next tap. Audio on mobile can require a tap and Replay.
+- Live takes you through a playable milestone. For hero unlocks, advance from victory.
+  Relic and seal fixtures prepare the offer so the indicated pick is guaranteed.
+  Gate, bank, loss and ambient previews run on the actual game clock.
+- Progression can create a map, start a level with its introductions, or jump to a gate with
+  a custom loadout. Victory and loss use synthetic results. Resetting a reveal flag leaves
+  inventory and campaign rewards intact. Choosing another fixture starts a new temporary profile.
+- FPS estimates dropped frames against 60 Hz. Image memory estimates decoded HTML images at four
+  bytes per pixel. CSS backgrounds, SVG resources, GPU allocations and audio are outside this estimate.
+- Run `npm test`, `npm run build`, `npm run verify` and
+  `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` for release checks.
+
+Campaign unlocks follow the highest unlocked level, including on replays.
+Codex opens at 3, Heroes at 5, Market at 6, the chapter book at 7, Sets at 9,
+card finishes at 12, Daily at 13 and Endless at 19. The last finish is concealed
+until the final chapter and earned on completing level 30.

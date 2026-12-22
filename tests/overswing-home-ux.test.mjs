@@ -105,7 +105,7 @@ test('purchased Royals are equipped in the Market and summoned during gameplay',
   assert.equal(run.encounter.engineState.deal.hand.filter(id=>id>=40).length,0);
   const jsx=read('OverswingJourney.jsx');
   const coordinator=read('overswingJourney.js');
-  assert.match(jsx,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\),progress\.heroId\)/);
+  assert.match(jsx,/resetJourneyAtLevel\(progress,run,level,Date\.now\(\),hero\)/);
   assert.match(coordinator,/settled\.equippedRoyalIds/);
   assert.match(read('OverswingMarket.jsx'),/UNEQUIP/);
 });
@@ -114,7 +114,7 @@ test('campaign tools offer the strongbox Market without a legacy practice route'
   const jsx=read('OverswingJourney.jsx');
   assert.doesNotMatch(jsx,/quickRestart|view==='quick'|PRACTICE/);
   assert.ok(jsx.includes('src={strongbox}'));
-  assert.ok(jsx.includes('disabled={frontier<6}'));
-  assert.ok(jsx.includes('Market unlocks at Level 6'));
+  assert.ok(jsx.includes('access.market&&<button'));
+  assert.ok(!jsx.includes('Market unlocks at Level 6'));
   assert.ok(jsx.includes("setView('market')"));
 });

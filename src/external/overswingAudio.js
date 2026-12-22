@@ -619,11 +619,26 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function play(action){
     score?.cue(action);
-    const cue=['forgeHit','dealCard','victory','gateRumble','homecoming'].includes(action?.type)?action.type:audioCueForAction(action);
+    const cue=['discovery','forgeHit','dealCard','victory','gateRumble','homecoming'].includes(action?.type)?action.type:audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
     switch(cue){
+      case 'discovery':{
+        // Short motifs in the existing score's register, through the same SFX bus.
+        const notes={
+          oracle:[1174.66,880,739.99,587.33],warden:[146.83,220,293.66],
+          reaper:[146.83,138.59,73.42],daily:[110,110,164.81],
+          endless:[220,146.83,110,73.42,55],J:[293.66,440,587.33],
+          Q:[440,659.25,880,659.25],K:[146.83,220,293.66,440],
+          codex:[587.33,739.99],market:[880,1174.66,1760],
+          shield:[220,440],shuffle:[440,587.33,440],polarity:[587.33,293.66]
+        }[action.id];
+        if(!notes)return;
+        notes.forEach((hz,i)=>tone(hz,time+i*.094,.38,.06,hz<300?'triangle':'sine',sfxBus,hz*.99));
+        if(action.id==='reaper')blast(time,.34,.085,sfxBus,2150);
+        return;
+      }
       case 'gateRumble':{
         const heavy=action.gate;
         tone(110-heavy*13,time,.86,.13,'sawtooth',sfxBus,31);

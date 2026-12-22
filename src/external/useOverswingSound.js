@@ -5,7 +5,7 @@ import {readSoundPreferences,persistSoundPreferences} from './overswingSoundPref
 
 // One audio engine shared by the main page, preparation, quick game and journey.
 // A saved volume never autoplays: music begins only after a user gesture.
-export default function useOverswingSound(){
+export default function useOverswingSound(temporary=false){
   const [initial]=useState(()=>typeof window==='undefined'?
     readSoundPreferences(null):readSoundPreferences(window.localStorage));
   const [scene,setScene]=useState('menu');
@@ -21,6 +21,7 @@ export default function useOverswingSound(){
     audioRef.current?.setScene(next);
   };
   const persist=()=>{
+    if(temporary)return;
     const storage=typeof window==='undefined'?null:window.localStorage;
     persistSoundPreferences(storage,{
       musicVolume:musicRef.current,sfxVolume:sfxRef.current,

@@ -23,9 +23,9 @@ test('Scout illustration appears on discovery while hand cards keep their suits'
   const gallery=source('RevealedCards.jsx');
   for(const jsx of [play,journey,gallery])assert.doesNotMatch(jsx,/RoyalPortrait/);
   assert.match(source('OverswingMarket.jsx'),/royalFace/);
-  const discovery=source('../forge/Discovery.jsx');
+  const discovery=source('../studio/Cinematic.jsx');
   assert.match(discovery,/scout\.webp/);
-  assert.match(discovery,/<img src=\{scoutArt\} alt="Jack"/);
+  assert.ok(discovery.includes("s.id === 'J' ? jack : box"));
   assert.doesNotMatch(play,/scoutArt/);
   assert.match(play,/royalRank\(id\)\?' os8-royal'/);
   assert.match(play,/suit\(id\)<2\?'os8-red':'os8-black'/);

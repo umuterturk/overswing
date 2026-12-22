@@ -110,6 +110,6 @@ test('cinematic UI keeps the same character when rules appear',()=>{
   assert.match(css,/prefers-reduced-motion:reduce/);
   assert.match(intro,/inert=\{!prepared\}/);
   assert.doesNotMatch(intro,/oe-intro-echo|oe-intro-film|signal-flash/);
-  assert.match(jsx,/onNew=\{enterLevel\}/);
+  assert.match(jsx,/onNew=\{advance\}/);
   assert.match(readFileSync(new URL('../src/forge/Victory.jsx',import.meta.url),'utf8'),/onNew\(next.number\)/);
 });

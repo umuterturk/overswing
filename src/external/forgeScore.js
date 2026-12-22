@@ -1,3 +1,4 @@
+import { chapterMix, chapterNote } from './chapterMusic.js';
 // The three stems of each piece share one sample clock. Keep the original tempo.
 export const scores = {
   ritual: { title: 'The Ritual', bpm: 64, trim: 1 },
@@ -77,7 +78,8 @@ export function createScoreCache(host) {
       if (id === current) return;
       current = id;
       for (const name of pending.keys())
-        if (name !== 'responses' && !name.startsWith(id + '-')) pending.delete(name);
+        if (name !== 'responses' && name !== 'chapters' && !name.startsWith(id + '-'))
+          pending.delete(name);
     },
     preload(id) {
       // Warm compressed bytes only. The release worker caches the whole game offline.
@@ -104,7 +106,15 @@ export function createForgeScore(ctx, bus, cache, tone) {
     scene = 'home',
     risk = 0.06,
     disposed = false,
+    chapter,
+    instruments,
     sprite;
+  cache
+    .get('chapters')
+    .then((buffer) => {
+      if (!disposed) instruments = buffer;
+    })
+    .catch(() => {});
   let nextBeat = 0,
     previousMix = '',
     lastBeat = -1,
@@ -130,7 +140,7 @@ export function createForgeScore(ctx, bus, cache, tone) {
     // between percussion and upper voices in four-bar groups.
     const second = Math.floor((onBeat - playing.start + 0.001) / 60) % 2;
     const alternate = second === 1 && Math.floor(index / 16) % 2 === 0;
-    const values = arrangement(scene, risk, alternate);
+    const values = chapterMix(arrangement(scene, risk, alternate), chapter);
     const key = values.join(',');
     if (previousMix !== key) {
       playing.channels.forEach((channel, i) => approach(channel.gain, values[i], onBeat, 0.66));
@@ -138,18 +148,41 @@ export function createForgeScore(ctx, bus, cache, tone) {
     }
     nextBeat = onBeat;
   }
+  function playPart(beat, pulse) {
+    if (!instruments || playing.id !== requested) return;
+    const note = chapterNote(playing.id, chapter, beat, scene, pulse);
+    if (!note) return;
+    const src = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    src.buffer = instruments;
+    src.playbackRate.value = note.rate;
+    gain.gain.value = note.volume;
+    src.connect(gain);
+    gain.connect(playing.gain);
+    src.onended = () => {
+      src.disconnect();
+      gain.disconnect();
+    };
+    // Duration in source seconds. Fade the tail before the next instrument.
+    const end = nextBeat + Math.min(3.94 / note.rate, 2.6);
+    gain.gain.setTargetAtTime(0, end - 0.21, 0.035);
+    src.start(nextBeat, leadIn(instruments, 20) + note.offset, 3.94);
+    src.stop(end);
+  }
   function tick() {
     if (!playing || ctx.currentTime + 0.14 < nextBeat) return;
     mix(ctx.currentTime);
     if (nextBeat === lastBeat || nextBeat > ctx.currentTime + 0.14) return;
     lastBeat = nextBeat;
     const pulse = arrangement(scene, risk)[3];
+    playPart(Math.round(((nextBeat - playing.start) * scores[playing.id].bpm) / 60), pulse);
     if (pulse > 0) {
       tone(104, nextBeat, 0.22, pulse * 0.43, 'sine', playing.gain, 53);
       tone(90, nextBeat + 0.16, 0.17, pulse * 0.31, 'sine', playing.gain, 48);
     }
   }
-  async function change(next) {
+  async function change(next, index = chapter) {
+    chapter = index;
     scene = next;
     const id = scoreId(next);
     if (requested === id) {
@@ -170,7 +203,7 @@ export function createForgeScore(ctx, bus, cache, tone) {
         gain = ctx.createGain();
       gain.gain.value = 0;
       gain.connect(output);
-      const levels = arrangement(scene, risk);
+      const levels = chapterMix(arrangement(scene, risk), chapter);
       const channels = buffers.map((_, i) => {
         const ch = ctx.createGain();
         ch.gain.value = levels[i];
@@ -194,6 +227,8 @@ export function createForgeScore(ctx, bus, cache, tone) {
       playing = { id, start, channels, sources, gain };
       previousMix = '';
       mix(start);
+      // The first scheduler tick can fall after the opening downbeat.
+      if (instruments && chapter !== undefined) tick();
       if (id !== 'iron') cache.preload(id === 'ritual' ? 'furnace' : 'iron');
     } catch (error) {
       if (token === generation && !disposed) {

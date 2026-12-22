@@ -1,0 +1,30 @@
+canvas.chapterAir {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.rivalStage .chapterAir {
+  mask-image: linear-gradient(black 55%, transparent 84%);
+}
+.oe-stage .chapterAir {
+  height: 80%;
+  mask-image: linear-gradient(black 62%, transparent);
+}
+.oe-intro-prepared .chapterAir {
+  opacity: 0.6;
+}
+.furnace .chapterAir {
+  height: 55%;
+  mask-image: radial-gradient(ellipse 74% 56% at 50% 110%, transparent 77%, black 81%);
+}
+.furnace.danger .chapterAir {
+  opacity: 0.54;
+}
+@media (prefers-reduced-motion: reduce) {
+  canvas.chapterAir {
+    opacity: 0.55;
+  }
+}

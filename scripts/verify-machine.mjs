@@ -48,6 +48,7 @@ try {
         }
         return {
           problems,
+          chapter: Number($('.furnace .chapterAir').dataset.chapter),
           gate: $('.gateTrack').textContent,
           wild: count('.os8-wild-action'),
           king: !!$('.os8-summon'),
@@ -60,6 +61,7 @@ try {
         };
       });
       assert.deepEqual(state.problems, [], key);
+      assert.equal(state.chapter, Math.ceil(level / 6), key);
       assert.ok(state.gate.endsWith('GATE ' + gate + '/3') && state.font, key);
       assert.equal(state.faces, state.cards, key);
       assert.equal(state.flip, 1, key);

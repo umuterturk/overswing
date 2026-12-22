@@ -5,7 +5,8 @@ import {reduced} from './Effects.jsx';
 import outer from './gate1.webp';
 import furnace from './gate2.webp';
 import boss from './gate3.webp';
-import hall from './forge.webp';
+import halls from '../premium/chapters.webp';
+import {storyChapter} from '../premium/story.js';
 import './gates.css';
 
 
@@ -33,7 +34,7 @@ function glow(ctx,x,y,r,color){
 
 // Door coordinates in the 576 x 1024 paintings. Keep the lintel, jambs and
 // threshold fixed while the leaves move inside the opening.
-function paint(c,images,gate,t,particles){
+function paint(c,images,gate,t,particles,chapter){
   const [door,room,enemy]=images;
   const {x,y,bottom,lock}=doors[gate-1],w=576-x*2,h=bottom-y;
   const open=gate===3?1-(1-clamp((t-1150)/740))**3:ease((t-1060)/1100);
@@ -47,7 +48,13 @@ function paint(c,images,gate,t,particles){
   c.drawImage(door,0,0,576,1024);
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
   c.fillStyle='#170206';c.fillRect(x,y,w,h);
-  if(ready(room))c.drawImage(room,0,0,576,1024);
+  if(ready(room)){
+    // Use the same chapter tile as the board, framed by the open gate.
+    const tile=room.naturalWidth/3;
+    c.drawImage(room,chapter%3*tile,Math.floor(chapter/3)*tile,tile,tile,
+      (576-h)/2,y,h,h);
+    c.fillStyle='#09051055';c.fillRect(x,y,w,h);
+  }
   if(ready(enemy)){
     c.save();
     const size=[245,365,480][gate-1]+walk*55;
@@ -114,14 +121,20 @@ export function GatePassage({gate,level,sound,seal,onFinish}){
     if(reduced()){finish.current();return;}
     const c=canvas.current.getContext('2d',{alpha:false});
     if(!c){finish.current();return;}
-    const images=[doors[gate-1].art,hall,enemyArtUrl(level)].map(src=>{
+    const chapter=storyChapter(level).index;
+    const sparks=[
+      ['#bfe7ff','#77bfff','#fff7cc'],['#ff781b','#ff3610','#ffe896'],
+      ['#45c9ff','#a9ffff','#ffe39e'],['#ffa237','#ff490e','#ffe896'],
+      ['#ffd15e','#e99a35','#fff6cb'],
+    ][chapter];
+    const images=[doors[gate-1].art,halls,enemyArtUrl(level)].map(src=>{
       const image=new Image();image.src=src;return image;
     });
     const particles=Array.from({length:80+gate*28},(_,i)=>({
       origin:gate===3?(i%3-1)*140:0,dust:i%9===0,delay:Math.random()*190,
       vx:(Math.random()-.5)*1120,vy:Math.random()*800-695,
       life:i%9===0?1.65:.35+Math.random()*.68,width:1+Math.random()*4,
-      color:['#ff781b','#ff3610','#ffe896'][i%3]
+      color:sparks[i%3]
     }));
     let frame,start,impact=false,rumble=false;
     const draw=now=>{
@@ -133,7 +146,7 @@ export function GatePassage({gate,level,sound,seal,onFinish}){
       if(t>=3020){finish.current();return;}
       if(t>=400&&!rumble){rumble=true;audio.current.play({type:'gateRumble',gate});}
       if(t>=1040&&!impact){impact=true;audio.current.play({type:'forgeHit'});}
-      paint(c,images,gate,t,particles);
+      paint(c,images,gate,t,particles,chapter);
       frame=requestAnimationFrame(draw);
     };
     frame=requestAnimationFrame(draw);

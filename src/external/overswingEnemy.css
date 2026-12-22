@@ -32,8 +32,6 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
 .oe-intro-art{width:100%;height:100%;mask-image:linear-gradient(black 70%,transparent 96%)}
 .oe-intro-art:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,var(--glow),transparent 69%)}
 .oe-intro-art .oe-sprite{width:110%;left:-5%}
-.oe-intro-embers{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.oe-intro-embers i{position:absolute;bottom:19%;width:3px;height:5px;background:#ffdf74;box-shadow:0 0 6px #ff6200;animation:oe-rise linear infinite;opacity:0}
 .oe-intro-words{
  position:absolute;left:0;width:100%;bottom:18%;padding:4cqw 0;background:linear-gradient(90deg,transparent,#180307fa 17% 83%,transparent);
  transition:bottom .48s cubic-bezier(.2,.8,.25,1),padding .4s
@@ -124,7 +122,7 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
  .oe-intro-preparation{inset:16% 2% 2% 49%;container-type:inline-size}
 }
 @media(prefers-reduced-motion:reduce){
- .oe-stage *,.oe-sprite,.oe-intro-embers i{animation:none!important;transition:none!important}
+ .oe-stage *,.oe-sprite{animation:none!important;transition:none!important}
 }
 .oe-stage .og-relic b{width:11cqw;aspect-ratio:1;display:grid;place-items:center;background:radial-gradient(#9d3c10,#360908 68%);border:1px solid #ce8135;border-radius:50%;box-shadow:0 0 9px #fa55004a}
 .oe-stage .og-relic b svg{width:85%}
@@ -150,19 +148,6 @@ body>.oe-intro{position:fixed;inset:0;z-index:2400;display:grid;place-items:cent
 .oe-stage[data-act=I] .oe-intro-art{--glow:#5fb9ff}
 .oe-stage[data-act=III] .oe-intro-art{--glow:#009bac}
 .oe-stage[data-act=V] .oe-intro-art{--glow:#ffbd38}
-.oe-stage:is([data-act=I],[data-act=III]) .oe-intro-embers i{
-  border-radius:50%;background:#d0edff;box-shadow:0 0 5px #79abed;
-  width:3px;height:3px
-}
-.oe-stage[data-act=I] .oe-intro-embers i{
-  top:0;bottom:auto;animation-name:oe-snow
-}
-.oe-stage[data-act=III] .oe-intro-embers i{
-  background:transparent;border:1px solid #aaf2ff;
-  width:6px;height:6px;box-shadow:inset 0 1px 0 white,0 0 5px #47aecc
-}
-.oe-stage[data-act=III] .oe-intro-embers i:nth-child(odd){width:3px;height:3px}
-@keyframes oe-snow{0%{opacity:0}18%{opacity:.8}100%{translate:-8cqw 75dvh;opacity:0}}
 @keyframes oe-focus{from{transform:scale(1.11)}to{transform:scale(1.025)}}
 @media(prefers-reduced-motion:no-preference){
   .oe-stage>.chapterScene>div{animation:oe-focus 9s ease-out both}

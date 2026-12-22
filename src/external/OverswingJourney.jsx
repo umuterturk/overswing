@@ -186,14 +186,19 @@ function Campaign({fullView,debug,simulation,reset}){
     return ()=>{delete document.documentElement.dataset.finish;};
   },[progress.finishId]);
   const [run,setRun]=useState(()=>preview?preview.run||null:restoreJourneyRun(readSaved(RUN_KEY),progress));
+  const [selectedLevel,setSelectedLevel]=useState(()=>
+    campaignNextLevel(progress.clearedChapterIds));
+  const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
+  const sceneLevel=run&&(activeJourney||view==='journey')?run.levelNumber:selectedLevel;
+  const activeChapter=storyChapter(sceneLevel)?.index??0;
   useEffect(()=>{
-    if(view==='market'){sound.setAtmosphere('market');return;}
-    if(introVisible){sound.setAtmosphere('cinematic');return;}
+    if(view==='market'){sound.setAtmosphere('market',activeChapter);return;}
+    if(introVisible){sound.setAtmosphere('cinematic',activeChapter);return;}
     if(view==='journey'&&run?.phase==='playing'){
       sound.setAtmosphere(run.encounterIndex+1,storyChapter(run.levelNumber)?.index);return;
     }
-    sound.setAtmosphere('menu');
-  },[view,introVisible,run?.phase,run?.encounterIndex,run?.levelNumber]);
+    sound.setAtmosphere('menu',activeChapter);
+  },[view,activeChapter,introVisible,run?.phase,run?.encounterIndex,run?.levelNumber]);
 
   // Only score transitions, never re-award a restored result on mount.
   const previousRun=useRef(run);
@@ -207,8 +212,6 @@ function Campaign({fullView,debug,simulation,reset}){
     if(run.phase==='won')sound.play({type:'boss'});
   },[run]);
 
-  const [selectedLevel,setSelectedLevel]=useState(()=>
-    campaignNextLevel(progress.clearedChapterIds));
   useEffect(()=>setSelectedLevel(campaignNextLevel(progress.clearedChapterIds)),
     [progress.clearedChapterIds]);
   // Keep the music calm on reward screens and after successful gates. The
@@ -378,7 +381,6 @@ function Campaign({fullView,debug,simulation,reset}){
       ()=>setProgress(current=>buyMarketWild(current,id)));
   };
   const challenge=run?.mode==='daily'||run?.mode==='endless';
-  const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
   const frontier=campaignNextLevel(progress.clearedChapterIds);
   const access=available(frontier);
   const today=new Date().toISOString().slice(0,10);

@@ -1,3 +1,4 @@
+import Atmosphere from '../premium/Atmosphere.jsx';
 import React from 'react';
 import {opponentForLevel} from './overswingEnemies.js';
 import {ChapterScene} from '../premium/StoryInterlude.jsx';
@@ -51,11 +52,7 @@ export default function OverswingEnemyIntro({level,gate=1,mode,wave,onContinue,o
       <div className="oe-intro-image-shell">
         <EnemyPortrait level={level} className="oe-intro-art" alt=""/>
       </div>
-      <div className="oe-intro-embers" aria-hidden="true">
-        {Array.from({length:23},(_,i)=><i key={i} style={{
-          left:(3+(i*43)%94)+'%',animationDelay:-i*.73+'s',animationDuration:(2+i%4)+'s'
-        }}/>)}
-      </div>
+      <Atmosphere chapter={chapter?.index??0} className="oe-intro-embers"/>
       <header>
         {onBack&&<button type="button" className="oe-intro-back" onClick={onBack}>‹ MAP</button>}
         <span>{mode==='daily'?'DAILY TRIAL':mode==='endless'?'ENDLESS · WAVE '+wave:'LEVEL '+level}</span>

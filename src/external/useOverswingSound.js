@@ -15,7 +15,7 @@ export default function useOverswingSound(temporary=false){
   const audioRef=useRef(null),tensionRef=useRef(.06);
   const musicRef=useRef(initial.musicVolume),sfxRef=useRef(initial.sfxVolume);
   const sceneRef=useRef('menu'),chapterRef=useRef(0);
-  const setAtmosphere=(next,chapter=0)=>{
+  const setAtmosphere=(next,chapter=chapterRef.current)=>{
     chapterRef.current=chapter;
     sceneRef.current=next;
     setScene(next);

@@ -3,9 +3,8 @@ import {createRoot} from 'react-dom/client';
 import ExternalPlay from './external/ExternalPlay.jsx';
 import FullscreenFit from './external/FullscreenFit.jsx';
 import {StoryInterlude} from './premium/StoryInterlude.jsx';
-import {storyPreview} from './premium/story.js';
-import {createOverswingAudio} from './external/overswingAudio.js';
-import {readSoundPreferences} from './external/overswingSoundPreferences.js';
+import {storyPreview,storyChapter} from './premium/story.js';
+import useOverswingSound from './external/useOverswingSound.js';
 import './fonts.js';
 import './styles.css';
 import './release/standalone.css';
@@ -18,11 +17,8 @@ import {registerOverswingOffline} from './release/registerOffline.js';
 // Dedicated portal/PWA entry. It intentionally does not load the Game Lab catalog.
 const GAME={slug:'overswing'};
 function StoryPreview({level,onContinue}){
-  const [audio]=useState(()=>createOverswingAudio());
-  useEffect(()=>{
-    audio.setSfxVolume(readSoundPreferences(window.localStorage).sfxVolume);
-    return ()=>audio.dispose();
-  },[audio]);
+  const audio=useOverswingSound(true);
+  useEffect(()=>audio.setAtmosphere('menu',storyChapter(level).index),[level]);
   return <FullscreenFit>
     <StoryInterlude level={level} preview sound={audio} onContinue={onContinue}/>
   </FullscreenFit>;

@@ -1,3 +1,4 @@
+import Atmosphere from '../premium/Atmosphere.jsx';
 import React, {useState} from 'react';
 import {CHAPTERS, DAWN, storyChapter} from './story.js';
 import './story.css';
@@ -67,11 +68,7 @@ export function StoryInterlude({level, onContinue, sound, replay=false, preview=
       <ChapterScene chapter={chapter} decorative={daybreak}/>
       {final && !daybreak && <Pendant/>}
       {daybreak && <ChapterScene chapter={DAWN}><HearthLights/></ChapterScene>}
-      <div className="storyDust" aria-hidden="true">
-        {Array.from({length:20},(_,i)=><i key={i} style={{
-          left:(4+i*29%94)+'%', animationDelay:(-i*.81)+'s', animationDuration:(4+i%4)+'s'
-        }}/>)}
-      </div>
+      {!daybreak&&<Atmosphere chapter={chapter.index}/>}
       <div className="storyRibbon">{daybreak?'THE LAST FLAME':'CHAPTER '+chapter.numeral+'   ·   '+chapter.title.toUpperCase()}</div>
     </div>
     <div key={page.index} className="storyLines" aria-live="polite">

@@ -1,3 +1,5 @@
+import Atmosphere from '../premium/Atmosphere.jsx';
+import {storyChapter} from '../premium/story.js';
 import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt} from './Outcomes.jsx';
 import {useBoardMotion} from './BoardMotion.js';
@@ -97,7 +99,7 @@ export function Furnace({position, limit=10, guide=false, preview, reaction, lev
   return <div className={'furnace' + (Math.abs(position)>=limit-2?' danger':'')}
     role="img" aria-label={'Pendulum '+sign(position)+' of ±'+limit}>
     <Dial {...{position,limit,guide,preview,reaction,level}}/>
-    <Sparks/>
+    <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
 }
 

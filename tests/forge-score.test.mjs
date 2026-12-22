@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { chapterNote, chapterMix } from '../src/external/chapterMusic.js';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { newOverswing } from '../src/external/engines.js';
@@ -65,9 +66,15 @@ test('scouting changes the score using only the next visible FLIP, even at the n
   assert.equal(snapProbability(danger, 7), 1);
   assert.equal(snapProbability(danger, 8), 0);
   assert.equal(snapProbability(danger, 7, 0), 0);
-  const mix = (deal) => arrangement(3, overswingTension({
-    deal, gateLevel: 90, rules: { snapLimit: 7 }
-  }));
+  const mix = (deal) =>
+    arrangement(
+      3,
+      overswingTension({
+        deal,
+        gateLevel: 90,
+        rules: { snapLimit: 7 },
+      }),
+    );
   assert.ok(mix(danger)[1] > mix(safe)[1]);
 });
 
@@ -103,6 +110,7 @@ function graph() {
     },
     createBufferSource() {
       return {
+        playbackRate: {},
         connect() {},
         start(...args) {
           starts.push([this, ...args]);
@@ -114,7 +122,10 @@ function graph() {
     },
   };
   const cache = {
-    get: async (name) => ({ name, duration: (name.endsWith('color') ? 120 : 60) + 0.048 }),
+    get: async (name) => ({
+      name,
+      duration: (name === 'chapters' ? 20 : name.endsWith('color') ? 120 : 60) + 0.048,
+    }),
     select() {},
     preload() {},
   };
@@ -167,4 +178,50 @@ test('late downloads cannot revive superseded or disposed scores', async () => {
   score.dispose();
   await late;
   assert.equal(starts.length, 3);
+});
+
+test('chapter instruments follow every chord cycle and thin out for imminent SNAP', () => {
+  const bank = readFileSync(new URL('../public/score/chapters.mp3', import.meta.url));
+  assert.equal(bank.subarray(0, 3).toString(), 'ID3');
+  assert.ok(bank.length > 180000 && bank.length < 230000);
+  for (const [id, { bpm }] of Object.entries(scores)) {
+    const parts = new Set();
+    for (let index = 0; index < 5; index++) {
+      const mix = chapterMix(arrangement(3, 0.99), index);
+      assert.equal(mix[3], 1);
+      assert.equal(chapterNote(id, index, 0, 3, mix[3]), null);
+      const notes = Array.from({ length: bpm * 2 }, (_, beat) =>
+        chapterNote(id, index, beat, 1, 0),
+      );
+      assert.deepEqual(notes[0], chapterNote(id, index, bpm * 2, 1, 0));
+      assert.ok(notes.some((n) => !n));
+      for (const note of notes.filter(Boolean)) {
+        assert.equal(note.offset, index * 4);
+        assert.ok(note.rate > 0.3 && note.rate < 3);
+        assert.ok(note.volume > 0 && note.volume <= 0.3);
+      }
+      parts.add(notes.map((n) => n?.rate).join(','));
+    }
+    assert.equal(parts.size, 5);
+  }
+});
+
+test('map chapter changes keep a single transport and never double-trigger the new part', async () => {
+  const { score, ctx, starts } = graph();
+  await score.change('menu', 0);
+  assert.equal(starts.length, 4);
+  const first = starts[3];
+  assert.equal(first[0].buffer.name, 'chapters');
+  assert.equal(first[1], starts[0][1]);
+  await score.change('menu', 4);
+  ctx.currentTime = 1.05 + (2 * 60) / 64 - 0.08;
+  score.tick();
+  score.tick();
+  assert.equal(starts.length, 5);
+  assert.equal(starts[4][1], 1.05 + (2 * 60) / 64);
+  assert.equal(starts[4][2], 16 + 1105 / 24000);
+  score.dispose();
+  ctx.currentTime += 2;
+  score.tick();
+  assert.equal(starts.length, 5);
 });

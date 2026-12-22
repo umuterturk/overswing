@@ -80,23 +80,11 @@
   border-radius:1.7cqw;
   box-shadow:inset 0 0 0 2px #6b2408,0 1cqw #460d09,0 0 4cqw #fa751f54;
 }
-.storyDust {position:absolute;inset:0;pointer-events:none}
-.storyDust i {
-  position:absolute;
-  bottom:0;
-  width:.6cqw;
-  height:.8cqw;
-  opacity:0;
-  border-radius:50%;
-  background:#fff3b6;
-  box-shadow:0 0 1.2cqw .42cqw #ff791b;
-  animation:storyDrift linear infinite;
-}
+
 @keyframes storyFocus {from {transform:scale(1.14)}}
 @keyframes storyDawn {0% {opacity:0;filter:brightness(2)} 40% {filter:brightness(2)} 100% {opacity:1;filter:none}}
 @keyframes storySwing {from {transform:rotate(-34deg)} to {transform:rotate(34deg)}}
 @keyframes storyWords {from {opacity:0;transform:translateY(2cqw)}}
-@keyframes storyDrift {0%{transform:translate(0,0)} 20%,70%{opacity:.85} 100%{transform:translate(6cqw,-108cqw);opacity:0}}
 @media(prefers-reduced-motion:reduce){.storyInterlude *{animation:none!important}}
 
 .forge.chapterJournal {

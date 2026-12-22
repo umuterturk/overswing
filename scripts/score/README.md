@@ -28,3 +28,15 @@ combined playback. Set `AUDIO_BROWSERS=webkit` or `AUDIO_BROWSERS=chromium`
 to exercise a single engine. It uses a disposable local origin and verifies
 the audio graph and playback offsets. Listen on hardware to assess speaker
 response and latency.
+
+## Chapter music
+
+Run `python scripts/score/chapters.py` with NumPy, SciPy and FFmpeg to
+regenerate the mono D4 instrument bank. The five four-second regions are
+wooden flute, iron mallet, submerged bell, plucked wire and clockwork celesta.
+The sampler uses the existing score clock and music gain. It fades the
+additional part during high risk and leaves the heartbeat clear. When the
+harmony in render.py changes, update the bar roots in chapterMusic.js too.
+
+The mobile check also verifies the chapter instrument offsets, timing, room
+selection and live reduced-motion changes for all five chapter bosses.

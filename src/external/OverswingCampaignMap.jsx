@@ -1,3 +1,4 @@
+import Atmosphere from '../premium/Atmosphere.jsx';
 import Insignia from '../forge/Insignia.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {CAMPAIGN_LEVELS,campaignNextLevel,campaignRuleLabels} from './overswingCampaign.js';
@@ -10,6 +11,11 @@ import './overswingCampaignMap.css';
 function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
   const dialog = useRef(null);
   const [memory,setMemory] = useState(null);
+  useEffect(()=>{
+    if(!memory)return;
+    sound.setAtmosphere('menu',memory.index);
+    return ()=>sound.setAtmosphere('menu',current.index);
+  },[memory,current.index]);
   useEffect(()=>{
     const element=dialog.current;
     element.showModal();
@@ -62,11 +68,7 @@ export default function OverswingCampaignMap({progress,selected,onSelect,onStart
     <div className="rivalStage">
       <ChapterScene chapter={chapter} decorative/>
       <EnemyPortrait key={level.number} level={level.number} className="ocm-opponent-art"/>
-      <div className="trailSparks" aria-hidden="true">
-        {Array.from({length:18},(_,i)=><i key={i} style={{
-          left:(3+i*23%95)+'%',animationDelay:(-i*.59)+'s'
-        }}/>)}
-      </div>
+      <Atmosphere chapter={chapter.index} className="trailSparks"/>
       {!activeRun&&<>
         <button type="button" onClick={()=>onSelect(selected-1)}
           disabled={selected<=1} aria-label="Previous unlocked level">‹</button>

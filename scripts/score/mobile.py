@@ -37,9 +37,10 @@ server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 url = "http://127.0.0.1:" + str(server.server_port)
 probe = """
-window.hits=[];window.rooms=[];window.tracks=[];window.ctxs=[];window.meters=[];
+window.parts=[];window.hits=[];window.rooms=[];window.tracks=[];window.ctxs=[];window.meters=[];
 const start=AudioBufferSourceNode.prototype.start;
 AudioBufferSourceNode.prototype.start=function(...args){
+ if(!this.loop && Math.abs(this.buffer?.duration-20)<.1) parts.push([args[0],args[1],this.playbackRate.value]);
  if(this.loop && Math.abs(this.loopEnd-this.loopStart-12)<.001) rooms.push(this.loopStart);
  if(!this.loop && Math.abs(this.buffer?.duration-11.47)<.08) hits.push(args[1]);
  if(this.loop && this.loopEnd-this.loopStart>30)tracks.push([this.loopEnd-this.loopStart,args[0],this.buffer.sampleRate]);
@@ -173,4 +174,32 @@ with sync_playwright() as w:
         assert not errors, errors
         print(engine, "music off, throne ambience, shield, recovery and shuffle OK", flush=True)
         p.close()
+        for chapter in range(5):
+            p = b.new_page(**w.devices["iPhone 13" if engine == "webkit" else "Pixel 5"])
+            p.on("pageerror", lambda msg: errors.append(str(msg)))
+            p.add_init_script(probe)
+            level = (chapter+1)*6
+            p.goto(url + f"?showcase={level}&gate=3")
+            canvas = p.locator(f'.furnace canvas[data-chapter="{chapter+1}"]')
+            canvas.wait_for()
+            p.wait_for_function("document.querySelector('.chapterAir').width!==300")
+            pixels = "()=>document.querySelector('.chapterAir').toDataURL()"
+            frame = p.evaluate(pixels)
+            p.wait_for_timeout(350)
+            assert frame != p.evaluate(pixels)
+            p.emulate_media(reduced_motion="reduce")
+            p.wait_for_timeout(250)
+            frame = p.evaluate(pixels)
+            p.wait_for_timeout(200)
+            assert frame == p.evaluate(pixels)
+            p.locator(".os-audio-settings-trigger").first.tap()
+            check(p, 3)
+            p.wait_for_function("parts.length>0", timeout=8500)
+            at, offset, rate = p.evaluate("parts[0]")
+            beat = (at-p.evaluate("tracks[0][1]")) * 128/60
+            assert abs(beat-round(beat)) < .001 and abs(offset-4*chapter)<.08
+            assert p.evaluate("Math.abs(rooms[0]-"+str(12*chapter)+")<.08")
+            assert not errors, errors
+            print(engine, level, "motion, reduced motion, ambience and chapter part OK", flush=True)
+            p.close()
         b.close()

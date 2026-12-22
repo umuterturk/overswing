@@ -84,7 +84,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   function setScene(next,index=0){
     scene=next;
     chapter=Number.isInteger(index)&&index>=0&&index<5?index:0;
-    score?.change(scene);
+    score?.change(scene,chapter);
     syncEffects();
   }
   let context=null,master=null,musicBus=null,sfxBus=null,timer=null,trackBuses=null,cinemaBus=null;
@@ -186,7 +186,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     if(adaptive){
       score=createForgeScore(context,musicBus,cache,tone);
       score.setRisk(targetTension);
-      score.change(scene);
+      score.change(scene,chapter);
       timer=host.setInterval(()=>score?.tick(),65);
       return;
     }

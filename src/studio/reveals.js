@@ -305,7 +305,7 @@ export function createReveal(s) {
     seal = s.group === 'Seals';
   image.src = layout.url;
   function draw(root, ctx, t, options, budget) {
-    const u = t / s.seconds;
+    const u = Math.min(1, t / s.seconds);
     root.style.setProperty('--arrival', ease(0.19, 0.42, u));
     root.style.setProperty('--words', ease(0.32, 0.5, u));
     root.dataset.frame = t.toFixed(2);

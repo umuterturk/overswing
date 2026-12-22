@@ -75,6 +75,28 @@ export async function studioTouch(page, base, width) {
     await page.click('.devDeck div:first-child button');
     await visible('.devPanel');
   }
+  // The entrance ends at 2.8s. Verify actual pixels keep changing until Equip.
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
+  await page.goto(base + '?debug=animations');
+  await tap('[data-preview="vault_seal"] + button');
+  const waitForTime = (seconds) =>
+    page.waitForFunction(
+      (t) => Number(document.querySelector('[data-cinema="vault_seal"]')?.dataset.frame) > t,
+      { timeout: 15000 },
+      seconds,
+    );
+  const sample = () => page.$$eval('.cineStage canvas', (layers) =>
+    layers.map((canvas) => canvas.toDataURL()),
+  );
+  await waitForTime(3.4);
+  const before = await sample();
+  await waitForTime(4.1);
+  const after = await sample();
+  assert.ok(before[0] !== after[0], 'ambient rings still moving');
+  assert.ok(before[1] !== after[1], 'unlock stamp still burning');
+  await tap('.cineButtons button');
+  await page.waitForSelector('.relicBrand', { hidden: true });
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   // A single pick can unlock both a new relic and its collection seal.
   await page.goto(base + '?debug=animations');
   await tap('[data-preview="seal0"] + button');

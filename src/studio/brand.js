@@ -29,7 +29,7 @@ export function brand(root, art, age, options, budget) {
     glow.addColorStop(0, '#ffb72e');
     glow.addColorStop(0.65, '#ff3607');
     glow.addColorStop(1, '#d9120000');
-    ctx.globalAlpha = 0.34 + 0.66 * heat;
+    ctx.globalAlpha = 0.34 + 0.66 * heat + (1 - heat) * 0.09 * Math.sin(age * 6);
     ctx.fillStyle = glow;
     ctx.fillRect(-220, -220, 440, 440);
     ctx.restore();
@@ -38,7 +38,7 @@ export function brand(root, art, age, options, budget) {
       const phase = age * 19 + i * 2.4;
       const x = i * 7.1 - 142,
         bend = 7 * Math.sin(phase * 0.7);
-      const h = (14 + 9 * Math.sin(phase) + 7 * Math.sin(phase * 0.37)) * (0.48 + heat);
+      const h = (14 + 9 * Math.sin(phase) + 7 * Math.sin(phase * 0.37)) * (0.78 + 0.7 * heat);
       ctx.fillStyle = i % 2 ? '#ff4b06' : '#ff900d';
       ctx.globalAlpha = 0.52 + 0.21 * heat;
       ctx.beginPath();
@@ -48,7 +48,18 @@ export function brand(root, art, age, options, budget) {
       ctx.fill();
     }
   }
-  if (options.sparks)
+  if (options.sparks) {
+    // Small rising cinders continue after the single burst of welding sparks.
+    for (let i = 0; i < budget / 6; i++) {
+      const u = (age / (0.9 + (i % 5) * 0.22) + i * 0.618) % 1;
+      const x = 135 * Math.sin(i * 2.4) + 14 * u * Math.sin(i + age * 4);
+      const y = -30 - u * (50 + (i % 4) * 19);
+      ctx.globalAlpha = ease(0.16, 0.65, age) * Math.sin(Math.PI * u);
+      ctx.fillStyle = i % 3 ? '#ff8116' : '#ffdc7d';
+      ctx.fillRect(x, y, 2, 3 + 3 * (1 - u));
+    }
+  }
+  if (options.sparks && age < 0.86)
     for (let i = 0; i < budget; i++) {
       const seed = ((i * 73) % 101) / 101,
         side = i % 2 ? 1 : -1;

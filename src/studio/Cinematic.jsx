@@ -81,7 +81,8 @@ function frame(root, ctx, s, t, options, budget) {
   if (hero)
     root.querySelectorAll('.cineOrbit').forEach((node, i) => {
       const u = ease(0.08 + i * 0.036, 0.58 + i * 0.04, t);
-      const angle = (i * 2 * Math.PI) / 3 + u * 5;
+      const drift = Math.max(0, t - 1) * s.seconds;
+      const angle = (i * 2 * Math.PI) / 3 + u * 5 + drift * 0.44;
       const orbit = id === 'oracle';
       node.style.opacity =
         ease(0.04, 0.25, t) * (id === 'warden' ? 1 - u : orbit ? 1 - settle : settle);
@@ -165,7 +166,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       if (slider.current) slider.current.value = Math.min(c.time, duration);
       if (stamp.current)
         stamp.current.textContent =
-          dawn && c.time > duration ? 'Idle' : (c.time / 1000).toFixed(2) + 's';
+          c.time > duration ? 'Idle' : (c.time / 1000).toFixed(2) + 's';
     };
     c.seek = (ms) => {
       c.time = Math.max(0, Math.min(duration, ms));
@@ -190,7 +191,9 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           raf = requestAnimationFrame(tick);
           return;
         }
-        const idle = (dawn || (painting && label && !inspect)) && !reduced && !c.loop;
+        // Keep sampling ambient effects while a player or the gallery holds the scene.
+        // Only an explicit loop rewinds the entrance and its sound cues.
+        const idle = (dawn || inspect || choose || label) && !reduced && !c.loop;
         c.time = reduced
           ? duration
           : Math.min(idle ? Infinity : duration, c.time + Math.min(dt, 80) * c.speed);
@@ -200,7 +203,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
-        if (!reduced && (!sceneArt || now - lastPaint >= (c.time >= duration ? 40 : 30))) {
+        const interval = c.time >= duration && idle ? 40 : sceneArt ? 30 : 0;
+        if (!reduced && now - lastPaint >= interval) {
           render();
           lastPaint = now;
         }
@@ -353,9 +357,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           </div>
           <div>
             <button
-              onClick={() =>
-                c.time >= s.seconds * 1000 && (!dawn || c.paused) ? restart() : toggle('paused')
-              }
+              onClick={() => toggle('paused')}
             >
               {c.paused ? 'Play' : 'Pause'}
             </button>

@@ -137,7 +137,7 @@ add(
   'One flame remains',
   'Six rivals stand between you and the dawn.',
   'deck',
-  2,
+  9,
   25,
   '#ffe8a9',
 );

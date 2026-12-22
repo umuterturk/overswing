@@ -185,23 +185,6 @@
   border-radius: 50%;
   box-shadow: 0 0 2cqw var(--aura);
 }
-.cineChain {
-  position: absolute;
-  top: 40%;
-  left: 12%;
-  width: 76%;
-  height: 4%;
-  background: radial-gradient(
-      ellipse at center,
-      transparent 34%,
-      #80502b 36%,
-      #ffc979 46%,
-      #4f2818 53%,
-      transparent 57%
-    )
-    0 0/8cqw 5cqw repeat-x;
-  filter: drop-shadow(0 2px 1px #110607);
-}
 .cineArt .finishSample {
   transform: scale(1.6);
 }
@@ -234,30 +217,30 @@
   }
 }
 
-.cineWrap.back-forge:is([data-id='ignition'],[data-id='dawn']) {
+.cineWrap.back-forge.painted {
   background: #090206;
 }
-.cineWrap:is([data-id='ignition'],[data-id='dawn']) .cineStage {
+.cineWrap.painted .cineStage {
   align-self: start;
   width: min(100vw, 56.28dvh, 600px);
   height: min(100dvh, 205vw, 1230px);
   aspect-ratio: auto;
 }
-.cineWrap.inspecting:is([data-id='ignition'],[data-id='dawn']) .cineStage {
+.cineWrap.inspecting.painted .cineStage {
   width: min(100vw, 39.39dvh, 500px);
   height: min(70dvh, 205vw, 1025px);
 }
-:is([data-id='ignition'],[data-id='dawn']) .cineStage:before {
+.painted .cineStage:before {
   display: none;
 }
 .flameDescription {
   position: absolute;
   clip-path: inset(50%);
 }
-:is([data-id='ignition'],[data-id='dawn']) .cineButtons {
+.painted .cineButtons {
   bottom: max(calc(7.5% - 24px), env(safe-area-inset-bottom, 0px));
 }
-:is([data-id='ignition'],[data-id='dawn']) .cineButtons button:last-child {
+.painted .cineButtons button:last-child {
   background: transparent;
   border: 0;
   color: #ffd573;
@@ -265,12 +248,12 @@
   min-height: 48px;
   padding: 0 24px;
 }
-:is([data-id='ignition'],[data-id='dawn']) .cineButtons button:active {
+.painted .cineButtons button:active {
   color: white;
   transform: scale(.96);
 }
 @media (max-height: 640px) {
-  .cineWrap.inspecting:is([data-id='ignition'],[data-id='dawn']) .cineStage {
+  .cineWrap.inspecting.painted .cineStage {
     width: min(100vw, 34.32dvh);
     height: 61dvh;
   }

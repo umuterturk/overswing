@@ -13,7 +13,7 @@ Flip a hidden card or steer with one from your hand. Cross zero to build a multi
 | Game | [Play](https://umuterturk.github.io/overswing/) · [Play with DEV enabled](https://umuterturk.github.io/overswing/?debug=1) |
 | Developer Studio | [Animation gallery](https://umuterturk.github.io/overswing/?debug=animations) · [Progression simulator](https://umuterturk.github.io/overswing/?debug=progression) |
 | Heroes | [Warden](https://umuterturk.github.io/overswing/?debug=animations&play=warden) · [Oracle](https://umuterturk.github.io/overswing/?debug=animations&play=oracle) · [Reaper](https://umuterturk.github.io/overswing/?debug=animations&play=reaper) |
-| Other reveals | [The Last Flame](https://umuterturk.github.io/overswing/?debug=animations&play=ignition) · [Jack](https://umuterturk.github.io/overswing/?debug=animations&play=J) · [Endless](https://umuterturk.github.io/overswing/?debug=animations&play=endless) · [First Dawn](https://umuterturk.github.io/overswing/?debug=animations&play=dawn) |
+| Other reveals | [The Last Flame](https://umuterturk.github.io/overswing/?debug=animations&play=ignition) · [Jack](https://umuterturk.github.io/overswing/?debug=animations&play=J) · [Endless](https://umuterturk.github.io/overswing/?debug=animations&play=endless) · [One Flame Remains](https://umuterturk.github.io/overswing/?debug=animations&play=crown) · [First Dawn](https://umuterturk.github.io/overswing/?debug=animations&play=dawn) |
 
 All DEV and reveal links use a temporary save. See [Developer Studio](#developer-studio) for playback controls and [the original implementation](https://github.com/umuterturk/overswing/commit/a401fe210db79c24672682f6981cec28eda30093) for the release history.
 

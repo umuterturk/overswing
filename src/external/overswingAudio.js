@@ -619,11 +619,31 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function play(action){
     score?.cue(action);
-    const cue=['discovery','forgeHit','dealCard','victory','gateRumble','homecoming'].includes(action?.type)?action.type:audioCueForAction(action);
+    const cue=['discovery','forgeHit','dealCard','victory','gateRumble','homecoming','clockTick','clockTock','clockCatch','throneImpact'].includes(action?.type)?action.type:audioCueForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
     switch(cue){
+      case 'clockTick':
+      case 'clockTock':{
+        const hz=cue==='clockTick'?1280:870;
+        blast(time,.026,.065,sfxBus,hz*2);
+        tone(hz,time,.065,.075,'triangle',sfxBus,hz*.68);
+        tone(hz*.25,time,.095,.07,'sine',sfxBus,hz*.17);
+        return;
+      }
+      case 'clockCatch':
+        blast(time,.09,.16,sfxBus,1750);
+        tone(193,time,.16,.18,'triangle',sfxBus,47);
+        tone(1270,time,.115,.055,'sine',sfxBus,1180);
+        return;
+      case 'throneImpact':
+        blast(time,.48,.18,sfxBus,540);
+        tone(120,time,.85,.18,'triangle',sfxBus,37);
+        [73.42,110,146.83,174.61].forEach((hz,i)=>{
+          tone(hz,time+.018*i,1.85,.076,'triangle',sfxBus,hz*.99);
+        });
+        return;
       case 'discovery':{
         // Short motifs in the existing score's register, through the same SFX bus.
         const notes={

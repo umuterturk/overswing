@@ -11,6 +11,7 @@ import { catalog } from './catalog.js';
 import { ease, draw } from './motion.js';
 import { drawIgnition, ignitionCues } from './ignition.js';
 import { createDawn } from './dawn.js';
+import { createCrown, crownCues } from './crown.js';
 import './cinema.css';
 
 export function Emblem({ scene: s }) {
@@ -36,7 +37,6 @@ function satellites(s) {
       daily: ['ash_gate', 'the_furnace', 'ember_keeper'],
       endless: ['ash_gate', 'the_furnace', 'ember_keeper', 'deck', 'K', 'J'],
       sets: ['vault_seal', 'merchants_coin', '?'],
-      crown: ['I', 'II', 'III', 'IV', 'V'],
       styles: ['deck', 'deck'],
       market: ['gold', 'gold', 'gold'],
       shield: ['shield'],
@@ -72,12 +72,6 @@ function frame(root, ctx, s, t, options, budget) {
     ')';
   if (id === 'codex' || id === 'market') {
     art.style.transform += ' translateY(' + fold * 155 + '%) scale(' + (1 - 0.72 * fold) + ')';
-  }
-  if (id === 'crown') {
-    root.querySelectorAll('.cineChain').forEach((node, i) => {
-      node.style.transform = 'rotate(' + (i ? 30 : -30) + 'deg)';
-      node.style.opacity = ease(0, 0.09, t);
-    });
   }
   art.style.opacity = ease(0.1, 0.45, t);
   art.style.filter = options.light
@@ -137,11 +131,6 @@ function frame(root, ctx, s, t, options, budget) {
       dx = p * 340 * u;
       dy = 0;
       turn = 0;
-    } else if (id === 'crown') {
-      dx = p * 64;
-      dy = 115;
-      turn = 0;
-      alpha = i === 4 ? 0.24 : u;
     } else if (hero) {
       dy = 90;
       scale = 1.3;
@@ -158,7 +147,8 @@ function frame(root, ctx, s, t, options, budget) {
 export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
   const ignition = id === 'ignition',
     dawn = id === 'dawn',
-    illustrated = ignition || dawn;
+    crown = id === 'crown',
+    illustrated = ignition || dawn || crown;
   const s = catalog[id],
     root = useRef(),
     complete = useRef(done),
@@ -177,19 +167,21 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     const el = root.current,
       ctx = el.querySelector('canvas').getContext('2d');
     const duration = s.seconds * 1000;
-    const finale = dawn ? createDawn() : null;
-    const cues = dawn
-      ? [
-          [0.25, 'homecoming'],
-          [0.79, 'discovery'],
-        ]
-      : ignition
-        ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
-        : [
-            [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
-            [0.42, s.cue],
-            [0.54, 'discovery'],
-          ];
+    const sceneArt = dawn ? createDawn() : crown ? createCrown() : null;
+    const cues = crown
+      ? crownCues.map(([seconds, type]) => [seconds / s.seconds, type])
+      : dawn
+        ? [
+            [0.25, 'homecoming'],
+            [0.79, 'discovery'],
+          ]
+        : ignition
+          ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
+          : [
+              [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
+              [0.42, s.cue],
+              [0.54, 'discovery'],
+            ];
     let last,
       raf,
       budget = 100,
@@ -197,7 +189,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       old = -1,
       dirty = true;
     const render = () => {
-      if (dawn) finale.draw(el, ctx, c.time / 1000, c, budget);
+      if (sceneArt) sceneArt.draw(el, ctx, c.time / 1000, c, budget);
       else if (ignition) drawIgnition(el, ctx, c.time / 1000, c, budget);
       else frame(el, ctx, s, c.time / duration, c, budget);
       if (slider.current) slider.current.value = Math.min(c.time, duration);
@@ -211,10 +203,10 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       render();
     };
     c.paint = render;
-    if (reduced) c.time = dawn ? duration : duration * 0.77;
-    const resize = dawn ? new ResizeObserver(render) : null;
+    if (reduced) c.time = sceneArt ? duration : duration * 0.77;
+    const resize = sceneArt ? new ResizeObserver(render) : null;
     resize?.observe(el);
-    if (finale) finale.image.onload = render;
+    if (sceneArt) sceneArt.image.onload = render;
     let lastPaint = -Infinity;
     render();
     const tick = (now) => {
@@ -222,7 +214,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       last = now;
       if (!c.paused && !document.hidden) {
         if (dt > 26 && ++slow > 6) budget = 48;
-        if (finale && !finale.image.complete && !reduced) {
+        if (sceneArt && !sceneArt.image.complete && !reduced) {
           raf = requestAnimationFrame(tick);
           return;
         }
@@ -236,7 +228,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
-        if (!reduced && (!dawn || now - lastPaint >= (c.time >= duration ? 40 : 30))) {
+        if (!reduced && (!sceneArt || now - lastPaint >= (c.time >= duration ? 40 : 30))) {
           render();
           lastPaint = now;
         }
@@ -267,7 +259,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     return () => {
       cancelAnimationFrame(raf);
       resize?.disconnect();
-      if (finale) finale.image.onload = null;
+      if (sceneArt) sceneArt.image.onload = null;
     };
   }, [id]);
   const restart = () => {
@@ -283,7 +275,13 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
   };
   const content = (
     <div
-      className={'cineWrap ' + (inspect && !clean ? 'inspecting ' : '') + 'back-' + bg}
+      className={
+        'cineWrap ' +
+        (illustrated ? 'painted ' : '') +
+        (inspect && !clean ? 'inspecting ' : '') +
+        'back-' +
+        bg
+      }
       data-id={id}
       style={{ '--aura': s.tint }}
       onPointerDown={sound.unlock}
@@ -291,7 +289,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     >
       <section
         ref={root}
-        className="cineStage"
+        className={illustrated ? 'cineStage illustrated' : 'cineStage'}
         data-cinema={id}
         role="dialog"
         aria-label={s.title}
@@ -315,12 +313,6 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 <Emblem scene={s} />
               )}
             </div>
-            {id === 'crown' && (
-              <>
-                <div className="cineChain" />
-                <div className="cineChain" />
-              </>
-            )}
             {satellites(s).map((item, i) => (
               <div className="cineOrbit" key={i} data-item={item}>
                 {item === 'page' ? null : (item.length < 3 && !['J', 'K'].includes(item)) ||
@@ -346,14 +338,14 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               </button>
             )}
             <button
-              aria-label={dawn ? 'Return Home' : ignition ? 'Skip' : undefined}
+              aria-label={dawn ? 'Return Home' : illustrated ? 'Skip' : undefined}
               onClick={() => (choose ? choose(id) : done())}
             >
               {dawn
                 ? 'Return Home »'
                 : choose
                   ? 'Try ' + id
-                  : label || (ignition ? 'Skip »' : 'Skip')}
+                  : label || (illustrated ? 'Skip »' : 'Skip')}
             </button>
           </div>
         )}

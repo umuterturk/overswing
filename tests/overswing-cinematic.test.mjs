@@ -113,3 +113,19 @@ test('cinematic UI keeps the same character when rules appear',()=>{
   assert.match(jsx,/onNew=\{advance\}/);
   assert.match(readFileSync(new URL('../src/forge/Victory.jsx',import.meta.url),'utf8'),/onNew\(next.number\)/);
 });
+
+test('the last throne clock, catch and impact follow the SFX setting',()=>{
+  const fake=fakeAudioHost(), audio=createOverswingAudio(fake.host);
+  audio.setMusicVolume(25);
+  const cues=['clockTick','clockTock','clockCatch','throneImpact'];
+  for(const type of cues){
+    const before=fake.oscillators;
+    audio.play({type,id:'crown'});
+    assert.ok(fake.oscillators>before,type);
+  }
+  audio.setSfxVolume(0);
+  const before=fake.oscillators;
+  for(const type of cues)audio.play({type,id:'crown'});
+  assert.equal(fake.oscillators,before);
+  audio.dispose();
+});

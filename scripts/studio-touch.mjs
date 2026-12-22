@@ -26,12 +26,10 @@ export async function studioTouch(page, base, width) {
       const range = document.querySelector('.devDeck input');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
         range,
-        range.max * (scene === 'dawn' ? 1 : 0.73),
+        range.max * (scene === 'dawn' || scene === 'crown' ? 1 : 0.73),
       );
       range.dispatchEvent(new Event('input', { bubbles: true }));
-      const text = document
-        .querySelector('.cineText, [data-cinema=ignition] canvas, [data-cinema=dawn] canvas')
-        .getBoundingClientRect();
+      const text = document.querySelector('.cineText, .illustrated canvas').getBoundingClientRect();
       return (
         text.bottom <= document.querySelector('.devDeck').getBoundingClientRect().top &&
         text.left >= 0 &&
@@ -39,7 +37,8 @@ export async function studioTouch(page, base, width) {
       );
     }, id);
     assert.ok(fits, id + ' at ' + width);
-    if (id === 'ignition' || id === 'dawn') {
+    if (['ignition', 'dawn', 'crown'].includes(id)) {
+      await page.waitForFunction(() => !!document.querySelector('.illustrated')?.dataset.frame);
       const lit = await page.$eval('.cineStage canvas', (canvas) => {
         const ctx = canvas.getContext('2d');
         const pixels = ctx.getImageData(0, canvas.height * 0.72, canvas.width, 90).data;

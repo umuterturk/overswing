@@ -10,6 +10,7 @@ import { builds } from '../premium/codex.js';
 import { catalog } from './catalog.js';
 import { ease, draw } from './motion.js';
 import { drawIgnition, ignitionCues } from './ignition.js';
+import { createDawn } from './dawn.js';
 import './cinema.css';
 
 export function Emblem({ scene: s }) {
@@ -36,7 +37,6 @@ function satellites(s) {
       endless: ['ash_gate', 'the_furnace', 'ember_keeper', 'deck', 'K', 'J'],
       sets: ['vault_seal', 'merchants_coin', '?'],
       crown: ['I', 'II', 'III', 'IV', 'V'],
-      dawn: ['oracle', 'warden', 'reaper'],
       styles: ['deck', 'deck'],
       market: ['gold', 'gold', 'gold'],
       shield: ['shield'],
@@ -50,12 +50,11 @@ function frame(root, ctx, s, t, options, budget) {
     flash = Math.sin(Math.PI * ease(0.35, 0.61, t));
   const hero = group === 'Heroes',
     cut = id === 'reaper',
-    card = group === 'Royals' || id === 'dawn';
+    card = group === 'Royals';
   const art = root.querySelector('.cineArt'),
     caption = root.querySelector('.cineText');
   const fold = ease(0.78, 1, t);
   root.style.setProperty('--heat', options.light ? String(flash) : '0');
-  root.style.setProperty('--dawn', String(ease(0.26, 0.95, t)));
   const x = cut ? -65 * (1 - enter) : id === 'polarity' ? 30 * Math.sin(t * 12) * (1 - settle) : 0;
   const y =
     (id === 'warden' || id === 'market' ? -95 : 48) * (1 - enter) +
@@ -74,13 +73,10 @@ function frame(root, ctx, s, t, options, budget) {
   if (id === 'codex' || id === 'market') {
     art.style.transform += ' translateY(' + fold * 155 + '%) scale(' + (1 - 0.72 * fold) + ')';
   }
-  if (id === 'dawn' || id === 'crown') {
+  if (id === 'crown') {
     root.querySelectorAll('.cineChain').forEach((node, i) => {
-      const fractured = id === 'dawn' ? ease(0.12, 0.37, t) : 0,
-        sign = i ? 1 : -1;
-      node.style.transform =
-        'translateY(' + fractured * 420 + '%) rotate(' + sign * (30 + fractured * 65) + 'deg)';
-      node.style.opacity = (1 - fractured) * ease(0, 0.09, t);
+      node.style.transform = 'rotate(' + (i ? 30 : -30) + 'deg)';
+      node.style.opacity = ease(0, 0.09, t);
     });
   }
   art.style.opacity = ease(0.1, 0.45, t);
@@ -146,11 +142,6 @@ function frame(root, ctx, s, t, options, budget) {
       dy = 115;
       turn = 0;
       alpha = i === 4 ? 0.24 : u;
-    } else if (id === 'dawn') {
-      dy = 108;
-      alpha = ease(0.61, 0.85, t);
-      turn = 0;
-      scale = 1.12;
     } else if (hero) {
       dy = 90;
       scale = 1.3;
@@ -165,7 +156,9 @@ function frame(root, ctx, s, t, options, budget) {
 }
 
 export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
-  const ignition = id === 'ignition';
+  const ignition = id === 'ignition',
+    dawn = id === 'dawn',
+    illustrated = ignition || dawn;
   const s = catalog[id],
     root = useRef(),
     complete = useRef(done),
@@ -184,14 +177,19 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     const el = root.current,
       ctx = el.querySelector('canvas').getContext('2d');
     const duration = s.seconds * 1000;
-    const cues = ignition
-      ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
-      : [
-          [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
-          [0.42, s.cue],
-          [0.54, 'discovery'],
-          [0.74, id === 'dawn' ? 'victory' : null],
-        ];
+    const finale = dawn ? createDawn() : null;
+    const cues = dawn
+      ? [
+          [0.25, 'homecoming'],
+          [0.79, 'discovery'],
+        ]
+      : ignition
+        ? ignitionCues.map(([seconds, type]) => [seconds / s.seconds, type])
+        : [
+            [0.12, s.group === 'Heroes' || id === 'endless' ? 'gateRumble' : 'dealCard'],
+            [0.42, s.cue],
+            [0.54, 'discovery'],
+          ];
     let last,
       raf,
       budget = 100,
@@ -199,10 +197,13 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       old = -1,
       dirty = true;
     const render = () => {
-      if (ignition) drawIgnition(el, ctx, c.time / 1000, c, budget);
+      if (dawn) finale.draw(el, ctx, c.time / 1000, c, budget);
+      else if (ignition) drawIgnition(el, ctx, c.time / 1000, c, budget);
       else frame(el, ctx, s, c.time / duration, c, budget);
-      if (slider.current) slider.current.value = c.time;
-      if (stamp.current) stamp.current.textContent = (c.time / 1000).toFixed(2) + 's';
+      if (slider.current) slider.current.value = Math.min(c.time, duration);
+      if (stamp.current)
+        stamp.current.textContent =
+          dawn && c.time > duration ? 'Idle' : (c.time / 1000).toFixed(2) + 's';
     };
     c.seek = (ms) => {
       c.time = Math.max(0, Math.min(duration, ms));
@@ -210,33 +211,48 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       render();
     };
     c.paint = render;
-    if (reduced) c.time = duration * 0.77;
+    if (reduced) c.time = dawn ? duration : duration * 0.77;
+    const resize = dawn ? new ResizeObserver(render) : null;
+    resize?.observe(el);
+    if (finale) finale.image.onload = render;
+    let lastPaint = -Infinity;
     render();
     const tick = (now) => {
       const dt = last === undefined ? 0 : now - last;
       last = now;
       if (!c.paused && !document.hidden) {
         if (dt > 26 && ++slow > 6) budget = 48;
-        c.time = reduced ? duration : Math.min(duration, c.time + Math.min(dt, 80) * c.speed);
+        if (finale && !finale.image.complete && !reduced) {
+          raf = requestAnimationFrame(tick);
+          return;
+        }
+        const idle = dawn && !reduced && !c.loop;
+        c.time = reduced
+          ? duration
+          : Math.min(idle ? Infinity : duration, c.time + Math.min(dt, 80) * c.speed);
         if (!reduced)
           for (const [at, type] of cues) {
             if (type && old < duration * at && c.time >= duration * at)
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
-        if (!reduced) render();
+        if (!reduced && (!dawn || now - lastPaint >= (c.time >= duration ? 40 : 30))) {
+          render();
+          lastPaint = now;
+        }
         if (
-          c.time >= (choose || label ? duration * 0.56 : Math.min(450, duration * 0.4)) &&
+          c.time >=
+            (dawn ? duration : choose || label ? duration * 0.56 : Math.min(450, duration * 0.4)) &&
           dirty
         ) {
           dirty = false;
           enable(true);
         }
-        if (c.time >= duration) {
+        if (c.time >= duration && !idle) {
           if (inspect && c.loop) {
             c.time = 0;
             old = -1;
-          } else if (inspect || choose || label) {
+          } else if (dawn || inspect || choose || label) {
             c.paused = true;
             refresh();
           } else {
@@ -248,7 +264,11 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      resize?.disconnect();
+      if (finale) finale.image.onload = null;
+    };
   }, [id]);
   const restart = () => {
     c.seek(0);
@@ -277,8 +297,12 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
         aria-label={s.title}
         aria-modal="true"
       >
-        <canvas width={ignition ? 941 : 540} height={ignition ? 1672 : 900} aria-hidden="true" />
-        {ignition ? (
+        <canvas
+          width={illustrated ? 941 : 540}
+          height={illustrated ? 1672 : 900}
+          aria-hidden="true"
+        />
+        {illustrated ? (
           <span className="flameDescription">
             {s.group}. {s.title}. {s.copy}
           </span>
@@ -291,7 +315,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 <Emblem scene={s} />
               )}
             </div>
-            {['crown', 'dawn'].includes(id) && (
+            {id === 'crown' && (
               <>
                 <div className="cineChain" />
                 <div className="cineChain" />
@@ -322,10 +346,14 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               </button>
             )}
             <button
-              aria-label={ignition ? 'Skip' : undefined}
+              aria-label={dawn ? 'Return Home' : ignition ? 'Skip' : undefined}
               onClick={() => (choose ? choose(id) : done())}
             >
-              {choose ? 'Try ' + id : label || (ignition ? 'Skip »' : 'Skip')}
+              {dawn
+                ? 'Return Home »'
+                : choose
+                  ? 'Try ' + id
+                  : label || (ignition ? 'Skip »' : 'Skip')}
             </button>
           </div>
         )}
@@ -350,7 +378,11 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
             <button onClick={done}>Close</button>
           </div>
           <div>
-            <button onClick={() => (c.time >= s.seconds * 1000 ? restart() : toggle('paused'))}>
+            <button
+              onClick={() =>
+                c.time >= s.seconds * 1000 && (!dawn || c.paused) ? restart() : toggle('paused')
+              }
+            >
               {c.paused ? 'Play' : 'Pause'}
             </button>
             <button onClick={restart}>Replay</button>
@@ -359,7 +391,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 key={d}
                 onClick={() => {
                   c.paused = true;
-                  c.seek(c.time + (d * 1000) / 60);
+                  c.seek(Math.min(c.time, s.seconds * 1000) + (d * 1000) / 60);
                   refresh();
                 }}
               >

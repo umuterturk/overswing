@@ -147,11 +147,23 @@ async function check(browser,width,height){
     const wave=await save(RUN);
     assert.equal(wave.wave,3);assert.equal(wave.relicIds.length,6);
     await load(fixture('campaign','won'));
+    // Exercise the real-time hold on one phone, plus reduced motion on the others.
+    if(width===390)await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
     await tap('.toChapter');
     await tap('.storyNext');
     await visible('.daybreak');
     await tap('.storyNext');
-    await tap('.cineButtons button');
+    const finale='[data-cinema="dawn"]';
+    const home=finale+' button[aria-label="Return Home"]';
+    await visible(finale);
+    if(width===390){
+      assert.equal(await page.$(home),null);
+      await page.waitForSelector(home,{visible:true,timeout:20000});
+      await page.tap(finale+' canvas');
+      await page.waitForFunction(s=>Number(document.querySelector(s)?.dataset.frame)>10,{},finale);
+    }
+    await tap(home);
+    await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
     await visible('.hallNav');
     assert.ok((await save(PROFILE)).clearedChapterIds.includes('the_last_flame'));
     await studioTouch(page,base,width);

@@ -22,28 +22,30 @@ export async function studioTouch(page, base, width) {
   for (const id of ids) {
     await page.click('[data-preview="' + id + '"]');
     await visible('[data-cinema="' + id + '"]');
-    const fits = await page.evaluate(() => {
+    const fits = await page.evaluate((scene) => {
       const range = document.querySelector('.devDeck input');
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(
         range,
-        range.max * 0.73,
+        range.max * (scene === 'dawn' ? 1 : 0.73),
       );
       range.dispatchEvent(new Event('input', { bubbles: true }));
-      const text = document.querySelector('.cineText, [data-cinema=ignition] canvas').getBoundingClientRect();
+      const text = document
+        .querySelector('.cineText, [data-cinema=ignition] canvas, [data-cinema=dawn] canvas')
+        .getBoundingClientRect();
       return (
         text.bottom <= document.querySelector('.devDeck').getBoundingClientRect().top &&
         text.left >= 0 &&
         text.right <= innerWidth
       );
-    });
+    }, id);
     assert.ok(fits, id + ' at ' + width);
-    if (id === 'ignition') {
-      const lit = await page.$eval('[data-cinema=ignition] canvas', (canvas) => {
+    if (id === 'ignition' || id === 'dawn') {
+      const lit = await page.$eval('.cineStage canvas', (canvas) => {
         const ctx = canvas.getContext('2d');
         const pixels = ctx.getImageData(0, canvas.height * 0.72, canvas.width, 90).data;
         return pixels.some((n, i) => i % 4 === 1 && n > 210);
       });
-      assert.ok(lit, 'The Last Flame title visible after seeking');
+      assert.ok(lit, id + ' title visible after seeking');
     }
     await page.click('.devDeck div:first-child button');
     await visible('.devPanel');
@@ -51,7 +53,9 @@ export async function studioTouch(page, base, width) {
   await page.goto(base + '?debug=progression');
   await visible('.devPanel');
   await page.evaluate(() =>
-    [...document.querySelectorAll('.devPanel button')].find((b) => b.innerText === 'The Oracle').click(),
+    [...document.querySelectorAll('.devPanel button')]
+      .find((b) => b.innerText === 'The Oracle')
+      .click(),
   );
   await tap('.nextRival');
   await tap('[data-cinema="oracle"] .cineButtons button:last-child');
@@ -60,7 +64,9 @@ export async function studioTouch(page, base, width) {
   for (const n of [2, 3, 5, 6, 7, 9, 12, 13, 19, 25, 30]) {
     await page.goto(base + '?showcase=' + n);
     await visible('.trailPlay');
-    const actual = await page.$$eval('[data-tab]', (nodes) => nodes.map((node) => node.dataset.tab));
+    const actual = await page.$$eval('[data-tab]', (nodes) =>
+      nodes.map((node) => node.dataset.tab),
+    );
     assert.deepEqual(
       actual,
       ['heroes', 'daily', 'codex', 'market'].filter((key) => available(n)[key]),
@@ -78,5 +84,7 @@ export async function studioTouch(page, base, width) {
     }
   }
   assert.equal(await storage(), saved);
-  console.log(width + ' studio OK · reveals, touch controls, Oracle choice, milestones, isolated save');
+  console.log(
+    width + ' studio OK · reveals, touch controls, Oracle choice, milestones, isolated save',
+  );
 }

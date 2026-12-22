@@ -142,6 +142,23 @@ try {
   const lit = (canvas) => canvas.getContext('2d')
     .getImageData(0, 0, canvas.width, canvas.height).data.some(v => v);
   assert.ok(await page.$eval(fire, lit));
+  // Check the actual opacity at draw time across multiple smoke lifetimes.
+  const smoke = await page.$eval(fire, async (canvas) => {
+    const ctx = canvas.getContext('2d');
+    const draw = ctx.fillRect;
+    let draws = 0, peak = 0;
+    ctx.fillRect = function (...args) {
+      if (this.fillStyle instanceof CanvasGradient) {
+        draws++;
+        peak = Math.max(peak, this.globalAlpha);
+      }
+      return draw.apply(this, args);
+    };
+    await new Promise(resolve => setTimeout(resolve, 2400));
+    delete ctx.fillRect;
+    return { draws, peak };
+  });
+  assert.ok(smoke.draws > 0 && smoke.peak <= .171, JSON.stringify(smoke));
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   // The browser delivers matchMedia changes asynchronously. An idle
   // needle already has the resting transform, so wait for the canvas.

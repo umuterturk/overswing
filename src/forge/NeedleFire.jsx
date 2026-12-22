@@ -54,6 +54,9 @@ export function NeedleFire({ needle }) {
       if (!smoke.length || smoke.at(-1).age > .08) {
         smoke.push({ x: x + sin(a) * 39, y: y - cos(a) * 39, age: 0, phase: t * 5 });
       }
+      // Puffs are oldest first. Canvas ignores negative globalAlpha, which
+      // would draw an expired puff at the previous frame's full opacity.
+      while (smoke.length && smoke[0].age + dt >= 1) smoke.shift();
       for (const puff of smoke) {
         const u = puff.age += dt;
         puff.y -= dt * 118;
@@ -65,7 +68,6 @@ export function NeedleFire({ needle }) {
         ctx.fillStyle = fog;
         ctx.fillRect(puff.x - 44, puff.y - 44, 88, 88);
       }
-      if (smoke[0].age >= 1) smoke.shift();
       ctx.globalCompositeOperation = 'lighter';
       for (let i = sparks.length - 1; i >= 0; i--) {
         const p = sparks[i];

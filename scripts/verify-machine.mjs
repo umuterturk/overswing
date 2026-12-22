@@ -137,6 +137,19 @@ try {
     }
     console.log('Table landings OK at ' + width);
   }
+  // Switching motion settings mid-game must clear even the old off-centre flame.
+  const fire = '.furnace > canvas';
+  const lit = (canvas) => canvas.getContext('2d')
+    .getImageData(0, 0, canvas.width, canvas.height).data.some(v => v);
+  assert.ok(await page.$eval(fire, lit));
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  // The browser delivers matchMedia changes asynchronously. An idle
+  // needle already has the resting transform, so wait for the canvas.
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.furnace > canvas');
+    return !canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some(v => v);
+  }, { polling: 100 });
+  assert.equal(await page.$eval(fire, lit), false);
   assert.equal(await saved(), initial);
   assert.deepEqual(errors, []);
 } finally {

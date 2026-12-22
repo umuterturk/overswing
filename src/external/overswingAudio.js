@@ -666,7 +666,18 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     }
     const cardSound=action.type==='steer'||action.type==='flip';
     const dealt=cardSound&&hit(action.type,0,action.snap ? .67 : 1);
-    if(cardSound&&!action.snap&&action.nearSnap)hit('chain',.22,.6);
+    if(cardSound && Number.isFinite(action.to) && Number.isFinite(action.from)){
+      const travel=Math.min(1,Math.abs(action.to-action.from)/10);
+      const seat=time+(action.snap ? .58 : .38);
+      // A soft metallic slide, then a dry detent as the hub catches.
+      if(travel)tone(640,time+.025,.18,.026*travel,'sine',sfxBus,940+360*travel);
+      blast(seat,.035,.028+.026*travel,sfxBus,3400);
+      tone(1290,seat,.07,.031+.018*travel,'sine',sfxBus,970);
+      if(!action.snap && action.nearSnap){
+        hit('chain',.22,.6);
+        tone(314,time+.19,.33,.034,'triangle',sfxBus,282);
+      }
+    }
     switch(cue){
       case 'shuffle':
         if(!hit('shuffle')){

@@ -168,13 +168,24 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       ],
       a.snap ? 670 : 470,
     );
+    // Run the reflection underneath the value plaque, then light the pivot.
+    const strength = Math.min(1, Math.abs(peak - a.from) / limit);
+    const settle = a.snap ? 410 : 210;
+    animate(find('.shaftGlint'), [
+      { transform: 'translateY(-290px)', opacity: 0 },
+      { transform: 'translateY(-152px)', opacity: .58 + .42 * strength },
+      { transform: 'translateY(-32px)', opacity: 0 },
+    ], 200, settle);
+    animate(find('.hubFlash'), [
+      { opacity: 0 }, { opacity: .4 + .6 * strength, offset: .22 }, { opacity: 0 },
+    ], 245, settle + 120);
     if (a.type === 'steer' && source?.card === a.card) {
       const start = center(source.rect);
       stream(start, hub, a.polarityReversed ? frost : gold, 0, (w / 2 - start[0]) * 0.28, 320);
       if (a.polarityReversed) stream(hub, start, ember, 40, (start[0] - w / 2) * 0.3, 350);
     }
     if (a.snap) {
-      const edge = [a.to > 0 ? w * 0.927 : w * 0.073, hub[1] - meter.height * 0.095];
+      const edge = [hub[0] + Math.sign(a.to) * meter.width * .334, hub[1] - meter.height * .075];
       sparks(edge, a.shielded ? frost : ember, 255, 30, 0.28);
       if (a.shielded) {
         stream(edge, pot, frost, 120, 20, 275);
@@ -186,6 +197,19 @@ function playMotion(board, a, before, deal, limit, hero, source) {
           290,
           245,
         );
+        add(250, 720, (t) => {
+          const r = w * (.024 + .083 * t);
+          for (let i = -1; i <= 1; i++) {
+            const x = edge[0] + i * r * .7 - Math.sign(a.to) * w * .074 * t;
+            const y = edge[1] - w * t * (.18 + .04 * i);
+            const haze = ctx.createRadialGradient(x, y, 0, x, y, r);
+            haze.addColorStop(0, '#ffdbac');
+            haze.addColorStop(1, '#95889800');
+            ctx.globalAlpha = .35 * (1 - t);
+            ctx.fillStyle = haze;
+            ctx.fillRect(x - r, y - r, 2*r, 2*r);
+          }
+        });
         add(245, 490, (t) => {
           ctx.globalAlpha = (1 - t) ** 2;
           for (const dir of [-1, 1]) {

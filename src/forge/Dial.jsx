@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useRef } from 'react';
+import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import { ChapterScene } from '../premium/StoryInterlude.jsx';
 import { storyChapter } from '../premium/story.js';
@@ -14,6 +15,7 @@ const point = (angle, r) => [
 export function Dial({ level, position, limit, preview, guide, reaction }) {
   const angle = (n) => (n * 78) / limit;
   const rotation = angle(position);
+  const needle = useRef(null);
   const king = level === 30;
   return (
     <>
@@ -27,6 +29,18 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
       )}
       <svg className="dial" viewBox="0 114 900 666" preserveAspectRatio="none" aria-hidden="true">
         <defs>
+          <radialGradient id="moltenHub" cy=".38" r=".62">
+            <stop stopColor="#fffdd1" />
+            <stop offset=".27" stopColor="#ffdc51" />
+            <stop offset=".6" stopColor="#ff7108" />
+            <stop offset=".86" stopColor="#c42302" />
+            <stop offset="1" stopColor="#4e0903" />
+          </radialGradient>
+          <radialGradient id="brassGlint">
+            <stop stopColor="#fff" />
+            <stop offset=".28" stopColor="#fff7bd" />
+            <stop offset="1" stopColor="#ffac19" stopOpacity="0" />
+          </radialGradient>
           <linearGradient id="brass">
             {['#4a200e', '#c48336', '#fffbd0', '#ffc44d', '#7d3c13', '#fccc77', '#6d3210'].map(
               (c, i) => (
@@ -143,22 +157,11 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
               fill="none"
             />
           )}
-          <g className="needle" style={{ transform: 'rotate(' + rotation + 'deg)' }}>
+          <g ref={needle} className="needle" style={{ transform: 'rotate(' + rotation + 'deg)' }}>
             <path d="M-19 0L-7 -320H7L19 0Z" fill="url(#brass)" stroke="#ffe688" strokeWidth="3" />
             <path d="M0 -34V-317" stroke="#fff8ba" strokeWidth="4" />
-            <g className="fireball">
-              <ellipse cy="-309" rx="41" ry="66" fill="url(#heat)" />
-              <path
-                d="M0 -280Q-34 -298 -19 -332Q-16 -307 -11 -316Q6 -342 -2 -365Q21 -344 14 -316L24 -338Q29 -291 0 -280"
-                fill="#ff9400"
-              />
-              <path
-                d="M0 -282Q-20 -293 -7 -313L-4 -302L7 -337Q21 -300 0 -282"
-                fill="#fffca8"
-                stroke="#fff"
-                strokeWidth="3"
-              />
-            </g>
+            <ellipse className="shaftGlint" rx="22" ry="50" opacity="0" fill="url(#brassGlint)" />
+            <Flame />
             <g transform={'translate(0 -212) rotate(' + -rotation + ') scale(1 1.22)'}>
               <path
                 d="M-48 -12L-35 -24H35L48 -12V12L35 24H-35L-48 12Z"
@@ -181,9 +184,17 @@ export function Dial({ level, position, limit, preview, guide, reaction }) {
                 strokeWidth="3"
               />
             ))}
+            <circle r="24" fill="url(#moltenHub)" stroke="#5d2105" strokeWidth="3" />
+            {Array.from({ length: 11 }, (_, i) => (
+              <path key={i} transform={'rotate(' + (i * 16 - 80) + ')'}
+                d="M-2 -43L0 -39L2 -43L0 -46Z" fill="#ffcd67" />
+            ))}
+            <circle className="hubHeat" r="39" fill="url(#brassGlint)" opacity=".38" />
+            <circle className="hubFlash" r="63" fill="url(#brassGlint)" opacity="0" />
           </g>
         </g>
       </svg>
+      <NeedleFire needle={needle} />
     </>
   );
 }

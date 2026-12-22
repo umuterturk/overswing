@@ -10,9 +10,22 @@
   .machine .furnace .dial .needle {
     transition: none;
   }
-  .machine .furnace.danger .dial .fireball {
-    animation: emberStrain 0.52s ease-in-out infinite alternate;
-    transform-origin: 0 -309px;
+  .hubHeat {
+    animation: coreHeat 1.9s ease-in-out infinite alternate;
+  }
+  .danger .hubHeat {
+    animation-duration: .48s;
+    fill: url(#heat);
+  }
+  .danger .dial .needle > path:first-child {
+    animation: brassStrain .62s ease-in-out infinite alternate;
+  }
+  @keyframes coreHeat {
+    from { opacity: .14; }
+    to { opacity: .64; }
+  }
+  @keyframes brassStrain {
+    to { stroke: #ff6c19; stroke-width: 5; }
   }
   .machine .furnace.danger .hotChain {
     animation: chainStrain 0.65s ease-in-out infinite alternate;
@@ -83,15 +96,6 @@
   100% {
     opacity: 0;
     transform: rotate(95deg) scale(1.44);
-  }
-}
-@keyframes emberStrain {
-  from {
-    transform: scale(0.96);
-  }
-  to {
-    transform: scale(1.13);
-    filter: drop-shadow(0 0 16px #ff3600);
   }
 }
 @keyframes chainStrain {

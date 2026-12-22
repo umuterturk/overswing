@@ -1,10 +1,10 @@
-import GameIcon from '../forge/GameIcon.jsx';
+import Insignia from '../forge/Insignia.jsx';
 import React,{useEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import './overswingSoundControls.css';
 
 function MusicNoteIcon(){
-  return <GameIcon kind="music" className="os-audio-music-icon"/>;
+  return <Insignia kind="music"/>;
 }
 function VolumeRow({id,title,value,onChange}){
   return <div className="os-audio-volume">
@@ -71,7 +71,7 @@ export default function OverswingSoundControls({sound,className=''}){
               <h2 id={dialogId+'-title'}>MUSIC &amp; SOUND</h2>
             </div>
             <button type="button" ref={closeButton} className="os-audio-close"
-              onClick={close} aria-label="Close audio settings">✕</button>
+              onClick={close} aria-label="Close audio settings">×</button>
           </div>
           <div className="os-audio-select-section">
             <p className="os-audio-current-track">SCORE · <strong>{sound.title}</strong></p>
@@ -82,12 +82,11 @@ export default function OverswingSoundControls({sound,className=''}){
           <VolumeRow id={sfxId} title="SOUND EFFECTS"
             value={sound.sfxVolume} onChange={sound.setSfxVolume}/>
           <p className="os-audio-note">
-            Changes apply immediately. Music at 0 is off; the two volumes are
-            independent. Your preferences are saved.
+            Each volume saves automatically. Set it to 0 to mute.
           </p>
           <button className="os-audio-restart" type="button"
             onClick={sound.restartAudio} aria-label="Restart music and sound">
-            ♫ RESTART AUDIO
+            <MusicNoteIcon/> RESTART AUDIO
           </button>
           <button className="os-audio-done" type="button" onClick={close}>
             BACK TO GAME

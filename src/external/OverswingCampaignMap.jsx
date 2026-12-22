@@ -1,3 +1,4 @@
+import Insignia from '../forge/Insignia.jsx';
 import React, {useEffect, useRef, useState} from 'react';
 import {CAMPAIGN_LEVELS,campaignNextLevel,campaignRuleLabels} from './overswingCampaign.js';
 import {opponentForLevel} from './overswingEnemies.js';
@@ -5,13 +6,6 @@ import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {CHAPTERS,storyChapter} from '../premium/story.js';
 import {ChapterScene,StoryInterlude} from '../premium/StoryInterlude.jsx';
 import './overswingCampaignMap.css';
-
-function BookMark() {
-  return <svg viewBox="0 0 28 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
-    <path d="M14 21Q8 17 2 19V4Q7 2 14 6Q21 2 26 4V19Q20 17 14 21ZM14 6V21"/>
-    <path d="M5 8Q8 7 11 9M5 12Q8 11 11 13M17 9Q20 7 23 8M17 13Q20 11 23 12"/>
-  </svg>;
-}
 
 function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
   const dialog = useRef(null);
@@ -31,7 +25,7 @@ function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
         </div>
         {CHAPTERS.map(chapter=>{
           const locked=chapter.first>frontier;
-          if(locked)return <div key={chapter.index} className="chapterCard sealed"><small>CHAPTER {chapter.numeral} · SEALED</small></div>;
+          if(locked)return <div key={chapter.index} className="chapterCard sealed"><Insignia kind="lock"/><small>CHAPTER {chapter.numeral} · SEALED</small></div>;
           const complete=cleared.has(CAMPAIGN_LEVELS[chapter.last-1]?.id);
           const selected=chapter.index===current.index;
           return <div className={'chapterCard'+(selected?' chosen':'')+(locked?' sealed':'')} key={chapter.index}>
@@ -42,7 +36,7 @@ function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
               {chapter.title.toUpperCase()}
             </button>
             {complete && <button type="button" className="chapterMemory" aria-label={'Replay story of '+chapter.title}
-              onClick={()=>setMemory(chapter)}><BookMark/>STORY</button>}
+              onClick={()=>setMemory(chapter)}><Insignia kind="chapters"/>STORY</button>}
           </div>;
         })}
       </div>}
@@ -62,7 +56,7 @@ export default function OverswingCampaignMap({progress,selected,onSelect,onStart
   return <section className="trailLevels" aria-label="Choose level">
     <button type="button" className="trailBook" onClick={()=>setBook(true)} disabled={!!activeRun||next<7}
       aria-label={challengeName || 'Choose chapter · '+chapter.title}>
-      {challengeName || <>{next>=7&&<BookMark/>}{chapter.numeral} · {chapter.title.toUpperCase()}
+      {challengeName || <>{next>=7&&<Insignia kind="chapters"/>}{chapter.numeral} · {chapter.title.toUpperCase()}
       {!activeRun&&next>=7&&<span>CHAPTERS ›</span>}</>}
     </button>
     <div className="rivalStage">

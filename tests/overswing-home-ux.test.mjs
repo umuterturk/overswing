@@ -110,10 +110,12 @@ test('purchased Royals are equipped in the Market and summoned during gameplay',
   assert.match(read('OverswingMarket.jsx'),/UNEQUIP/);
 });
 
-test('campaign tools offer the strongbox Market without a legacy practice route',()=>{
+test('campaign tools use dedicated navigation icons without a legacy practice route',()=>{
   const jsx=read('OverswingJourney.jsx');
   assert.doesNotMatch(jsx,/quickRestart|view==='quick'|PRACTICE/);
-  assert.ok(jsx.includes('src={strongbox}'));
+  for(const symbol of ['heroes','trials','codex','market']){
+    assert.ok(jsx.includes('<Insignia kind="'+symbol+'"/>'));
+  }
   assert.ok(jsx.includes('access.market&&<button'));
   assert.ok(!jsx.includes('Market unlocks at Level 6'));
   assert.ok(jsx.includes("setView('market')"));

@@ -1,3 +1,4 @@
+import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt} from './Outcomes.jsx';
 import {useBoardMotion} from './BoardMotion.js';
 import {CardFace} from './CardFace.jsx';
@@ -267,9 +268,7 @@ export function ForgeBoard({
     >
       <header>
         <button aria-label="Exit level" onClick={onBack}>
-          <svg viewBox="0 0 32 32" width="74%" height="74%" aria-hidden="true">
-            <path fill="#ffde94" d="M3 4H19V10H16V7H12V30L3 27ZM14 14H23V9L31 16L23 23V18H14ZM16 22H19V27H16Z"/>
-          </svg>
+          <Insignia kind="exit"/>
         </button>
         <div className="nameplate">
           <strong style={{fontSize:Math.min(6.85,108/opponent.name.length)+"cqw"}}>{opponent.name}</strong>

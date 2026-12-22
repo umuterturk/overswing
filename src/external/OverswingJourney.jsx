@@ -1,3 +1,4 @@
+import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt, RunDetails} from '../forge/Outcomes.jsx';
 import {resultFacts} from '../forge/results.js';
 import {storyChapter} from '../premium/story.js';
@@ -5,7 +6,7 @@ import Studio from '../studio/Studio.jsx';
 import {available,debugStart,victories,catalog} from '../studio/catalog.js';
 import {Cinematic} from '../studio/Cinematic.jsx';
 import {simulate} from '../studio/simulator.js';
-import Hall,{Portrait,TrialResult} from '../premium/Hall.jsx';
+import Hall,{TrialResult} from '../premium/Hall.jsx';
 import {bossFor} from './overswingEncounters.js';
 import {gameSession} from '../premium/showcase.js';
 import {builds,chronicle} from '../premium/codex.js';
@@ -27,7 +28,6 @@ import {opponentForLevel} from './overswingEnemies.js';
 import OverswingEnemyIntro from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
-import strongbox from '../forge/strongbox.webp';
 import GameIcon from '../forge/GameIcon.jsx';
 import {revealOffer} from './overswingReveal.js';
 import useOverswingSound from './useOverswingSound.js';
@@ -463,17 +463,17 @@ function Campaign({fullView,debug,simulation,reset}){
     {access.codex&&<nav className="trailTools hallNav" aria-label="Camp"
       data-new={newTab} onClick={()=>highlight(null)}>
       {access.heroes&&<button data-tab="heroes" type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
-        <Portrait id={progress.heroId||'warden'}/>HEROES
+        <Insignia kind="heroes"/>HEROES
       </button>}
       {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
-        <GameIcon kind="twin_blades"/>TRIALS
+        <Insignia kind="trials"/>TRIALS
       </button>}
       {access.codex&&<button data-tab="codex" type="button" onClick={()=>setView('codex')}>
-        <GameIcon kind="devils_bargain"/>CODEX
+        <Insignia kind="codex"/>CODEX
       </button>}
       {access.market&&<button data-tab="market" type="button" className="oj-market-button"
         onClick={()=>activeJourney?askExit('market'):setView('market')} aria-label="Open Market">
-        <img src={strongbox} alt=""/>MARKET
+        <Insignia kind="market"/>MARKET
       </button>}
     </nav>}
   </main>;

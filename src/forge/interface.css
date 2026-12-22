@@ -1,0 +1,546 @@
+/* A shared set of materials for the map, halls and their controls. */
+:root {
+  --hall-type: Patua, Georgia, serif;
+  --hall-text: 'DM Sans', system-ui, sans-serif;
+  --brass: #d59a50;
+  --enamel: linear-gradient(155deg, #401b19, #1b1016 58%, #0d0a11);
+  --bevel: inset 0 0 0 2px #180a08, inset 0 0 0 3px #96582a80, 0 2px 4px #06020594;
+  --ember: linear-gradient(#cf5719, #92240f 57%, #531009);
+}
+.insignia {
+  display: inline-block;
+  flex: none;
+  width: 1em;
+  aspect-ratio: 1;
+  background: url(./insignia.webp) no-repeat 0 0/300% 300%;
+  mix-blend-mode: screen;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.board header button .insignia,
+.os-audio-settings-trigger .insignia {
+  width: 86%;
+  height: auto;
+}
+.trailHead .os-audio-settings-trigger .insignia {
+  width: 8cqw;
+}
+.forge.trail,
+.forge.marketHall,
+.forge.hall:is(.heroes, .trials, .codex) {
+  background:
+    linear-gradient(#100a11f5, #24131acc 37%, #100c14f2 80%, #08060b),
+    url(./forge.webp) center/cover;
+}
+.forge.trail .trailHead,
+.forge.marketHall .marketHead {
+  font: 4.3cqw/1 var(--hall-type);
+}
+.trailHead h1,
+.marketHead h1,
+.hall .hallTitle h1 {
+  font: 7.4cqw/1 var(--hall-type);
+  letter-spacing: 0.02em;
+}
+.trailHead .leaveShowcase {
+  font: 3.8cqw/1 var(--hall-type);
+  border: 1px solid var(--brass);
+  border-radius: 1cqw;
+}
+.trail button.trailBook {
+  font: 4.1cqw/1 var(--hall-type);
+  letter-spacing: 0.04em;
+  border-color: #ab723b;
+}
+.trail button.trailBook span {
+  font: 3.55cqw/1 var(--hall-type);
+}
+.trailBook .insignia {
+  width: 7cqw;
+}
+.chapterMemory .insignia {
+  display: block;
+  width: 9cqw;
+  margin: 0 auto;
+}
+.chapterTitle h2,
+.chapterCard button.chapterPick,
+.chapterCard .chapterPick small,
+.chapterCard button.chapterMemory,
+.chapterCard.sealed small {
+  font-family: var(--hall-type);
+}
+.chapterCard button.chapterPick {
+  font-size: 5.7cqw;
+}
+.chapterCard.sealed .insignia {
+  width: 9cqw;
+  margin-right: 2cqw;
+}
+.trail .rivalStage {
+  border: 1px solid #ffcf80;
+  box-shadow:
+    0 0 0 2px #713d1e,
+    inset 0 0 0 2px #200d0b,
+    0 0 5cqw #ff721426;
+}
+.rivalStage button,
+.forge .hallTitle button,
+.forge.marketHall .marketHead button,
+.forge.trail .hallNav button,
+.hall .hallTabs button,
+.exitLevel button,
+.forge .trailActions .endPaused {
+  background: var(--enamel);
+  border: 1px solid var(--brass);
+  border-radius: 1.7cqw;
+  box-shadow: var(--bevel);
+  color: #ffe5b4;
+  font-family: var(--hall-type);
+}
+.trail .rivalName small {
+  font: 4.25cqw/1.1 var(--hall-type);
+  letter-spacing: 0.06em;
+}
+.trail .rivalName h2 {
+  font: 7.65cqw/1.05 var(--hall-type);
+  text-wrap: balance;
+  margin: 1.2cqw 0;
+}
+.trail .rivalName p {
+  font: 600 3.6cqw/1.2 var(--hall-text);
+  color: #f4d6b7;
+  text-wrap: balance;
+}
+.trailProgress button,
+.trail .challengePause {
+  font: 5.1cqw/1 var(--hall-type);
+}
+.trailProgress button[aria-current] span {
+  font-size: 5.9cqw;
+}
+.trailActions .trailPlay,
+.exitLevel .trailPlay,
+.hall:is(.heroes, .codex) .hallAction,
+.forge.marketHall .stall:not(.equipped) button,
+.hallTabs button[aria-pressed='true'] {
+  background: var(--ember);
+  border: 2px solid #f6b969;
+  color: #fff2ce;
+  border-radius: 1.8cqw;
+  box-shadow:
+    inset 0 0 0 2px #69200b,
+    inset 0 0 12px #ffb04445,
+    0 3px #3c1608,
+    0 0 12px #d34f1724;
+  font: 6cqw/1.1 var(--hall-type);
+  text-shadow: 0 0.5cqw #481304;
+}
+.trailActions .trailPlay {
+  font-size: 7cqw;
+}
+.forge.trail .hallNav button {
+  font: 4cqw/1.1 var(--hall-type);
+  gap: 0.75cqw;
+  padding: 1.2cqw 0;
+  isolation: isolate;
+}
+.forge.trail .hallNav .insignia {
+  width: min(13cqw, 6.15cqh);
+  height: auto;
+  margin: 0;
+}
+.forge.trail .hallNav button:only-child {
+  font: 5cqw/1 var(--hall-type);
+}
+.hallTitle h1,
+.marketHead h1 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+.hallTitle .insignia,
+.marketHead .insignia {
+  width: 10cqw;
+}
+.forge .hallTitle button,
+.forge.marketHall .marketHead button {
+  font: 10cqw/0.9 var(--hall-type);
+  width: 14cqw;
+  min-height: 44px;
+  flex: 0 0 14cqw;
+}
+.forge.hall .hallCompany button {
+  border: 1px solid #875830;
+  background: linear-gradient(#25161d, #0b090f);
+  isolation: isolate;
+}
+.forge.hall .hallCompany button[aria-pressed='true'] {
+  border-color: #ffcf77;
+  box-shadow:
+    0 0 4cqw #ff822846,
+    inset 0 -9cqw 11cqw #a347163d;
+}
+.hall .hallCompany b {
+  font: 4.55cqw/1.2 var(--hall-type);
+}
+.hall .hallCompany small,
+.hall .heroBio h2,
+.relicPage h2,
+.relicPage small,
+.hall .hallTrials small,
+.finishes .finishBalance,
+.finishes .finishBalance small,
+.hall .finishGrid b,
+.hall .finishGrid button,
+.hall .finishPrice,
+.hall .finishAsk :is(h2, button) {
+  font-family: var(--hall-type);
+}
+.hall .hallCompany small {
+  font-size: 3.35cqw;
+}
+.hall .heroBio h2,
+.relicPage h2 {
+  font-size: 6.7cqw;
+}
+.heroBio {
+  border-block: 1px solid #b87a394f;
+  background: linear-gradient(90deg, transparent, #100a11cd 25% 75%, transparent);
+}
+.hall .hallTrials b {
+  font: 7.5cqw/1.1 var(--hall-type);
+}
+.hall .hallTrials small {
+  font-size: 3.6cqw;
+}
+.forge.hall .hallTrials button {
+  border: 1px solid var(--brass);
+  box-shadow: var(--bevel);
+}
+.forge.hall .hallTrials button:after {
+  background: linear-gradient(transparent 14%, #0b0710ed 68%, #090610);
+}
+.hall .hallTabs button {
+  font: 4.25cqw/1 var(--hall-type);
+  min-height: 44px;
+}
+.hallShelf section small,
+.buildList small {
+  font: 4.2cqw/1.25 var(--hall-type);
+  letter-spacing: 0.09em;
+}
+.hallShelf section > div {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.hall .hallShelf button {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  isolation: isolate;
+}
+.hall .hallShelf button.sealed {
+  background: radial-gradient(#302020, #100d15);
+  border-color: #614333;
+}
+.hallShelf .insignia,
+.buildList .insignia,
+.finishGrid .insignia {
+  width: 45%;
+  opacity: 0.7;
+  filter: saturate(0.55);
+}
+.finishGrid .insignia {
+  width: 13cqw;
+}
+.forge .buildList button {
+  font: 3.8cqw/1.18 var(--hall-type);
+  justify-content: center;
+  gap: 1cqw;
+}
+.buildList section,
+.relicPage {
+  background: #110d16da;
+  border: 1px solid #82542d;
+  border-radius: 2cqw;
+}
+.hall .finishGrid b {
+  font-size: 4.7cqw;
+}
+.hall .finishGrid button {
+  font-size: 4.3cqw;
+}
+.hall .finishPrice {
+  font-size: 3.85cqw;
+}
+.hall .finishAsk button {
+  font-size: 6cqw;
+}
+.hall .finishBalance small {
+  font-size: 4cqw;
+}
+/* Merchant spreads remain scrollable when pricing and availability change. */
+.marketHall .marketHead h1 {
+  font-size: 6.6cqw;
+}
+.merchantArt {
+  height: 30cqw;
+  background: url(../studio/halls.webp) 100% 28%/201% auto;
+  mask-image: linear-gradient(transparent, #000 14% 72%, transparent);
+}
+.wares h2 {
+  font: 5.6cqw/1.1 var(--hall-type);
+}
+.wares h2 small {
+  font: 3.6cqw/1 var(--hall-type);
+}
+.wares .summonTerms,
+.stall .itemCopy small {
+  font: 500 3.6cqw/1.22 var(--hall-text);
+  color: #eed9bf;
+}
+.wares .stall {
+  border: 1px solid #87552b;
+  border-radius: 1.8cqw;
+  background: var(--enamel);
+  padding: 2cqw;
+  grid-template-columns: 15% 1fr 26%;
+}
+.wares .stall.equipped {
+  background: linear-gradient(120deg, #422913, #1e1214 65%);
+  border-color: #dab169;
+}
+.stall .itemCopy strong,
+.royalFace b {
+  font: 4.25cqw/1.1 var(--hall-type);
+}
+.stall .royalFace,
+.stall .os8-ability-pixel-icon {
+  width: 12cqw;
+  height: 12cqw;
+}
+.forge.marketHall .stall:not(.equipped) button,
+.marketHall .stall.equipped button {
+  font: 3.85cqw/1.12 var(--hall-type);
+  border-radius: 1.4cqw;
+}
+.marketHall .stall.equipped button {
+  border: 1px solid #a57946;
+  background: #160d11;
+}
+.exitLevel,
+.loadout-sheet,
+.os-audio-modal-backdrop .os-audio-modal,
+.hall .finishAsk {
+  background: radial-gradient(ellipse at top, #44201c, #180f17 55%, #0a0810);
+  border: 2px solid var(--brass);
+  border-radius: 10px;
+  box-shadow:
+    var(--bevel),
+    0 8px 32px #0009;
+}
+.exitLevel > .insignia {
+  width: 14cqw;
+  display: block;
+  margin: 0 auto 3cqw;
+}
+.exitLevel small,
+.exitLevel button,
+.exitLevel .trailPlay {
+  font: 5.4cqw/1.2 var(--hall-type);
+}
+.exitLevel h2 {
+  font: 9cqw/1.1 var(--hall-type);
+}
+.exitLevel p {
+  font: 500 5.4cqw/1.3 var(--hall-text);
+}
+.loadout-sheet .loadout-head,
+.loadout-sheet .loadout-help,
+.loadout-body b {
+  font: 5cqw/1.15 var(--hall-type);
+}
+.loadout-sheet .loadout-body {
+  font: 500 4.2cqw/1.3 var(--hall-text);
+}
+.os-audio-modal :is(h2, button, label, output, .os-audio-kicker) {
+  font-family: var(--hall-type);
+}
+.os-audio-modal :is(p, .os-audio-range-labels) {
+  font-family: var(--hall-text);
+}
+.forge:is(.trail, .marketHall, .hall) button:focus-visible,
+.exitLevel button:focus-visible {
+  outline: 2px solid #fff1cc;
+  outline-offset: -4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .forge:is(.trail, .marketHall, .heroes, .trials, .codex) button:enabled:active {
+    scale: 0.97;
+    filter: brightness(1.22);
+  }
+  .hallTitle .insignia,
+  .marketHead .insignia {
+    animation: hallAppear 0.28s ease-out;
+  }
+}
+.loadout-body .loadout-rules {
+  font: 4.1cqw/1.2 var(--hall-type);
+}
+.loadout-body b em {
+  font: 4cqw/1.2 var(--hall-type);
+}
+.trailHead .os-audio-settings-trigger,
+.machine.board header > button,
+.machine.board header .os-sound-controls {
+  background: var(--enamel) !important;
+  border: 1px solid var(--brass) !important;
+  box-shadow: var(--bevel);
+  border-radius: 1.5cqw;
+}
+.forge.trail .hallNav button:only-child .insignia {
+  width: 12cqw;
+}
+.os-audio-modal .os-audio-modal-title h2 {
+  font: clamp(19px, 5.5vw, 24px)/1.1 var(--hall-type);
+}
+.os-audio-modal .os-audio-kicker {
+  font-size: 11px;
+  margin-bottom: 4px;
+}
+.os-audio-modal button.os-audio-close {
+  font: 26px/1 var(--hall-type);
+  height: 44px;
+  width: 44px;
+  border-radius: 6px;
+}
+.os-audio-modal .os-audio-volume label {
+  font-size: 14px;
+}
+.os-audio-modal .os-audio-volume output {
+  font-size: 19px;
+}
+.os-audio-modal .os-audio-note,
+.os-audio-modal .os-audio-hint {
+  font-size: 13px;
+  line-height: 1.22;
+  color: #e6cbb0;
+}
+.os-audio-modal button.os-audio-restart,
+.os-audio-modal button.os-audio-done {
+  font: 16px/1 var(--hall-type);
+  border-radius: 6px;
+  min-height: 44px;
+  box-shadow: var(--bevel);
+}
+.os-audio-modal button.os-audio-done {
+  background: var(--ember);
+  color: #fff0c9;
+  border: 1px solid #fac97c;
+}
+.os-audio-restart .insignia {
+  width: 22px;
+  margin-right: 6px;
+}
+
+/* Keep the gate rule strip and all three choices readable on short phones. */
+.os8-full.os8-help-screen .os8-help-heading h2 {
+  font: 6.7cqw/1 var(--hall-type);
+}
+.os8-full.os8-help-screen .os8-help-heading button,
+.os8-full.os8-help-screen .os8-help-return,
+.os8-help-screen .rulebook summary {
+  font: 4.7cqw/1.15 var(--hall-type);
+}
+.os8-full.os8-help-screen .os8-help-return {
+  background: var(--ember);
+  border: 1px solid var(--brass);
+  box-shadow: var(--bevel);
+  border-radius: 1.5cqw;
+}
+.os8-full.os8-help-screen .rulebook p {
+  font: 500 4.25cqw/1.34 var(--hall-text);
+}
+.oe-stage header span,
+.oe-stage .oe-intro-back,
+.oe-rival-gate span {
+  font: 4.3cqw/1.1 var(--hall-type);
+}
+.oe-stage .oe-intro-back {
+  background: var(--enamel);
+  border: 1px solid var(--brass);
+  border-radius: 1.5cqw;
+  box-shadow: var(--bevel);
+}
+.oe-stage .oe-intro-continue {
+  font: 6.1cqw/1 var(--hall-type);
+  background: var(--ember);
+  border: 2px solid #f6b969;
+}
+@media (orientation: portrait) {
+  .oe-stage .oe-rival-gate h2 {
+    font: 6.5cqw/1.05 var(--hall-type);
+    text-wrap: balance;
+  }
+  .oe-intro-prepared .oe-stage .oe-rival-gate h2 {
+    font-size: 5.65cqw;
+  }
+  .oe-stage .oe-intro-words p {
+    font: 500 4.25cqw/1.24 var(--hall-text);
+  }
+}
+.forge-draft .draft-brief .og-rules strong,
+.forge-draft .draft-brief .og-rules > span,
+.draft-heading small,
+.draft-actions strong {
+  font: 3.7cqw/1.1 var(--hall-type);
+}
+.draft-heading h3 {
+  font: 5cqw/1.1 var(--hall-type);
+}
+.draft-brief p,
+.forge-draft .draft-info,
+.forge-draft .draft-link {
+  font: 500 3.65cqw/1.19 var(--hall-text);
+}
+.forge-draft .draft-info .draft-line strong {
+  font: 4.35cqw/1.12 var(--hall-type);
+}
+.forge-draft .draft-line small {
+  font: 3.25cqw/1.1 var(--hall-type);
+}
+.forge-draft .draft-pick:only-child .draft-info {
+  font: 500 4.15cqw/1.26 var(--hall-text);
+}
+.forge-draft .draft-pick:only-child .draft-line strong {
+  font-size: 5.6cqw;
+}
+.oe-stage .forge-draft .draft-actions button:is(.og-fight, .og-buy),
+.draft-claim {
+  font: 4.4cqw/1 var(--hall-type);
+}
+/* A long relic effect or set hint may need another line. Let the existing
+   briefing scroller take the extra height without overlapping the next pick. */
+.forge-draft .draft-cards {
+  grid-auto-rows: auto;
+}
+.forge-draft .draft-pick {
+  min-height: 19cqw;
+}
+.forge-draft .draft-link i {
+  flex: none;
+}
+.forge.marketHall .stall:not(.equipped) button:disabled {
+  opacity: 1;
+  filter: none;
+  color: #e5c3a1;
+  background: #1a1216;
+  border: 1px solid #92633c;
+  box-shadow: none;
+  text-shadow: none;
+}
+.forge.marketHall .stall button:disabled .os-gold-amount {
+  color: #ffdc90;
+}

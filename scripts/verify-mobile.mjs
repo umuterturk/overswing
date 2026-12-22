@@ -128,7 +128,33 @@ async function check(browser,width,height){
     await visible('.board');
     assert.deepEqual(await save(RUN),run);
     await page.setOfflineMode(false);
-    await page.goto(base+'?showcase=30');
+    for(const [level,icons] of [[3,['codex']],[6,['heroes','codex','market']],[30,['heroes','trials','codex','market']]]){
+      await page.goto(base+'?showcase='+level);
+      await visible('.hallNav');
+      assert.deepEqual(await page.$$eval('.hallNav .insignia',nodes=>nodes.map(el=>{
+        const rect=el.getBoundingClientRect();
+        return Math.abs(rect.width-rect.height)<1&&rect.width>24?el.dataset.symbol:'distorted';
+      })),icons);
+      await visible(".rivalStage .oe-sprite.lit");
+      await capture('map'+level+'-');
+    }
+    await tap('.trailHead .os-audio-settings-trigger');
+    await capture('audio');
+    await tap('.os-audio-close');
+    await tap('.trailBook');
+    await tap('.chapterTitle button');
+    await tap('[data-tab=market]');
+    await capture('market');
+    await tap('.stall.equipped button');
+    await tap('.stall:not(.equipped) .royalFace ~ button');
+    await page.$eval('.stall:last-child button',b=>b.scrollIntoView({block:'center'}));
+    await tap('.stall:last-child button');
+    await page.waitForFunction(()=>!document.querySelector('.marketHead button').disabled);
+    await tap('.marketHead button');
+    await tap('[data-tab=codex]');
+    await tap('.hallShelf button:not(:disabled)');
+    await tap('.relicPage button');
+    await tap('.hallTitle button');
     await tap('.trailPlay');
     await tap('.oe-intro-continue');
     await tap('.draft-pick');
@@ -211,7 +237,7 @@ async function check(browser,width,height){
     assert.equal((await save(PROFILE)).heroId,'oracle');
     assert.ok((await save(PROFILE)).seenScenes.includes('oracle'));
     assert.deepEqual(errors,[]);
-    console.log(width+'x'+height+' OK: hero, daily, draft, flip, build sheet, pause, offline, previews, loss, endless swap, ending');
+    console.log(width+'x'+height+' OK: hero, daily, draft, flip, build sheet, pause, offline, navigation icons, audio, chapters, market, codex, previews, loss, endless swap, ending');
   }catch(error){
     console.error(width,errors,(await page.evaluate(()=>document.body.innerText)).slice(0,350));
     await capture('error');throw error;

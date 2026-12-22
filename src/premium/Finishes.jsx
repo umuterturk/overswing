@@ -1,3 +1,5 @@
+import {CardFace} from '../forge/CardFace.jsx';
+import Insignia from '../forge/Insignia.jsx';
 import React,{useState,useEffect,useRef} from 'react';
 import GoldAmount from '../external/GoldCoin.jsx';
 import {FINISHES,ownsFinish,equipFinish} from './finishes.js';
@@ -6,7 +8,7 @@ import './finishes.css';
 export function FinishSample({id}){
   return <span className="finishSample" data-swatch={id} aria-hidden="true">
     <span className="finishBack"/>
-    <span className="finishFace"><i>A♥</i><strong>+1</strong><i>A♥</i></span>
+    <span className="finishFace"><CardFace id={0}/></span>
   </span>;
 }
 
@@ -40,7 +42,7 @@ export function Finishes({frontier,profile,onChange,locked=false}){
     <div className="finishGrid">
       {FINISHES.map(f=>{
         const owned=ownsFinish(profile,f), active=(profile.finishId||'original')===f.id;
-        if(f.reward&&!owned)return frontier>=25?<button key={f.id} disabled><b>?</b>One flame remains</button>:null;
+        if(f.reward&&!owned)return frontier>=25?<button key={f.id} disabled><Insignia kind="lock"/>One flame remains</button>:null;
         const canBuy=!locked&&!f.reward&&gold>=f.price;
         return <button type="button" key={f.id} data-swatch={f.id} aria-pressed={active}
           disabled={active||(!owned&&!canBuy)}

@@ -1,3 +1,4 @@
+import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt,RunDetails} from '../forge/Outcomes.jsx';
 import {available} from '../studio/catalog.js';
 import React,{useState} from 'react';
@@ -81,8 +82,7 @@ function Codex({profile,onChange,locked,frontier}){
         <div>{relics.filter(r=>r.archetype===group).map(r=>
           <button key={r.id} data-rarity={r.rarity} className={known.has(r.id)?'':'sealed'}
             disabled={!known.has(r.id)} onClick={()=>setId(r.id)} aria-label={known.has(r.id)?r.title:'Undiscovered relic'}>
-            <RelicArt id={r.id}/>
-            {!known.has(r.id)&&<span>?</span>}
+            {known.has(r.id)?<RelicArt id={r.id}/>:<Insignia kind="lock"/>}
           </button>)}</div>
       </section>)}
       <p>{known.size?'Tap a relic to read its story.':'Equip a relic to reveal its story.'}</p>
@@ -90,8 +90,8 @@ function Codex({profile,onChange,locked,frontier}){
       <p>Carry all three in one run to earn a seal. Each relic keeps its usual effect.</p>
       {builds.filter(b=>b.ids.some(key=>known.has(key))).map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
         <small>{found.has(b.name)&&<i className="codexSeal" role="img" aria-label="Seal earned" style={{backgroundPosition:(builds.indexOf(b)%3*50)+'% '+(Math.floor(builds.indexOf(b)/3)*100/3)+'%'}}/>}{b.ids.filter(key=>known.has(key)).length>=2?b.name:'Unknown set'}</small>
-        <div>{b.ids.map(key=><button key={key} disabled={!known.has(key)} onClick={()=>setId(key)}>
-          {known.has(key)?<><RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}</>:'?'}
+        <div>{b.ids.map(key=><button key={key} aria-label={known.has(key)?LAST_FLAME_RELICS[key].title:"Undiscovered relic"} disabled={!known.has(key)} onClick={()=>setId(key)}>
+          {known.has(key)?<><RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}</>:<Insignia kind="lock"/>}
         </button>)}</div>
         <p>{b.ids.filter(key=>known.has(key)).length>=2?b.hint:'Find another piece to reveal a hint.'}</p>
       </section>)}
@@ -103,7 +103,7 @@ export default function Hall({view,profile,frontier,onChange,locked,onSelect,onS
   return <main className={'forge hall '+view}>
     <div className="hallTitle">
       <button aria-label="Back to map" onClick={onClose}>‹</button>
-      <h1>{{heroes:'HEROES',trials:'TRIALS',codex:'CODEX'}[view]}</h1>
+      <h1><Insignia kind={view}/>{{heroes:'HEROES',trials:'TRIALS',codex:'CODEX'}[view]}</h1>
     </div>
     {view==='heroes'&&<Heroes profile={profile} frontier={frontier} onSelect={onSelect}/>}
     {view==='trials'&&<Trials frontier={frontier} profile={profile} onStart={onStart}/>}

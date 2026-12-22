@@ -12,6 +12,7 @@ import './release/standalone.css';
 import './forge/machine.css';
 import './forge/motion.css';
 import './forge/outcomes.css';
+import './forge/interface.css';
 import {registerOverswingOffline} from './release/registerOffline.js';
 
 // Dedicated portal/PWA entry. It intentionally does not load the Game Lab catalog.

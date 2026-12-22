@@ -1,3 +1,4 @@
+import Insignia from '../forge/Insignia.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
 import React from 'react';
 import GoldAmount from './GoldCoin.jsx';
@@ -36,11 +37,12 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
   };
   return <main className="forge marketHall" aria-label="Market">
     <div className="marketHead">
-      <button type="button" onClick={onBack} disabled={!!pendingPurchase}>‹ MAP</button>
-      <h1>MARKET</h1>
+      <button type="button" onClick={onBack} disabled={!!pendingPurchase} aria-label="Back to map">‹</button>
+      <h1><Insignia kind="market"/>MARKET</h1>
       <strong data-oj-treasury><GoldAmount value={balance}/></strong>
     </div>
     <div className="wares">
+      <div className="merchantArt" aria-hidden="true"/>
       <h2>ROYALS <small>PERMANENT · {equipped.length} EQUIPPED</small></h2>
       <p className="summonTerms">First summon free each gate. The next two cost {SUMMON_FEES[1]} and {SUMMON_FEES[2]} Gold from winnings. All free below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold.</p>
       {ROYAL_NAMES.filter(id=>owned.includes(id)||level>=ROYAL_MARKET_LEVEL[id]).map(id=>item(id,true))}

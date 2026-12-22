@@ -45,10 +45,7 @@
 .finishSample{position:relative;width:23cqw;height:25cqw;display:block;margin:1cqw auto}
 .finishSample>span{position:absolute;width:66%;height:90%;top:5%;border-width:.65cqw;border-radius:1.3cqw;border-style:solid}
 .finishBack{left:0;transform:rotate(-13deg)}
-.finishFace{right:0;transform:rotate(9deg);display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:1cqw;font:4.8cqw/.82 Forge;text-shadow:none;color:#960f0d}
-.finishFace i{font-style:normal;align-self:flex-start}
-.finishFace i:last-child{align-self:flex-end}
-.finishFace strong{font:8cqw/.9 Forge}
+.finishFace{right:0;transform:rotate(9deg);padding:0;text-shadow:none}
 .finishPrice{width:92%;display:flex;align-items:center;justify-content:center;gap:1cqw;border:1px solid #ca7846;border-radius:1cqw;height:10cqw;font:4.6cqw/1 Forge;color:#fff3d3;background:linear-gradient(#9b351b,#44100a)}
 .finishGrid button:disabled .finishPrice{background:#16080c;color:#dabca9;border-color:#6c3a2b}
 .finishGrid [aria-pressed=true]:disabled .finishPrice{color:#ffd781;border-color:transparent}

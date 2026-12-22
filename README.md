@@ -6,6 +6,17 @@ Your village has one live coal. Follow the pipes to the Pendulum King and bring 
 
 Flip a hidden card or steer with one from your hand. Cross zero to build a multiplier. Landing on zero resets the multiplier, and going past the limit costs your pot. Banking secures your points but usually takes a hand slot. Once you reach the goal, you can leave the gate or risk another pot for more gold.
 
+## Overswing quick links
+
+| Open | Links |
+| --- | --- |
+| Game | [Play](https://umuterturk.github.io/overswing/) · [Play with DEV enabled](https://umuterturk.github.io/overswing/?debug=1) |
+| Developer Studio | [Animation gallery](https://umuterturk.github.io/overswing/?debug=animations) · [Progression simulator](https://umuterturk.github.io/overswing/?debug=progression) |
+| Heroes | [Warden](https://umuterturk.github.io/overswing/?debug=animations&play=warden) · [Oracle](https://umuterturk.github.io/overswing/?debug=animations&play=oracle) · [Reaper](https://umuterturk.github.io/overswing/?debug=animations&play=reaper) |
+| Other reveals | [Jack](https://umuterturk.github.io/overswing/?debug=animations&play=J) · [Endless](https://umuterturk.github.io/overswing/?debug=animations&play=endless) · [First Dawn](https://umuterturk.github.io/overswing/?debug=animations&play=dawn) |
+
+All DEV and reveal links use a temporary save. See [Developer Studio](#developer-studio) for playback controls and [the original implementation](https://github.com/umuterturk/overswing/commit/a401fe210db79c24672682f6981cec28eda30093) for the release history.
+
 ## Play
 
 - **Campaign** has five chapters of six rivals each. Clear three gates per level. Revisit completed chapters through the book above the current rival.

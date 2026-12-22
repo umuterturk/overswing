@@ -73,13 +73,15 @@ function glow(ctx, x, y, w, h, color, alpha) {
   ctx.restore();
 }
 
-function throne(ctx, image, layers, t, light) {
-  const moving = t < catchTime;
+function throne(ctx, image, layers, t, light, released = false) {
+  const moving = released || t < catchTime;
   ctx.drawImage(moving ? layers.hall : image, 0, 0, 941, 1152, 0, 0, 941, 1152);
   if (moving) {
     // Stop slightly before the turning point. The last beat is the catch.
     const phase = ((catchTime - t) * PI) / 1.16 + 0.34;
-    const angle = 0.32 * (cos(0.34) - cos(phase));
+    const angle = released
+      ? 0.32 * (1 - cos(((t - 8) * PI) / 1.38))
+      : 0.32 * (cos(0.34) - cos(phase));
     ctx.save();
     ctx.translate(558, 0);
     ctx.rotate(angle);
@@ -253,4 +255,34 @@ export function createCrown() {
     root.dataset.sparks = count;
   }
   return { image, draw };
+}
+
+// Reuse the original bearing, moving weight and repaired background when the King lets go.
+export function releasePendulum(canvas, still) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const image = new Image();
+  let raf,
+    layers,
+    start,
+    last = -Infinity;
+  function paint(now) {
+    start ??= now;
+    if (now - last >= 40 && !document.hidden) {
+      const t = 8 + (now - start) / 1000;
+      throne(ctx, image, layers, t, true, true);
+      atmosphere(ctx, t, true, still ? 0 : 38);
+      last = now;
+    }
+    if (!still) raf = requestAnimationFrame(paint);
+  }
+  image.onload = () => {
+    layers = prepare(image);
+    paint(performance.now());
+  };
+  image.src = artwork;
+  return () => {
+    image.onload = null;
+    cancelAnimationFrame(raf);
+  };
 }

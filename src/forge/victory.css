@@ -113,3 +113,22 @@
 .triumph .nextRival {display:flex;align-items:center;justify-content:center}
 .triumph .nextRival.toChapter {padding:3cqw 3cqw 3cqw 10cqw;font-size:7.2cqw}
 .triumph .nextRival.toChapter small {font-size:4.6cqw}
+
+.triumph[data-victory=chapter] .hoard:before{
+  content:'';position:absolute;inset:-14% 15%;border-radius:50%;z-index:-1;
+  background:repeating-conic-gradient(#ffc2556b 0deg, transparent 4deg 11deg);
+  mask-image:radial-gradient(#000 18%,transparent 69%);
+  animation:chapterRays 16s linear infinite;
+}
+@keyframes chapterRays {to{transform:rotate(1turn)}}
+.forge.triumph[data-victory=final]{
+  background:radial-gradient(ellipse at 50% 35%,#253549,#10050a 70%);
+}
+.freedClock{
+  display:block;width:100cqw;height:66cqw;object-fit:cover;object-position:50% 65%;
+  margin:0 -5cqw;mask-image:linear-gradient(transparent,#000 15% 83%,transparent);
+}
+.triumph[data-victory=final] .prize{grid-template-columns:100%}
+.triumph[data-victory=final] .victoryBeat{margin-bottom:0}
+.triumph[data-victory=final] .prizeGold{margin-top:-4cqw;position:relative}
+@media(prefers-reduced-motion:reduce){.triumph[data-victory=chapter] .hoard:before{animation:none}}

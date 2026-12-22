@@ -81,19 +81,19 @@ add(
   'The Codex',
   'Your discoveries are written here.',
   'devils_bargain',
-  1.8,
+  3.8,
   3,
   gold,
   'dealCard',
 );
-add('market', 'Collection', 'The Market', 'Equip Royals and spend your gold.', 'chest', 2, 6);
+add('market', 'Collection', 'The Market', 'Equip Royals and spend your gold.', 'chest', 3.8, 6);
 add(
   'sets',
   'Collection',
   'A connection awakens',
   'Carry three linked relics in one run to earn a seal.',
   'twin_blades',
-  2.1,
+  3.6,
   9,
   violet,
   'summon',
@@ -104,7 +104,7 @@ add(
   'Card finishes',
   'Choose your deck in the Codex.',
   'deck',
-  2.1,
+  3.6,
   12,
   gold,
   'dealCard',
@@ -159,7 +159,7 @@ for (const ch of CHAPTERS)
     ch.title,
     ch.scene,
     'devils_bargain',
-    3.5,
+    4.5,
     ch.first,
     gold,
     'dealCard',
@@ -177,7 +177,7 @@ for (const [i, id] of ['J', 'Q', 'K'].entries())
     'summon',
   );
 for (const [id, n] of Object.entries({ shield: 7, shuffle: 10, polarity: 11 }))
-  add(id, 'Tactics', WILD_RULES[id].name, WILD_RULES[id].description, id, 2.2, n, ice);
+  add(id, 'Tactics', WILD_RULES[id].name, WILD_RULES[id].description, id, 3.6, n, ice);
 for (const r of LAST_FLAME.relics)
   add(
     r.id,
@@ -190,4 +190,4 @@ for (const r of LAST_FLAME.relics)
     { rare: ice, epic: violet }[r.rarity],
   );
 for (const [i, b] of builds.entries())
-  add('seal' + i, 'Seals', b.name, 'Set complete · seal earned', b.ids[0], 2.2, 9, violet, 'victory');
+  add('seal' + i, 'Seals', b.name, b.hint, b.ids[0], 3.3, 9, violet, 'victory');

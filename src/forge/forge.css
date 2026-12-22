@@ -1225,3 +1225,24 @@
   white-space:nowrap;
 }
 .campaign .os8-summon .os-gold-coin {font-size:.85em}
+
+/* Center the rival's gaze above zero, clear of the scale and pointer. */
+.furnace .watcher{
+  width:26%;left:37%;height:20%;
+  mask-image:radial-gradient(ellipse at 50% 44%,#000 42%,transparent 74%);
+}
+.furnace .watcher .oe-sprite{
+  width:112%;left:calc(50% - .56 * (var(--eye-x) + var(--right-x)));
+  translate:0 calc(18% - var(--eye-y));
+}
+.campaign .os8-actions .os8-summon{
+  border-color:#d6a565;background:linear-gradient(#633439,#32101c);
+}
+.campaign .os8-abilities .os8-ability:not([data-armed]){
+  background:linear-gradient(#41201b,#210910);
+  border-color:#a46b45;
+}
+.campaign .os8-abilities button.os8-ability > span:not(.os-gold-amount):not(.os-gold-coin) {
+  font-size:4.05cqw;
+}
+.campaign .os8-abilities .os8-ability b{font-size:4.45cqw;color:#ffcd83}

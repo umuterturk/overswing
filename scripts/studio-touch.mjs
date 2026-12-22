@@ -37,6 +37,21 @@ export async function studioTouch(page, base, width) {
       );
     }, id);
     assert.ok(fits, id + ' at ' + width);
+    if (await page.$('[data-reveal]')) {
+      await page.waitForFunction(
+        () => document.querySelector('[data-reveal]')?.dataset.sparks !== undefined,
+      );
+      const readable = await page.$eval('.revealText', (node) => {
+        const stage = node.parentElement.getBoundingClientRect(),
+          r = node.getBoundingClientRect();
+        return (
+          r.bottom < stage.top + 0.9 * stage.height &&
+          node.scrollWidth <= node.clientWidth + 1 &&
+          parseFloat(getComputedStyle(node).opacity) > 0.9
+        );
+      });
+      assert.ok(readable, id + ' caption fits at ' + width);
+    }
     if (['ignition', 'dawn', 'crown'].includes(id)) {
       await page.waitForFunction(() => !!document.querySelector('.illustrated')?.dataset.frame);
       const lit = await page.$eval('.cineStage canvas', (canvas) => {

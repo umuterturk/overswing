@@ -84,11 +84,11 @@ function Codex({profile,onChange,locked,frontier}){
             {!known.has(r.id)&&<span>?</span>}
           </button>)}</div>
       </section>)}
-      <p>Equip a relic to reveal its story.</p>
+      <p>{known.size?'Tap a relic to read its story.':'Equip a relic to reveal its story.'}</p>
     </div>:<div className="buildList">
       <p>Carry all three in one run to earn a seal. Each relic keeps its usual effect.</p>
       {builds.filter(b=>b.ids.some(key=>known.has(key))).map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
-        <small>{found.has(b.name)?'✦ ':''}{b.ids.filter(key=>known.has(key)).length>=2?b.name:'Unknown set'}</small>
+        <small>{found.has(b.name)&&<i className="codexSeal" role="img" aria-label="Seal earned" style={{backgroundPosition:(builds.indexOf(b)%3*50)+'% '+(Math.floor(builds.indexOf(b)/3)*100/3)+'%'}}/>}{b.ids.filter(key=>known.has(key)).length>=2?b.name:'Unknown set'}</small>
         <div>{b.ids.map(key=><button key={key} disabled={!known.has(key)} onClick={()=>setId(key)}>
           {known.has(key)?<><RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}</>:'?'}
         </button>)}</div>

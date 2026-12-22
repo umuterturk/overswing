@@ -1,4 +1,4 @@
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useState,useRef} from 'react';
 import {Conquer,reduced} from './Effects.jsx';
 import {countFrame} from './lesson.js';
 import {HEROES} from '../external/overswingEncounters.js';
@@ -11,7 +11,14 @@ import DoomFire from '../external/DoomFire.jsx';
 import chest from './strongbox.webp';
 import {StoryInterlude} from '../premium/StoryInterlude.jsx';
 import {storyChapter, victoryLine} from '../premium/story.js';
+import {releasePendulum} from '../studio/crown.js';
 import './victory.css';
+
+function FreedClock(){
+  const ref=useRef(null);
+  useEffect(()=>releasePendulum(ref.current,reduced()),[]);
+  return <canvas ref={ref} className="freedClock" width={941} height={1152} aria-hidden="true"/>;
+}
 
 function Hoard(){
   return <div className="hoard" aria-hidden="true">
@@ -70,12 +77,12 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
   const [storyOpen,setStoryOpen]=useState(false);
   if(storyOpen)return <StoryInterlude level={run.levelNumber} sound={sound}
     onContinue={next?()=>onNew(next.number):onMenu}/>;
-  return <main className="forge triumph">
+  return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}>
     <Conquer sound={sound} level={run.levelNumber}/>
     <section className="prize">
       <h1>{next?'LEVEL '+run.levelNumber+' CLEARED':'ALL LEVELS CLEARED'}</h1>
       <p className="victoryBeat">{victoryLine(run.levelNumber)}</p>
-      <Hoard/>
+      {next?<Hoard/>:<FreedClock/>}
       <Winnings total={journeyEarnedGold(run)} sound={sound}/>
       {chapterEnd?<button className="nextRival toChapter" onClick={()=>setStoryOpen(true)}>
         <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>

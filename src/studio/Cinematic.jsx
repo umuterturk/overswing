@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import GameIcon from '../forge/GameIcon.jsx';
 import box from '../forge/strongbox.webp';
 import jack from '../forge/scout.webp';
-import { ChapterScene } from '../premium/StoryInterlude.jsx';
+import { hasPainting, createReveal } from './reveals.js';
 import { FinishSample } from '../premium/Finishes.jsx';
 import { CHAPTERS } from '../premium/story.js';
 import { builds } from '../premium/codex.js';
@@ -21,26 +21,25 @@ export function Emblem({ scene: s }) {
   if (s.icon === 'chest' || s.id === 'J') return <img alt="" src={s.id === 'J' ? jack : box} />;
   return <GameIcon kind={s.icon} />;
 }
-function satellites(s) {
-  if (s.group === 'Seals') return builds[+s.id.slice(4)].ids;
-  if (s.group === 'Chapters' || s.id === 'codex') return ['page', 'page', 'page'];
+function RevealText({ scene: s }) {
+  const chapter = s.group === 'Chapters' && CHAPTERS[+s.id.slice(7) - 1];
+  const set = s.group === 'Seals' && builds[+s.id.slice(4)];
+  const heading = chapter ? 'Chapter ' + chapter.numeral : set ? 'Seal earned' : s.group;
   return (
-    {
-      oracle: ['deck', 'deck', 'deck'],
-      warden: ['shield'],
-      reaper: ['twin_blades'],
-      J: ['chest'],
-      Q: ['−12', '+12'],
-      K: ['eternal_crown'],
-      shuffle: ['deck', 'deck', 'deck'],
-      polarity: ['−', '+'],
-      daily: ['ash_gate', 'the_furnace', 'ember_keeper'],
-      endless: ['ash_gate', 'the_furnace', 'ember_keeper', 'deck', 'K', 'J'],
-      sets: ['vault_seal', 'merchants_coin', '?'],
-      styles: ['deck', 'deck'],
-      market: ['gold', 'gold', 'gold'],
-      shield: ['shield'],
-    }[s.id] || []
+    <>
+      {set && (
+        <div className="sealTrio" aria-hidden="true">
+          {set.ids.map((id) => (
+            <GameIcon key={id} kind={id} />
+          ))}
+        </div>
+      )}
+      <div className="revealText">
+        <small>{heading}</small>
+        <h1 style={{ fontSize: Math.min(12, 155 / s.title.length) + 'cqw' }}>{s.title}</h1>
+        <p>{s.copy}</p>
+      </div>
+    </>
   );
 }
 function frame(root, ctx, s, t, options, budget) {
@@ -49,17 +48,13 @@ function frame(root, ctx, s, t, options, budget) {
     settle = ease(0.42, 0.68, t),
     flash = Math.sin(Math.PI * ease(0.35, 0.61, t));
   const hero = group === 'Heroes',
-    cut = id === 'reaper',
-    card = group === 'Royals';
+    cut = id === 'reaper';
   const art = root.querySelector('.cineArt'),
     caption = root.querySelector('.cineText');
-  const fold = ease(0.78, 1, t);
   root.style.setProperty('--heat', options.light ? String(flash) : '0');
-  const x = cut ? -65 * (1 - enter) : id === 'polarity' ? 30 * Math.sin(t * 12) * (1 - settle) : 0;
-  const y =
-    (id === 'warden' || id === 'market' ? -95 : 48) * (1 - enter) +
-    (id === 'warden' ? flash * 8 : 0);
-  const spin = card || id === 'polarity' ? 360 : group === 'Relics' ? -38 : 0;
+  const x = cut ? -65 * (1 - enter) : 0;
+  const y = (id === 'warden' ? -95 : 48) * (1 - enter) + (id === 'warden' ? flash * 8 : 0);
+  const spin = group === 'Relics' ? -38 : 0;
   art.style.transform =
     'translate(' +
     x +
@@ -70,9 +65,6 @@ function frame(root, ctx, s, t, options, budget) {
     'deg) scale(' +
     (0.42 + 0.68 * enter - 0.1 * settle + flash * 0.04) +
     ')';
-  if (id === 'codex' || id === 'market') {
-    art.style.transform += ' translateY(' + fold * 155 + '%) scale(' + (1 - 0.72 * fold) + ')';
-  }
   art.style.opacity = ease(0.1, 0.45, t);
   art.style.filter = options.light
     ? 'brightness(' +
@@ -83,63 +75,26 @@ function frame(root, ctx, s, t, options, budget) {
       s.tint +
       '88)'
     : 'none';
-  caption.style.opacity = ease(0.39, 0.65, t) * (['codex', 'market'].includes(id) ? 1 - fold : 1);
+  caption.style.opacity = ease(0.39, 0.65, t);
   caption.style.transform = 'translateY(' + (1 - ease(0.39, 0.66, t)) * 22 + 'px)';
-  root.querySelectorAll('.cineOrbit').forEach((node, i, list) => {
-    const n = list.length,
-      p = i - (n - 1) / 2,
-      u = ease(0.08 + i * 0.036, 0.58 + i * 0.04, t);
-    let dx = p * 118,
-      dy = 132 * (1 - u) + 98,
-      turn = p * 18 * u,
-      scale = 1,
-      alpha = ease(0.04, 0.25, t);
-    if (id === 'shield') {
-      scale = 1 + 2 * u;
-      alpha *= 1 - u;
-      dy = 0;
-    } else if (id === 'endless' || id === 'market' || group === 'Seals' || id === 'sets') {
-      const r = id === 'endless' ? 310 * (1 - u) : 195 - 60 * u,
-        a = (i * 2 * Math.PI) / n + u * 4.7;
-      dx = Math.cos(a) * r;
-      dy = Math.sin(a) * r;
-      turn = 360 * u;
-      scale = id === 'endless' ? 1.6 * (1 - u) : 1;
-    } else if (node.dataset.item === 'page') {
-      dx = 0;
-      dy = 0;
-      turn = 0;
-      alpha *= 1 - ease(0.55, 0.84, t);
+  if (hero)
+    root.querySelectorAll('.cineOrbit').forEach((node, i) => {
+      const u = ease(0.08 + i * 0.036, 0.58 + i * 0.04, t);
+      const angle = (i * 2 * Math.PI) / 3 + u * 5;
+      const orbit = id === 'oracle';
+      node.style.opacity =
+        ease(0.04, 0.25, t) * (id === 'warden' ? 1 - u : orbit ? 1 - settle : settle);
       node.style.transform =
-        'perspective(400px) rotateY(' + -175 * ease(0.08 + i * 0.12, 0.53 + i * 0.11, t) + 'deg)';
-      node.style.opacity = alpha;
-      return;
-    } else if (id === 'oracle' || id === 'shuffle') {
-      const a = (i * 2 * Math.PI) / 3 + u * 5;
-      dx = Math.cos(a) * 146;
-      dy = Math.sin(a) * 138;
-      turn = 360 * u;
-      alpha *= 1 - settle;
-    } else if (id === 'K') {
-      dy = -260 + 142 * u;
-      scale = 1.35;
-    } else if (id === 'J') {
-      dy = -200 + 330 * ease(0, 0.2, t);
-      scale = 2.3 - u;
-      alpha *= 1 - settle;
-    } else if (id === 'Q' || id === 'polarity') {
-      dx = p * 340 * u;
-      dy = 0;
-      turn = 0;
-    } else if (hero) {
-      dy = 90;
-      scale = 1.3;
-      alpha *= settle;
-    }
-    node.style.opacity = alpha;
-    node.style.transform =
-      'translate(' + dx + '%,' + dy + '%) rotate(' + turn + 'deg) scale(' + scale + ')';
-  });
+        'translate(' +
+        (orbit ? Math.cos(angle) * 146 : 0) +
+        '%,' +
+        (orbit ? Math.sin(angle) * 138 : id === 'warden' ? 0 : 90) +
+        '%) rotate(' +
+        (orbit ? 360 * u : 0) +
+        'deg) scale(' +
+        (id === 'warden' ? 1 + 2 * u : orbit ? 1 : 1.3) +
+        ')';
+    });
   root.dataset.sparks = ctx ? draw(ctx, s, t, options, budget) : 0;
   root.dataset.frame = (s.seconds * t).toFixed(2);
 }
@@ -148,7 +103,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
   const ignition = id === 'ignition',
     dawn = id === 'dawn',
     crown = id === 'crown',
-    illustrated = ignition || dawn || crown;
+    painting = hasPainting(id),
+    illustrated = ignition || dawn || crown || painting;
   const s = catalog[id],
     root = useRef(),
     complete = useRef(done),
@@ -167,7 +123,13 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     const el = root.current,
       ctx = el.querySelector('canvas').getContext('2d');
     const duration = s.seconds * 1000;
-    const sceneArt = dawn ? createDawn() : crown ? createCrown() : null;
+    const sceneArt = dawn
+      ? createDawn()
+      : crown
+        ? createCrown()
+        : painting
+          ? createReveal(s)
+          : null;
     const cues = crown
       ? crownCues.map(([seconds, type]) => [seconds / s.seconds, type])
       : dawn
@@ -218,7 +180,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           raf = requestAnimationFrame(tick);
           return;
         }
-        const idle = dawn && !reduced && !c.loop;
+        const idle = (dawn || (painting && label && !inspect)) && !reduced && !c.loop;
         c.time = reduced
           ? duration
           : Math.min(idle ? Infinity : duration, c.time + Math.min(dt, 80) * c.speed);
@@ -290,37 +252,35 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       <section
         ref={root}
         className={illustrated ? 'cineStage illustrated' : 'cineStage'}
+        data-reveal={painting ? s.group : undefined}
         data-cinema={id}
         role="dialog"
         aria-label={s.title}
         aria-modal="true"
       >
         <canvas
-          width={illustrated ? 941 : 540}
+          width={painting ? 720 : illustrated ? 941 : 540}
           height={illustrated ? 1672 : 900}
           aria-hidden="true"
         />
-        {illustrated ? (
+        {painting ? (
+          <RevealText scene={s} />
+        ) : illustrated ? (
           <span className="flameDescription">
             {s.group}. {s.title}. {s.copy}
           </span>
         ) : (
           <>
             <div className={'cineArt ' + s.group}>
-              {s.group === 'Chapters' ? (
-                <ChapterScene chapter={CHAPTERS[+id.slice(7) - 1]} />
-              ) : (
-                <Emblem scene={s} />
-              )}
+              <Emblem scene={s} />
             </div>
-            {satellites(s).map((item, i) => (
-              <div className="cineOrbit" key={i} data-item={item}>
-                {item === 'page' ? null : (item.length < 3 && !['J', 'K'].includes(item)) ||
-                  ['III', '−12', '+12'].includes(item) ? (
-                  item
-                ) : (
-                  <Emblem scene={catalog[item] || { icon: item }} />
-                )}
+            {(
+              { oracle: ['deck', 'deck', 'deck'], warden: ['shield'], reaper: ['twin_blades'] }[
+                id
+              ] || []
+            ).map((item, i) => (
+              <div className="cineOrbit" key={i}>
+                <GameIcon kind={item} />
               </div>
             ))}
             <div className="cineText">
@@ -338,7 +298,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               </button>
             )}
             <button
-              aria-label={dawn ? 'Return Home' : illustrated ? 'Skip' : undefined}
+              aria-label={dawn ? 'Return Home' : label || (illustrated ? 'Skip' : undefined)}
               onClick={() => (choose ? choose(id) : done())}
             >
               {dawn

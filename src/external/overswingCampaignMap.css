@@ -194,3 +194,11 @@
 .exitLevel p{font:6cqw/1.08 Forge;margin:4cqw 0 6cqw}
 .exitLevel button{cursor:pointer;color:#ffe6bf;width:100%;margin-top:3cqw;min-height:46px;padding:3cqw 1cqw}
 .exitLevel .endRun{color:#ffad88;border-color:#a33e24}
+
+/* Fade with the square portrait itself even above the taller early-game footer. */
+.rivalStage .oe-sprite {
+  mask-image:linear-gradient(#000 72%,#000b 85%,transparent 99.5%);
+}
+.trail.minimal .rivalStage .oe-sprite {
+  width:min(116cqw,105cqh);
+}

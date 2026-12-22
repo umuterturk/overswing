@@ -147,3 +147,60 @@
 .forge.trail .hallNav .trialRenew{animation:renew .9s both}
 @keyframes renew{0%{filter:grayscale(1)}40%{transform:scale(.91) rotate(-4deg);filter:brightness(.6)}58%{transform:scale(1.07);box-shadow:0 0 7cqw #ff3826;filter:brightness(2)}}
 }
+
+.forge.trail .trailTools.hallNav:has(>:only-child){
+  grid-auto-columns:100%;
+}
+.forge.trail .hallNav button:only-child{
+  flex-direction:row;justify-content:center;gap:4cqw;
+  font-size:6.8cqw;letter-spacing:.45cqw;
+  background:linear-gradient(90deg,#19080cde,#61201b9c,#19080cde);
+}
+.forge.trail .hallNav button:only-child:before,
+.forge.trail .hallNav button:only-child:after{
+  content:'';width:18%;height:1px;background:linear-gradient(90deg,transparent,#d88b4b);
+}
+.forge.trail .hallNav button:only-child:after{transform:scaleX(-1)}
+.forge.trail .hallNav button{justify-content:center;gap:1cqw;font-size:5.1cqw}
+.forge.trail .hallNav button :is(svg,img,.hallPortrait){
+  flex:0 1 auto;max-height:12cqw;width:13cqw;height:12cqw;
+}
+.forge.trail .hallNav button .hallPortrait{width:12cqw}
+.forge.trail .hallNav .oj-market-button img{width:17cqw}
+.hall .hallCompany b{font-size:5.6cqw}
+.hall .hallCompany small{font-size:4.25cqw}
+.hallCompany button[aria-pressed=true]{flex:1.88}
+.hallCompany .hallPortrait:before{width:max(100%,46cqw);background-size:300% auto;background-repeat:no-repeat}
+.forge .hallTrials button:before{
+ inset:0 0 auto;aspect-ratio:1;
+ background-image:url(../studio/halls.webp);
+ background-size:204% auto;background-position:1% 100%;
+}
+.forge .hallTrials button:nth-child(2):before{background-position:99% 100%}
+.forge .hallTrials button:after{background:linear-gradient(transparent 18%,#0e0309db 65%,#100209)}
+.hallShelf{
+  padding:3cqw;
+  background:#100509a8;
+}
+.hallShelf section{padding-bottom:4cqw}
+.hallShelf section small{font-size:5cqw;margin-bottom:2cqw}
+.forge .hallShelf button.sealed{
+  opacity:1;background:radial-gradient(#37212a,#15080d 72%);border:1px solid #825332;
+}
+.forge .hallShelf button.sealed svg{opacity:.53}
+.forge .hallShelf button.sealed span{
+  top:50%;left:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);
+  color:#d2a36d;font-size:5.6cqw;
+}
+.buildList .earned small{display:flex;align-items:center;justify-content:center;gap:3cqw}
+.codexSeal{
+ display:inline-block;width:15cqw;aspect-ratio:1;border-radius:50%;
+ background:url(../studio/seals.webp) 0 0 / 300% 400%;
+ filter:drop-shadow(0 0 1cqw #ffa64080);
+}
+
+.hallShelf:before{
+ content:'';display:block;width:100%;height:35cqw;margin-bottom:3cqw;
+ background:url(../studio/halls.webp) left 18%/202% auto;
+ mask-image:linear-gradient(transparent,black 10% 75%,transparent);
+}

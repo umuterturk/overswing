@@ -20,3 +20,8 @@
 .marketHall .equipped button{background:#351014;border-color:#986238;color:#ffcf97}
 .marketHall .os-gold-coin{font-size:4.4cqw}
 .wares .summonTerms{margin:1cqw 0 2cqw;text-align:left;color:#ffdfae;font:4.1cqw/1.1 Forge}
+
+.royalFace{background:url(../studio/court.webp) 0 0/200% 200%;border-radius:1cqw;box-shadow:0 0 0 .28cqw #dfaa59}
+.royalFace.faceQ{background-position:100% 0}
+.royalFace.faceK{background-position:0 100%}
+.royalFace svg{visibility:hidden}

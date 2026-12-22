@@ -12,3 +12,19 @@ python scripts/score/cues.py
 Keep the cue timestamps in forgeScore.js synchronized with cues.py. The music volume controls the score and its phrases. The effects slider independently controls card, impact and coin sounds.
 
 Run npm test, npm run build and npm run verify. For touch and playback checks, install Python Playwright with Chromium and WebKit, then run python scripts/score/mobile.py. CHROME_BIN optionally selects an installed Chromium. The checks use mobile browser profiles, simulated page lifecycle events and a Web Audio analyser. Real phone speaker response, Bluetooth routing and OS interruptions require device testing.
+
+## Gameplay effects and rooms
+
+Run `python scripts/score/foley.py` with NumPy, SciPy and FFmpeg to regenerate
+`public/score/foley.mp3`, its timing index in `src/external/foleyIndex.js`, and
+`public/score/rooms.mp3`. The original synthesized effects use a seeded render.
+Each chapter has a 12-second mono bed with a one-second equal-power splice.
+The five beds follow the story chapter order. The effects slider controls both
+the beds and physical cues. The music slider controls the stems and responses.
+The beds fade underneath significant actions and stop outside playable gates.
+
+The mobile playback check covers music-only, effects-only, fully muted and
+combined playback. Set `AUDIO_BROWSERS=webkit` or `AUDIO_BROWSERS=chromium`
+to exercise a single engine. It uses a disposable local origin and verifies
+the audio graph and playback offsets. Listen on hardware to assess speaker
+response and latency.

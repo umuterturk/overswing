@@ -1,3 +1,5 @@
+import {createFoley,relicThemes} from './forgeFoley.js';
+import {royalRank} from './overswingRoyals.js';
 import {createForgeScore,createScoreCache} from './forgeScore.js';
 // Audio starts solely after a player's gesture and is cleaned up on unmount.
 import {multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
@@ -33,6 +35,12 @@ export function audioCueForAction(action){
   if(action.zeroBreak)return 'zero';
   return action.type;
 }
+const effectIds=new Set(['shield','discovery','forgeHit','dealCard','victory','gateRumble',
+  'homecoming','clockTick','clockTock','clockCatch','throneImpact']);
+export function effectForAction(action){
+  if(action?.type==='wild'&&action.wildId==='shuffle')return 'shuffle';
+  return effectIds.has(action?.type)?action.type:audioCueForAction(action);
+}
 const PITCH=Object.freeze({E:82.41,F:87.31,G:98,A:110,B:123.47,C:130.81,D:146.83});
 // The maximum tension tempo; actual scheduling uses the selected groove BPM.
 export const MUSIC_TEMPO=132;
@@ -63,8 +71,22 @@ export function scoreNoteAt(step,trackId=0){
 
 export function createOverswingAudio(host=typeof window!=='undefined'?window:null,{adaptive=false}={}){
   const cache=adaptive?createScoreCache(host):null;
-  let score=null,scene='home';
-  function setScene(next){scene=next;score?.change(scene);}
+  const effectsCache=adaptive&&host?.OfflineAudioContext&&host?.fetch?createScoreCache(host):null;
+  let score=null,scene='home',chapter=0,foley=null;
+  function syncEffects(){
+    if(!effectsCache||!context||!sfxOn||backgrounded||context.state!=='running')return;
+    if(!foley){
+      foley=createFoley(context,sfxBus,effectsCache);
+      foley.setRisk(targetTension);
+    }
+    foley.change(scene,chapter);
+  }
+  function setScene(next,index=0){
+    scene=next;
+    chapter=Number.isInteger(index)&&index>=0&&index<5?index:0;
+    score?.change(scene);
+    syncEffects();
+  }
   let context=null,master=null,musicBus=null,sfxBus=null,timer=null,trackBuses=null,cinemaBus=null;
   let nextStep=0,nextAt=0,musicOn=false,sfxOn=true,noise=null;
   let musicVolume=0,sfxVolume=100,backgrounded=false;
@@ -78,7 +100,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     // iOS may close a context during a long sleep or an audio interruption.
     // Recreate its nodes on the next gesture, keeping the user's mix/track.
     if(context?.state==='closed'){
-      clearScheduler();score?.dispose();score=null;
+      clearScheduler();score?.dispose();score=null;foley?.dispose();foley=null;
       context=null;master=null;musicBus=null;sfxBus=null;
       trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
       selectedTrack=requestedTrack;
@@ -134,7 +156,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         // iOS WebKit sometimes never resolves resume() or reports "running"
         // while the audio graph is silent. Retire the broken graph entirely.
         releaseContext();
-      }else {clearScheduler();score?.dispose();score=null;}
+      }else {clearScheduler();score?.dispose();score=null;foley?.dispose();foley=null;}
     };
     return context;
   };
@@ -143,6 +165,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function releaseContext(){
     const old=context;
+    foley?.dispose();foley=null;
     clearScheduler();
     score?.dispose();score=null;
     context=null;master=null;musicBus=null;sfxBus=null;
@@ -157,6 +180,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     }
   }
   function startScheduler(){
+    if(!foley)syncEffects();
     if(!context||!musicOn||backgrounded||context.state!=='running'||
       timer!==null)return;
     if(adaptive){
@@ -602,6 +626,8 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       sfxBus.gain.setTargetAtTime(sfxGainForVolume(sfxVolume),
         context.currentTime,.035);
     }
+    if(!sfxOn){foley?.dispose();foley=null;}
+    else syncEffects();
     return sfxVolume;
   }
   function setSfx(enabled){return setSfxVolume(enabled?100:0)>0;}
@@ -615,15 +641,44 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       goalResolved=true;
     }
     score?.setRisk(targetTension);
+    foley?.setRisk(targetTension);
     return targetTension;
   }
   function play(action){
+    if(backgrounded||!action)return;
     score?.cue(action);
-    const cue=['discovery','forgeHit','dealCard','victory','gateRumble','homecoming','clockTick','clockTock','clockCatch','throneImpact'].includes(action?.type)?action.type:audioCueForAction(action);
+    const cue=effectForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
+    const hit=(id,delay=0,gain=1)=>foley?.hit(id,time+delay,gain);
+    if(['snap','bank','shield','summon','discovery'].includes(cue)||action.jackpotTierGained)foley?.duck(time);
+    if(action.polarityReversed){
+      if(!hit('polarity'))tone(880,time,.24,.105,'sine',sfxBus,220);
+    }
+    // A linked set can trigger several modifiers on one play. Keep the
+    // first signature audible without layering several complete melodies.
+    const active=action.modifiersApplied?.find(id=>Object.hasOwn(relicThemes,id));
+    if(active){
+      const notes=relicThemes[active];
+      tone(notes[0]*2,time+.12,.24,.075,'triangle');
+      tone(notes.at(-1)*2,time+.22,.32,.05,'sine');
+    }
+    const cardSound=action.type==='steer'||action.type==='flip';
+    const dealt=cardSound&&hit(action.type,0,action.snap ? .67 : 1);
+    if(cardSound&&!action.snap&&action.nearSnap)hit('chain',.22,.6);
     switch(cue){
+      case 'shuffle':
+        if(!hit('shuffle')){
+          for(let i=0;i<8;i++)blast(time+i*.04,.055,.088,sfxBus,2400+i*160);
+          tone(215,time+.32,.12,.16,'triangle',sfxBus,110);
+        }
+        return;
+      case 'shield':
+        if(!hit('shield'))blast(time,.24,.11,sfxBus,1300);
+        tone(220,time+.05,.27,.12,'triangle',sfxBus,440);
+        tone(880,time+.27,.52,.066,'sine');
+        return;
       case 'clockTick':
       case 'clockTock':{
         const hz=cue==='clockTick'?1280:870;
@@ -646,6 +701,15 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         return;
       case 'discovery':{
         // Short motifs in the existing score's register, through the same SFX bus.
+        if(Object.hasOwn(relicThemes,action.id)){
+          hit('seal',0,.46);
+          relicThemes[action.id].forEach((hz,i)=>{
+            const at=time+i*.108;
+            tone(hz,at,.56,.15,'triangle');
+            tone(hz*2.006,at,.35,.058,'sine');
+          });
+          return;
+        }
         const notes={
           oracle:[1174.66,880,739.99,587.33],warden:[146.83,220,293.66],
           reaper:[146.83,138.59,73.42],daily:[110,110,164.81],
@@ -697,53 +761,51 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         tone(165,time,.34,.25,'triangle',sfxBus,38);
         [740,1047,1770,2510].forEach((hz,i)=>tone(hz,time+i*.009,.55-i*.065,.054,'sine',sfxBus,hz*.97));
         return;
-      case 'summon':
-        // Haunting Royal ritual: sub-bass portal, ascending dissonant chimes,
-        // then a short resolving bell as the card reaches the hand.
-        // Everything shares the existing SFX bus and mute/audio-session rules.
-        tone(82.41,time,.48,.105,'sawtooth',sfxBus,41.2);
-        blast(time+.06,.16,.065,sfxBus,1100);
-        tone(185,time+.075,.32,.105,'triangle',sfxBus,370);
-        tone(293.66,time+.19,.27,.072,'square',sfxBus,415);
-        tone(440,time+.30,.26,.067,'triangle',sfxBus,659);
-        tone(739.99,time+.47,.35,.065,'sine',sfxBus,587.33);
-        tone(987.77,time+.56,.26,.030,'triangle',sfxBus,739.99);
+      case 'summon':{
+        const rank=royalRank(action.card)||action.id;
+        const chord={J:[293.66,440,587.33],Q:[440,659.25,440],K:[146.83,220,293.66]}[rank]||[220,293.66,440];
+        if(!hit('summon'))blast(time,.3,.13,sfxBus,780);
+        chord.forEach((hz,i)=>tone(hz,time+.16+i*.13,.48,.114,'triangle'));
+        tone(chord[2]*2,time+.83,.27,.062,'sine');
         break;
+      }
       case 'flip':
-        tone(280,time,.13,.17,'square',sfxBus,540);
-        tone(660,time+.085,.08,.045,'triangle');
+        if(!dealt)blast(time,.115,.13,sfxBus,4600);
+        tone(224,time+.23,.14,.108,'triangle',sfxBus,103);
         break;
       case 'steer':
-        tone(470,time,.16,.15,'triangle',sfxBus,185);
-        tone(220,time+.03,.085,.048,'square');
+        tone(370,time,.22,.103,'triangle',sfxBus,116);
+        tone(440,time+.193,.23,.063,'sine');
         break;
       case 'zero':
         // ZERO BREAK is a setback: falling dissonance and a collapsing ember,
         // deliberately not the ascending JACKPOT or winning fanfare.
-        tone(493,time,.18,.11,'sawtooth',sfxBus,247);
-        tone(311,time+.07,.24,.10,'square',sfxBus,116);
+        hit('zero',.08,.76);
+        tone(493,time,.18,.062,'sawtooth',sfxBus,247);
+        tone(311,time+.07,.24,.09,'triangle',sfxBus,116);
         blast(time+.11,.23,.095,sfxBus,810);
         tone(73,time+.2,.25,.075,'triangle',sfxBus,40);
         break;
       case 'snap':
         if(action.shielded){
-          // Ring out the block without the descending loss sound.
-          tone(440,time,.23,.14,'triangle',sfxBus,660);
-          tone(880,time+.08,.36,.09,'sine');
+          hit('block');
+          tone(440,time+.24,.32,.128,'triangle',sfxBus,660);
+          tone(880,time+.34,.46,.09,'sine');
           break;
         }
-        blast(time,.32,.27,sfxBus,1250);
-        tone(240,time,.39,.18,'sawtooth',sfxBus,42);
-        tone(112,time+.045,.31,.16,'square',sfxBus,31);
+        if(!hit('snap'))blast(time+.22,.32,.28,sfxBus,1600);
+        tone(174.61,time+.21,.48,.19,'triangle',sfxBus,42);
         break;
       case 'bank':{
         const amount=action.points||0;
-        const hits=amount>=10000?7:amount>=1000?5:amount>=100?4:2;
+        const hits=amount>=10000?6:amount>=1000?4:amount>=100?3:2;
+        hit('bank',0,amount>=500?1:.78);
         for(let i=0;i<hits;i++){
-          const at=time+i*.059,base=[587,740,880,988,1175][i%5];
-          tone(base,at,.16,.10,'sine',sfxBus,base*1.15);
-          tone(base/2,at,.10,.038,'triangle');
+          const at=time+.13+i*.079,base=[440,587.33,880,1174.66,1320,1760][i];
+          tone(base,at,.24,.087,'sine');
+          tone(base*2.013,at,.094,.029,'sine');
         }
+        tone(293.66,time+.62,.44,.091,'triangle');
         break;
       }
     }
@@ -752,45 +814,35 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     for(const bonus of bonusAudioCuesForAction(action)){
       switch(bonus){
         case 'flipTier':
-          tone(659,time+.095,.115,.041,'triangle',sfxBus,830);
-          tone(987,time+.145,.09,.026,'sine');
+          const tier=Math.min(5,Math.max(0,(action.flipFactor||2)-2));
+          tone([293.66,349.23,440,523.25,587.33,880][tier],time+.18,.26,.096,'triangle');
           break;
         case 'swing':
-          tone(460,time+.08,.17,.078,'triangle',sfxBus,650);
-          tone(690,time+.13,.15,.055,'sine');
+          tone(440,time+.13,.17,.078,'triangle',sfxBus,659.25);
+          tone(880,time+.22,.25,.075,'sine');
           break;
         case 'jackpot':{
-          // A bright ascending arcade-metal fanfare, with stereo-safe sparks.
-          const scale=[392,494,587,784,988,1175];
-          scale.forEach((pitch,i)=>{
-            const at=time+.055+i*.075;
-            tone(pitch,at,.22,.073,'square',sfxBus,pitch*1.025);
-            tone(pitch*2,at+.017,.15,.035,'triangle');
+          // Resolve the brass chord at the crown's ignition.
+          [293.66,440,587.33,880,1174.66].forEach((hz,i)=>{
+            const at=time+.105+i*.10;
+            tone(hz,at,.4,.105,'triangle');
+            tone(hz*2.01,at,.175,.032,'sine');
           });
-          blast(time+.10,.12,.035,sfxBus,3900);
-          tone(1568,time+.51,.38,.09,'triangle');
-          tone(784,time+.51,.33,.045,'sawtooth');
+          hit('seal',.42,.67);
+          tone(146.83,time+.5,.58,.13,'triangle');
           break;
         }
         case 'potCrack':
-          // Dissonant descending tritone, low infernal growl and stone-glass
-          // fracture. Additional to the existing SNAP impact sound.
-          blast(time+.025,.18,.26,sfxBus,4700);
-          tone(175,time+.03,.48,.14,'sawtooth',sfxBus,49);
-          tone(124,time+.045,.55,.15,'square',sfxBus,32);
-          tone(185,time+.12,.31,.09,'sawtooth',sfxBus,61);
-          blast(time+.21,.36,.20,sfxBus,700);
-          tone(58,time+.26,.45,.11,'triangle',sfxBus,30);
-          // Coins tumble out of the shattered Pot: first a hard metal hit,
-          // then several lighter, higher bounces scattering on stone.
-          // This overlays SNAP + the existing demonic growl; no sound on shield.
+          // Dissonant descending tritone at the break, followed by a low growl.
+          tone(293.66,time+.23,.24,.067,'triangle',sfxBus,207.65);
+          // Coins tumble out of the shattered Pot only on real loss.
+          blast(time+.24,.22,.17,sfxBus,4300);
+          tone(148,time+.28,.64,.11,'sawtooth',sfxBus,44);
           for(let i=0,n=lostCoinClinkCount(action);i<n;i++){
-            const at=time+.16+i*(.045+(i%3)*.013);
+            const at=time+.32+i*(.045+(i%3)*.013);
             const pitch=1150+(i*307)%940;
-            const weight=Math.max(.026,.095-i*.006);
-            tone(pitch,at,.095-i*.003,weight,'triangle',sfxBus,pitch*.74);
-            tone(pitch*.51,at+.012,.048,weight*.28,'square');
-            blast(at,.028,.032-i*.0015,sfxBus,2700);
+            blast(at,.024,.023-i*.001,sfxBus,3150);
+            tone(pitch,at,.13,Math.max(.018,.075-i*.006),'sine',sfxBus,pitch*.985);
           }
           break;
       }

@@ -204,8 +204,15 @@ export function createForgeScore(ctx, bus, cache, tone) {
   }
   function cue(action) {
     const name = phraseFor(action);
-    if (!name) return;
     const t = ctx.currentTime + 0.008;
+    if (!name) {
+      // Keep tactile transients intelligible without restarting the stems.
+      if (action?.type === 'wild' || action?.polarityReversed || action?.type === 'discovery') {
+        approach(output.gain, 0.78, t, 0.06);
+        output.gain.setTargetAtTime(1, t + 0.24, 0.15);
+      }
+      return;
+    }
     const [offset, length] = phrases[name];
     const drop = name === 'snap' || name === 'defeat';
     const win = name === 'clear' || name === 'boss';

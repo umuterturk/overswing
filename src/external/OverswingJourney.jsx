@@ -1,3 +1,4 @@
+import {storyChapter} from '../premium/story.js';
 import Studio from '../studio/Studio.jsx';
 import {available,debugStart,victories,catalog} from '../studio/catalog.js';
 import {Cinematic} from '../studio/Cinematic.jsx';
@@ -183,10 +184,10 @@ function Campaign({fullView,debug,simulation,reset}){
     if(view==='market'){sound.setAtmosphere('market');return;}
     if(introVisible){sound.setAtmosphere('cinematic');return;}
     if(view==='journey'&&run?.phase==='playing'){
-      sound.setAtmosphere(run.encounterIndex+1);return;
+      sound.setAtmosphere(run.encounterIndex+1,storyChapter(run.levelNumber)?.index);return;
     }
     sound.setAtmosphere('menu');
-  },[view,introVisible,run?.phase,run?.encounterIndex]);
+  },[view,introVisible,run?.phase,run?.encounterIndex,run?.levelNumber]);
 
   // Only score transitions, never re-award a restored result on mount.
   const previousRun=useRef(run);

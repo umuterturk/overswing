@@ -307,7 +307,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   useEffect(()=>{
     if(s.lastAction===lastAudioAction.current)return;
     lastAudioAction.current=s.lastAction;
-    sound?.play(s.lastAction);
+    const event=s.lastAction;
+    if(event)sound?.play({...event,nearSnap:Math.abs(event.to)>=limit-2});
   },[s.lastAction]);
   useLayoutEffect(()=>{
     const action=s.lastAction;

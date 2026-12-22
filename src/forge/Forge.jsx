@@ -25,6 +25,7 @@ import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
 
 import './lesson.css';
+import './combos.css';
 
 const sign = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
 export function GateResult({ run, sound, onContinue }) {
@@ -94,6 +95,7 @@ export function ForgeBoard({
   pot,
   multiplier,
   payout,
+  quote,
   flight,
   legal,
   idle,
@@ -176,6 +178,12 @@ export function ForgeBoard({
     if (ready || (canBank && !cleared && d.T + payout >= goal)) return 'BANK TO WIN';
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
+    if (canBank && quote.hits?.length) return <span className="comboChain" key={quote.hits.join('.')}>
+      {quote.hits.includes('trio')&&<i aria-label="Relic set">◆</i>}
+      {['Jack','Queen','King'].map(rank=>quote.hits.includes(rank)&&<i key={rank}>{rank[0]}</i>)}
+      {quote.amp>1&&' ×'+Number(quote.amp.toFixed(2))}
+      {quote.extra>0&&' +'+quote.extra}
+    </span>;
     if (protect) return 'BANK +' + payout;
     if (path) return 'CROSS → ×' + overswingMultiplier(stepOverswing(s, tip, rules).deal);
     if (tip) return 'CROSS ZERO';
@@ -254,10 +262,10 @@ export function ForgeBoard({
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          <Score value={d.T} delay={335} emphasis={level === 1} gold /> / {goal.toLocaleString('en-US')}
+          {!!rules.comboLevel&&'✦ '}<Score value={d.T} delay={335} emphasis={level === 1} gold={!rules.comboLevel} format /> / {goal.toLocaleString('en-US')}
         </span>
       </div>
-      {!run.opening && <Loadout run={run} rules={rules} mirror={mirror} help={help}/>}
+      {!run.opening && <Loadout quote={quote} run={run} rules={rules} mirror={mirror} help={help}/>}
       <section className="instrument" ref={refs.meter}>
         <Furnace
           preview={preview}
@@ -296,9 +304,9 @@ export function ForgeBoard({
         >
           <small>MULTIPLIER</small>
         </Score>
-        =
-        <Score value={pot * multiplier} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
-          <small>PAYOUT</small>
+        {rules.comboLevel?'›':'='}
+        <Score value={rules.comboLevel?(quote.plain??0):pot * multiplier} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
+          <small>{rules.comboLevel?<><Coin/> GOLD</>:'PAYOUT'}</small>
         </Score>
       </div>
       <div className="tiers">
@@ -355,7 +363,7 @@ export function ForgeBoard({
               gate !== 3 && lesson ? handLesson() : 'YOUR HAND'
             ) : (
               <>
-                {d.crownBonus > 0 && 'CROWN +' + d.crownBonus + '%'}
+                {d.crownBonus > 0 && <span className="bankCrown" style={{'--charge':d.crownBonus+'%'}}>CROWN +{d.crownBonus}%</span>}
               </>
             )}
           </div>
@@ -385,6 +393,9 @@ export function ForgeBoard({
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
                   data-hand-card={id}
+                  data-return={(d.chain?.queen&&!d.chain.returned||
+                    (run.relicIds.includes('executioners_rhythm')&&d.relicState?.crosses===2&&!d.relicState.rhythmUsed))
+                    &&o.earnsSwing&&!o.snap||undefined}
                   aria-label={
                     label(id) +
                     ' ' +

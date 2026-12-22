@@ -8,7 +8,7 @@ import {curseView,forecast,nearEdge} from './overswingCurses.js';
 import React,{useState,useEffect,useLayoutEffect,useRef} from 'react';
 import {createPortal} from 'react-dom';
 import {bankCapacity} from './overswingRelics.js';
-import {overswingPot,bankBreakCard,rank,suit,signed,label,applySwing,overswingActions,overswingPayout,overswingMultiplier} from './engines.js';
+import {overswingPot,bankBreakCard,rank,suit,signed,label,applySwing,overswingActions,overswingQuote,overswingMultiplier} from './engines.js';
 import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
@@ -22,6 +22,7 @@ import GoldAmount,{GoldCoin} from './GoldCoin.jsx';
 import RevealedCards from './RevealedCards.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {revealOffer} from './overswingReveal.js';
+import {qualifyingBank} from './overswingCombos.js';
 import {overswingTension} from './overswingTension.js';
 import {pixelPendulumFrame,PENDULUM_FPS,PENDULUM_REGULAR_MS,PENDULUM_SNAP_MS} from './overswingPendulum.js';
 import {cardFlightResult,flipFlightPoints,bankCoinBurst,bankBurstPoints,summonFlightResult,summonFlightPoints} from './overswingFlipFlight.js';
@@ -52,7 +53,7 @@ function Outcome({e}){
   if(e.type==='summon')return <><b>SUMMONED {name(e.card)}</b> · {e.remaining} Royals left.</>;
   if(e.type==='carry')return <><b>CARRIED {name(e.card)}</b> into the next hand.</>;
   if(e.type==='wild')return <><b>WILD SHUFFLE!</b> Refreshed {e.replaced} ordinary hand cards.</>;
-  if(e.type==='bank')return <><b><GoldAmount value={e.points} prefix="+"/> BANKED</b>{e.taxPaid>0?<> · TAX <GoldAmount value={e.taxPaid} prefix="−"/></>:''}{e.crownBonus?' · CROWN +'+e.crownBonus+'%':''} · Hand limit {e.oldCap} → {e.newCap}. {e.dropped!=null?name(e.dropped)+' discarded. ':''}{e.refilled?.length?'Hand refilled.':''}</>;
+  if(e.type==='bank')return <><b>{e.plain!=null?'✦ +'+e.points:<GoldAmount value={e.points} prefix="+"/>} BANKED</b>{e.taxPaid>0?<> · TAX <GoldAmount value={e.taxPaid} prefix="−"/></>:''}{e.crownBonus?' · CROWN +'+e.crownBonus+'%':''} · Hand limit {e.oldCap} → {e.newCap}. {e.dropped!=null?name(e.dropped)+' discarded. ':''}{e.refilled?.length?'Hand refilled.':''}</>;
   if(e.snap&&e.shielded)return <><b>EMBER SHIELD!</b> SNAP contained: <b>{name(e.card)}</b>. Pot and ×{e.prevMultiplier} multiplier saved.</>;
   if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {val(e.from)} → {val(e.to)}. {e.recoveredBase>0?'Recovered '+e.recoveredBase+' Pot points.':'Lost '+e.lostPayout.toLocaleString('en-US')+' potential points.'}{e.recoveredCard!=null?' Recovered '+name(e.recoveredCard)+'.':''}</>;
   if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {val(e.from)} → 0. <b>{e.multiplier>1?'Kept ×'+e.multiplier+'.':'All multipliers reset to ×1.'}</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
@@ -412,11 +413,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const rules=isJourney?journeyRules(journey):{};
   const limit=rules.snapLimit||10;
   const bounds=curseView(d,rules);
-  const payout=overswingPayout(s,rules),multiplier=overswingMultiplier(d);
+  const quote=overswingQuote(s,rules),payout=quote.gain,multiplier=overswingMultiplier(d);
   const gateTarget=isJourney?journey.encounter.effectiveTarget:3000;
   const goalMet=isJourney&&d.T>=gateTarget;
-  const tension=overswingTension({deal:d,target:gateTarget,rules,payout,multiplier,shield:journey?.wildShieldArmed,
+  const baseTension=overswingTension({deal:d,target:gateTarget,rules,payout,multiplier,shield:journey?.wildShieldArmed,
     gateLevel:isJourney?(journey.levelNumber-1)*3+journey.encounterIndex+1:1});
+  const tension=goalMet||!quote.hits?.length?baseTension:
+    Math.min(1,baseTension+Math.min(.16,.04*quote.hits.length)*(journey?.wildShieldArmed ? .25 : 1));
   useEffect(()=>sound?.setTension(tension,{goalMet}),[tension,goalMet]);
   const total=s.dealTotals.reduce((a,b)=>a+b,0)+(s.status==='over'?0:d.T);
   const canFlip=legal.some(a=>a.type==='flip'),canBank=legal.some(a=>a.type==='bank');
@@ -541,16 +544,29 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         onClick={()=>dispatch({type:'summon'})}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="herald"/></span>
         <b>SUMMON</b>
+        {rules.comboLevel>0&&royalRemaining>0&&<span className="royalOrder" aria-hidden="true">
+          {d.royalQueue.map((id,i)=>{
+            const known=journey.knownRoyals?.[d.summonedRoyals.length+i];
+            return <i key={id}>{!i?nextRoyal:known||'·'}</i>;
+          })}
+        </span>}
         {guideScout&&<Finger/>}
         <small>{canSummon?<>{royalName} · {summonPrice?<GoldAmount value={summonPrice}/>:'FREE'}</>:summonHint}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
+        data-charged={canBank&&!!quote.hits?.length||undefined}
+        aria-label={rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
+          (canBank&&nextCap<d.handCap?(bankBreakCard(s,rules)!=null?', breaks one card':', loses one hand slot'):''):undefined}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK{isJourney&&canBank&&multiplier>1&&
           journey.mode==='campaign'&&d.T+payout<journey.encounter.effectiveTarget&&
           (journey.levelNumber<=5||d.bankCount>=2)&&
           <span className="bankReset" aria-label=" resets multiplier to one"> <i className="coachArrow" aria-hidden="true"/> ×1</span>}</b>
-        <small><GoldAmount value={payout} prefix="+"/></small>
+        <small>{rules.comboLevel?<span className="scoreQuote">✦ +{payout.toLocaleString('en-US')}</span>:<GoldAmount value={payout} prefix="+"/>}</small>
+        {rules.comboLevel>=12&&<span className="bankSeals" aria-hidden="true">
+          {[0,1,2].map(i=><i key={i} data-filled={i<(d.solids||0)%3||undefined}
+            data-next={i===(d.solids||0)%3&&quote.plain>=qualifyingBank||undefined}/>)}
+        </span>}
         {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
         {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAVED</em>}
       </button>
@@ -606,7 +622,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2>
       <button type="button" onClick={()=>setHelpOpen(false)}>CLOSE ×</button></div>
     <div className="rulebook">
-      <p>Bank enough Gold to clear each gate. After reaching the goal, finish the gate or stay to earn more.</p>
+      {rules.comboLevel?<p>BANK to fill the ✦ goal. The coin amount is your Gold before summon fees. Relics and Royals can multiply points. Finish the gate to collect your Gold.</p>:
+        <p>Bank enough Gold to clear each gate. After reaching the goal, finish the gate or stay to earn more.</p>}
       <details open>
         <summary>FLIP · STEER · BANK</summary>
         <p><b>FLIP</b> draws from the deck into your Pot.</p>
@@ -704,7 +721,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
     canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
     bank={bank} steer={doSteer} finishGate={()=>dispatch({type:'finishGate'})}
-    pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
+    quote={quote} pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
     <span className="os8-flip-a11y" role="status">{journey.opening&&!s.lastAction?"Tap FLIP":<Outcome e={s.lastAction}/>}</span>
   </ForgeBoard>
     {effects}

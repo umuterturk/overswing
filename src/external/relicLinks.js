@@ -1,8 +1,8 @@
-import {builds} from '../premium/codex.js';
+import {builds} from '../premium/builds.js';
 import {LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 
-// These combinations share a useful tactic. Highlighting a connection never
-// modifies a score or promises an extra bonus for a set.
+// Tactical pairs are suggestions. Only a completed set with an active
+// family contributes the extra campaign multiplier.
 const tactics = [
   ['Swing the Queen across zero', 'queens_gambit', 'twin_blades', 'executioners_rhythm', 'sharpened_edge'],
   ['Scout a safe FLIP streak', 'jacks_lantern', 'burning_fuse', 'heart_of_the_furnace', 'bloodlust'],

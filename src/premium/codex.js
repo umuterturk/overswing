@@ -1,35 +1,52 @@
-// A combination is discovered by actually carrying its items together.
-// No invisible set bonuses. Each item keeps its normal engine effect.
-export const builds=[
-  ['The Oracle','jacks_lantern jackpot_spark heart_of_the_furnace','Scout the deck before you commit to a long streak of flips.'],
-  ['Golden King','golden_idol compound_interest eternal_crown','Save your crown for the third bank.'],
-  ['Void Walker','mirror_shard hollow_bell the_black_sun','Aim for zero, then set up a crossing.'],
-  ['Court Assassin','queens_gambit twin_blades executioners_rhythm','Use the Queen to complete a chain of crossings.'],
-  ['Risen Ash','ashen_remains vengeful_spirit phoenix_heart','After a snap, cross early to rebuild your swing.'],
-  ['The High Wire','burning_fuse bloodlust devils_bargain','Build a flip streak inside a tighter limit.'],
-  ['Safecracker','merchants_coin vault_seal smugglers_pocket','Make two early banks to protect your hand.'],
-  ['Iron Choir','bone_collector steady_hand crimson_resonance','Steer for suit matches. Even discards can help.'],
-  ['The Blood Court','royal_bloodline herald queens_gambit','Play your Royals early to strengthen later banks.'],
-  ['Crossfire','swing_coil sharpened_edge twin_blades','Start a crossing chain from the rim.'],
-  ['Second Burial','grave_robber vengeful_spirit steady_hand','Take back a card and steer into the next crossing.'],
-  ['Event Horizon','philosophers_stone the_black_sun hollow_bell','Land on zero with a powerful multiplier, then cross.']
-].map(([name,keys,hint])=>({name,ids:keys.split(' '),hint}));
+import {HEROES} from '../external/overswingEncounters.js';
+import {CHAPTERS,storyChapter} from './story.js';
+import {builds} from './builds.js';
+
+export {builds};
+export const masteryChapters=CHAPTERS.slice(2);
+
+// A boss win can light one mark even when the player skipped every relic.
+// The encounter's challenge counter resets on retries, so a failed attempt
+// cannot supply charges towards the winning attempt.
+function recordMastery(mastery,run){
+  if(!run.campaign||run.mode!=='campaign'||run.phase!=='won'||run.encounterIndex!==2)return mastery;
+  const chapter=storyChapter(run.levelNumber);
+  if(!masteryChapters.includes(chapter))return mastery;
+  const hero=HEROES.find(h=>h.id===run.heroId);
+  if(!hero||run.encounter?.challenge?.heroCount!==hero.limit)return mastery;
+  const marks=mastery?.[hero.id]||[];
+  return marks.includes(chapter.numeral)?mastery:{...mastery,[hero.id]:[...marks,chapter.numeral]};
+}
 
 export function chronicle(profile,run,score){
-  if(!run?.relicIds?.length)return profile;
+  if(!run)return profile;
   const old=profile.codex||{}, key=run.runId;
+  const mastery=recordMastery(old.mastery,run);
   const stats={...old.stats};
-  let changed=false;
-  for(const id of run.relicIds){
+  let updated=false;
+  for(const id of run.relicIds||[]){
     const previous=stats[id]||{};
     if(previous.last===key&&previous.best>=score)continue;
-    changed=true;
+    updated=true;
     stats[id]={last:key,count:(previous.count||0)+(previous.last===key?0:1),
       best:Math.max(previous.best||0,score)};
   }
-  if(!changed)return profile;
-  const found=builds.filter(b=>b.ids.every(id=>run.relicIds.includes(id))).map(b=>b.name);
-  return {...profile,codex:{stats,found:[...new Set([...(old.found||[]),...found])]}};
+
+  // Run score changes on settlement. A BANK can beat a record mid-gate,
+  // while that score is unchanged. Store actual points, never a preview.
+  const action=run.encounter?.engineState?.lastAction;
+  const points=action?.type==='bank'?action.points:0;
+  if(!updated&&mastery===old.mastery&&!points)return profile;
+  const sets=builds.filter(b=>b.ids.every(id=>run.relicIds?.includes(id)));
+  let bestBanks=old.bestBanks;
+  for(const {name} of sets){
+    if(points>(bestBanks?.[name]?.points||0)){
+      bestBanks={...bestBanks,[name]:{points,mode:run.mode,level:run.levelNumber}};
+    }
+  }
+  if(!updated&&mastery===old.mastery&&bestBanks===old.bestBanks)return profile;
+  const found=[...new Set([...(old.found||[]),...sets.map(b=>b.name)])];
+  return {...profile,codex:{...old,stats,found,mastery,bestBanks}};
 }
 
 export const lore={

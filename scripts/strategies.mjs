@@ -5,7 +5,7 @@ import {journeyActions,journeyRules,
   journeyCanUseWild,starterOptions} from '../src/external/overswingJourney.js';
 
 export const styles=['random','flip','cautious','swing','adaptive'];
-function choose(run,style,rng,assisted){
+function choose(run,style,rng,assisted,holdRoyal){
   const {engineState:s,effectiveTarget}=run.encounter,d=s.deal;
   const rules=journeyRules(run),limit=rules.snapLimit||10;
   const legal=journeyActions(run);
@@ -28,15 +28,15 @@ function choose(run,style,rng,assisted){
   const safeAt=x=>x>=view.left&&x<=view.right;
   const safe=legal.filter(a=>a.type==='steer'&&safeAt(to(a)));
   const cross=safe.filter(a=>to(a)*d.S<0);
-  const payout=overswingPayout(s,rules);
+  const exact=overswingPayout(s,rules),payout=exact/(rules.factor||1);
   const risk=Math.abs(d.S);
   const scout=d.scoutNext==null?null:forecast(view,d.S,signed(d.scoutNext)).S;
   const avoid=scout!==null&&!safeAt(scout);
   const adaptive=style==='adaptive';
   const profitable=style==='swing'||adaptive;
   const threshold={flip:260,cautious:120,swing:740,adaptive:1000}[style];
-  if(bank&&d.T+payout>=effectiveTarget)return play(bank);
-  if(summon)return play(summon);
+  if(bank&&d.T+exact>=effectiveTarget)return play(bank);
+  if(summon&&!holdRoyal)return play(summon);
   if(bank&&(payout>=threshold||(d.crownBonus&&payout>=250)))return play(bank);
   if(adaptive&&flip&&scout!==null&&scout*d.S<0&&!avoid)return play(flip);
   if(cross.length&&(style!=='flip'||rng()<.52)){
@@ -62,7 +62,7 @@ function choose(run,style,rng,assisted){
     safe.sort((a,b)=>(Math.abs(to(a))||20)-(Math.abs(to(b))||20))[0]);
   return play(bank||flip||pick(legal));
 }
-export function strategyCommand(run,style,rng,assisted){
+export function strategyCommand(run,style,rng,assisted,holdRoyal=false){
   const level=run.levelNumber;
   let cmd;
   if(run.phase==='choosing_relic'){
@@ -73,6 +73,6 @@ export function strategyCommand(run,style,rng,assisted){
       else if(run.trialRelic)cmd={type:'EQUIP_TRIAL'};
       else if(assisted&&preferred)cmd={type:'BUY_RELIC',relicId:preferred};
       else cmd={type:'SKIP_RELIC'};
-  }else cmd=choose(run,style,rng,assisted);
+  }else cmd=choose(run,style,rng,assisted,holdRoyal);
   return cmd;
 }

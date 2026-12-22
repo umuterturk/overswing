@@ -55,7 +55,7 @@ export function bankCoinCount(points){
 }
 export function bankCoinBurst(action){
   if(action?.type!=='bank')return null;
-  const amount=Number(action.points);
+  const amount=Number(action.plain??action.points);
   const count=bankCoinCount(amount);
   return count?{amount,count}:null;
 }

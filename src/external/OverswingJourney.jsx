@@ -7,7 +7,7 @@ import {available,debugStart,victories,catalog} from '../studio/catalog.js';
 import {Cinematic} from '../studio/Cinematic.jsx';
 import {simulate} from '../studio/simulator.js';
 import Hall,{TrialResult} from '../premium/Hall.jsx';
-import {bossFor} from './overswingEncounters.js';
+import {bossFor,encounterDescription} from './overswingEncounters.js';
 import {gameSession} from '../premium/showcase.js';
 import {builds,chronicle} from '../premium/codex.js';
 import {startChallenge,journeyGateGoal,journeyRerollPrice} from './overswingJourney.js';
@@ -36,6 +36,7 @@ import useOverswingSound from './useOverswingSound.js';
 import OverswingSoundControls from './OverswingSoundControls.jsx';
 import {potCrackForAction} from './overswingFeedback.js';
 import GoldAmount from './GoldCoin.jsx';
+import {comboLevel,goalFactor} from './overswingCombos.js';
 import OverswingPurchaseFlight from './OverswingPurchaseFlight.jsx';
 import {purchaseFlightPoints} from './overswingPurchaseGeometry.js';
 import {campaignNextLevel,campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
@@ -96,7 +97,7 @@ function Recap({run,onMenu,onReplay}){
     <div className="ashesRows">{run.completedEncounters.map((row,i)=>
       <div key={row.id} className={row.passed?'passed':'missed'}>
         <span>GATE {i+1}</span>
-        <span><GoldAmount value={row.finalScore}/> / {row.target}</span>
+        <span>{row.coin!=null?'✦ '+row.finalScore:<GoldAmount value={row.finalScore}/>} / {row.target}</span>
       </div>)}
     </div>
     {run.goldSpent>0&&<small>REVEALS {run.revealGoldSpent||0} · RETRIES {run.retryGoldSpent} · REROLLS {run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}</small>}
@@ -121,9 +122,11 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
     <OutcomeArt scene="broken" ignite={reigniting}/>
     <small>{run.mode==='daily'?'DAILY TRIAL':run.mode==='endless'?'WAVE '+run.wave:'LEVEL '+run.levelNumber} · GATE {run.encounterIndex+1} OF 3</small>
     <h1 aria-live="polite">{reigniting?'THE FORGE REKINDLES':'THE FLAME FADES'}</h1>
-    <h2><GoldAmount value={last.finalScore}/> / {last.target}</h2>
+    <h2>{last.coin!=null?'✦ '+last.finalScore:<GoldAmount value={last.finalScore}/>} / {last.target}</h2>
     <small className="shortfall">{resultFacts(run).gap.toLocaleString('en-US')} SHORT OF TARGET</small>
-    <p>{tip}</p>
+    {run.encounter.missed?<p className="missedBank" aria-label={'Last missed bank, '+run.encounter.missed+' points before SNAP'}>
+      <span>BANK ✦ +{run.encounter.missed.toLocaleString('en-US')}</span> <i aria-hidden="true">›</i> SNAP
+    </p>:<p>{tip}</p>}
     <div className="ashesRows">
       <div><span>{run.campaign?'YOUR GOLD':'TRIAL GOLD'}</span>
       <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></div>
@@ -444,7 +447,7 @@ function Campaign({fullView,debug,simulation,reset}){
   if(scene)return null;
   if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
     gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
-  if(['codex','heroes','trials'].includes(view))return <Hall view={view} profile={progress}
+  if(['codex','heroes','trials'].includes(view))return <Hall sound={sound} view={view} profile={progress}
     frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
     onSelect={heroId=>{setProgress(old=>({...old,heroId}));setView('map');}}/>;
   if(view==='market')return <OverswingMarket progress={progress}
@@ -532,8 +535,8 @@ function Campaign({fullView,debug,simulation,reset}){
     {screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!scene&&!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
-        direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {boss.description}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}
-          {campaignRuleLabels(campaignLevel(run.levelNumber),bossConfig(run,gate-1)).join(' · ')} · TARGET <GoldAmount value={journeyGateGoal(run,gate-1)}/></span>}
+        direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {encounterDescription(boss,goalFactor(comboLevel(run),2))}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}
+          {campaignRuleLabels(campaignLevel(run.levelNumber),bossConfig(run,gate-1)).join(' · ')} · TARGET {comboLevel(run)?'✦ '+journeyGateGoal(run,gate-1):<GoldAmount value={journeyGateGoal(run,gate-1)}/>}</span>}
         onContinue={()=>{sound.unlock();if(direct){skip();return;}sound.setAtmosphere('menu');setBriefingReady(true);}}
         onBack={()=>askExit()}>
         {!direct&&<OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}

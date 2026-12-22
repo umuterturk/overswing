@@ -6,7 +6,7 @@ import {styles,strategyCommand} from './strategies.mjs';
 const count=Number(process.argv[2]||500),first=Number(process.argv[3]||1);
 function attempt(seed,level,style,assisted,stats){
   let run=level===1?startOpening(seed):assisted?levelPreview('?level='+level,seed).run:
-    startJourney(seed,0,level,[],{campaign:true});
+    startJourney(seed,0,level,[],{campaign:true,scoringVersion:1});
   const rng=seeded(journeySeed(seed,0,'policy'));
   for(let moves=0;moves<240;moves++){
     const cmd=strategyCommand(run,style,rng,assisted);

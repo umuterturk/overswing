@@ -3,6 +3,7 @@ import {seeded,signed,overswingPayout} from '../src/external/engines.js';
 import {royalRank,ROYAL_PRICES,ROYAL_MARKET_LEVEL} from '../src/external/overswingRoyals.js';
 import {LAST_FLAME_RELICS as relic} from '../src/external/overswingJourneyContent.js';
 import * as J from '../src/external/overswingJourney.js';
+import {linkedRelic} from '../src/external/relicLinks.js';
 import {strategyCommand} from './strategies.mjs';
 import {revealOffer} from '../src/external/overswingReveal.js';
 import {CURSES,curseView,forecast} from '../src/external/overswingCurses.js';
@@ -11,6 +12,11 @@ const sweep=process.argv[5]==='sweep';
 const live=process.argv[5]==='live';
 const plan=!sweep&&!live&&process.argv[5]?JSON.parse(readFileSync(process.argv[5])):{};
 const [style,N,start]=process.argv.slice(2);
+// Keep ordinary playing styles unchanged for matched comparisons. An optional
+// second pass tests responding to the public Royal order and visible set links.
+const informed=process.argv[6]==='informed';
+const legacy=process.argv[6]==='legacy';
+assert(process.argv[6]===undefined||informed||legacy);
 assert(Number.isSafeInteger(+N)&&+N>0&&Number.isSafeInteger(+start)&&+start>0);
 if(!sweep)for(const config of Object.values(plan))assert(CURSES.includes(config.id));
 const [base,focus,reserve,early,refresh,retry,stock,hero]={
@@ -29,12 +35,26 @@ function choose(r,rng){
  if(r.phase==='choosing_relic'&&!r.trialRelic&&!r.wildRewardAvailable){
  const ids=r.offeredRelicIds;if(!ids.length)return {type:'SKIP_RELIC'};
  const match=id=>relic[id].archetype===focus;
+ if(informed&&l>=6){
+   const finish=ids.find(id=>linkedRelic(id,r.relicIds)?.complete);
+   if(finish)return {type:'BUY_RELIC',relicId:finish};
+ }
  const price=J.journeyRerollPrice(r);
  if(refresh&&price&&!r.rerollCount&&!ids.some(match)&&gold>=reserve+price)return {type:'REROLL_RELICS'};
  const score=id=>4*match(id)+({common:0,rare:1,epic:2}[relic[id].rarity])+r.relicIds.filter(x=>relic[x].archetype===relic[id].archetype).length;
  return {type:'BUY_RELIC',relicId:[...ids].sort((a,b)=>score(b)-score(a))[0]};
  }
- const c=strategyCommand(r,base,rng,true);
+ let hold=false;
+ if(informed&&r.phase==='playing'){
+   const state=r.encounter.engineState,d=state.deal;
+   if(r.knownRoyals?.[d.summonedRoyals.length]==='K'&&J.journeyActions(r).some(a=>a.type==='summon')){
+     const rules=J.journeyRules(r),bounds=curseView(d,rules),amount=overswingPayout(state,rules);
+     const canCross=d.hand.some(x=>x<40&&forecast(bounds,d.S,signed(x)).crossed);
+     hold=!d.pot.length||d.plays<2||(d.relicState?.crosses>0&&canCross&&amount<500)||
+       amount<({Saver:210,Adaptive:210,Patient:65,Flipper:110,Royalist:200}[style]);
+   }
+ }
+ const c=strategyCommand(r,base,rng,true,hold);
  if(r.phase!=='playing')return c;
  const s=r.encounter.engineState,d=s.deal,rules=J.journeyRules(r),view=curseView(d,rules);
  if(c.action?.type==='flip'||c.wildId==='polarity'){
@@ -58,7 +78,7 @@ for(let i=+start;i<+start+ +N;i++){
  let p=J.EMPTY_JOURNEY_PROGRESS;
  for(let l=1;l<=30;l++){
  const m={style,i,l,opening:p.lifetimeGold,won:0,starts:0,f1:0,f2:0,f3:0,firstFail:0,gross:0,royals:0,tactics:0,fees:0,retries:0,refresh:0,reveal:0,actions:0,paid:0,unable:0,flip:0,steer:0,bank:0,summon:0,J:0,Q:0,K:0,crown:0,shield:0,shuffle:0,polarity:0,mirror:0,snaps:0,recovery:0,low:0};
- let forked=false; m.min=Infinity;const picks={},triggers={};
+ m.peak=0;m.goals=[];m.hits={};m.bossAttempts=0;let forked=false; m.min=Infinity;const picks={},triggers={};
  for(let a=0;a<10&&!m.won;a++){
  m.starts++;
  if(early)for(const id of ['Q','K'])if(l>=ROYAL_MARKET_LEVEL[id]&&!p.ownedRoyalIds.includes(id)&&p.lifetimeGold>=ROYAL_PRICES[id]+reserve){
@@ -71,6 +91,11 @@ for(let i=+start;i<+start+ +N;i++){
  const seed=10000000+i*1000+l*20+a;
  const h=l>=(hero==='oracle'?5:8)?hero:'warden';
  let r=l===1?J.startOpening(seed):J.resetJourneyAtLevel(p,null,l,seed,h).run;
+ if(legacy&&l>=6){
+   assert.equal(r.phase,'choosing_relic');
+   delete r.scoringVersion;
+   r.encounter.effectiveTarget=J.journeyGateGoal(r,0);
+ }
  const policySeed=J.journeySeed(seed,0,'behaviour');
  if(l>=16&&!live)r={...r,bossConfig:plan[l]??null};
  const random=seeded(policySeed);
@@ -104,6 +129,16 @@ for(let i=+start;i<+start+ +N;i++){
  if(c.type==='USE_WILD')m[c.wildId]++;
  if(c.type==='MIRROR')m.mirror++;
  if(['PLAY','MIRROR','USE_WILD'].includes(c.type))m.actions++;
+ if(r.phase==='playing'){
+ const gate=r.encounterIndex;
+ m.goals[gate]??=r.encounter.effectiveTarget;
+ if(c.action?.type==='bank'){
+ const event=n.encounter.engineState.lastAction;
+ assert.equal(event.points,overswingPayout(r.encounter.engineState,J.journeyRules(r)));
+ if(gate===2&&!m.bossAttempts)m.peak=Math.max(m.peak,event.points);
+ for(const hit of event.hits||[])m.hits[hit]=(m.hits[hit]||0)+1;
+ }
+ }
  if(c.action){
  const t=c.action.type;m[t]=(m[t]||0)+1;
  const d=r.encounter.engineState.deal;
@@ -113,8 +148,9 @@ for(let i=+start;i<+start+ +N;i++){
  if(n.completedEncounters.length>r.completedEncounters.length){
  const e=n.completedEncounters.at(-1);
  if(n.encounter.recoveryTier)m.recovery++;
+ if(r.encounterIndex===2)m.bossAttempts++;
  m.snaps+=e.snaps;
- if(e.passed){m.gross+=e.finalScore;m.fees+=e.summonFee||0;}
+ if(e.passed){m.gross+=e.coin??e.finalScore;m.fees+=e.summonFee||0;}
  else{m['f'+(r.encounterIndex+1)]++;m.firstFail||=r.encounterIndex+1;
  if(J.journeyRetryPrice(n)>J.journeyGoldBalance(n))m.unable++;}
  for(const [id,v] of Object.entries(n.encounter.relicUses))triggers[id]=(triggers[id]||0)+v;

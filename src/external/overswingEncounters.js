@@ -26,7 +26,7 @@ export function encounterRules(run,rules){
   const d=engineState.deal;
   if(d.T>=effectiveTarget||!d.pot.length||d.handCap<=2||
      (d.bankCount===1&&run.relicIds.includes('smugglers_pocket'))||
-     overswingPayout(engineState,rules)<200)return rules;
+     overswingPayout(engineState,rules)<200*(rules.factor||1))return rules;
   return {...rules,bankCapacityLoss:0,wardenGuard:true};
 }
 
@@ -39,68 +39,78 @@ const discard=a=>safe(a)&&a.destination==='discard';
 // The high-pressure fights offer a way to break the curse by playing differently.
 const bindings=[
   null,null, // Level 1 is the scripted lesson
-  ['Cold Spark','First crossing cuts the goal by 45.',1,a=>a.swung&&-45],
-  ['Horns','First 2 crossings from ±5 or farther cut the goal by 40 each.',2,
+  ['Cold Spark',goal=>`First crossing cuts the goal by ${goal(-45)}.`,1,a=>a.swung&&-45],
+  ['Horns',goal=>`First 2 crossings from ±5 or farther cut the goal by ${goal(-40)} each.`,2,
     a=>a.swung&&Math.abs(a.from)>=5&&-40],
-  ['Kindling','First 3 safe FLIPs in a row cut the goal by 90.',1,
+  ['Kindling',goal=>`First 3 safe FLIPs in a row cut the goal by ${goal(-90)}.`,1,
     (a,b,s)=>s.flips===3&&-90],
-  ['Copper Toll','First BANK raises the goal by 50 below 200, or cuts it by 50 at 200+.',1,
-    a=>isBank(a)&&(a.points<200?50:-50)],
-  ['Bone Pile','First 3 discarded STEERs without a SNAP raise the goal by 25 each.',3,a=>discard(a)&&25],
-  ['Loose Link','First Zero Break cuts the goal by 120.',1,a=>a.zeroBreak&&-120],
-  ['Red Bet','First 3 safe FLIPs landing above zero each raise the goal by 35.',3,
+  ['Copper Toll',goal=>`First BANK raises the goal by ${goal(50)} below 200, or cuts it by ${goal(-50)} at 200+.`,1,
+    a=>isBank(a)&&((a.plain??a.points)<200?50:-50)],
+  ['Bone Pile',goal=>`First 3 discarded STEERs without a SNAP raise the goal by ${goal(25)} each.`,3,a=>discard(a)&&25],
+  ['Loose Link',goal=>`First Zero Break cuts the goal by ${goal(-120)}.`,1,a=>a.zeroBreak&&-120],
+  ['Red Bet',goal=>`First 3 safe FLIPs landing above zero each raise the goal by ${goal(35)}.`,3,
     a=>a.type==='flip'&&safe(a)&&a.to>0&&35],
-  ['Hoard','Your second BANK cuts the goal by 120.',1,(a,b)=>isBank(a)&&b.bankCount===1&&-120],
-  ['Hot Iron','First 3 safe landings at ±8 or farther raise the goal by 40 each.',3,
+  ['Hoard',goal=>`Your second BANK cuts the goal by ${goal(-120)}.`,1,(a,b)=>isBank(a)&&b.bankCount===1&&-120],
+  ['Hot Iron',goal=>`First 3 safe landings at ±8 or farther raise the goal by ${goal(40)} each.`,3,
     a=>safe(a)&&Math.abs(a.to)>=8&&40],
-  ['The Blade','Cross twice in a row to cut the goal by 60. Twice per gate.',2,
+  ['The Blade',goal=>`Cross twice in a row to cut the goal by ${goal(-60)}. Twice per gate.`,2,
     (a,b,s)=>s.crosses>0&&s.crosses%2===0&&-60],
-  ['Ash Crown','First 3 BANKs from below zero raise the goal by 50 each.',3,
+  ['Ash Crown',goal=>`First 3 BANKs from below zero raise the goal by ${goal(50)} each.`,3,
     (a,b)=>isBank(a)&&b.S<0&&50],
 
-  ['Dive','First 3 crossings to negative positions cut the goal by 45 each.',3,a=>a.swung&&a.to<0&&-45],
-  ['Undertow','Every third FLIP raises the goal by 35, up to 5 times.',5,
+  ['Dive',goal=>`First 3 crossings to negative positions cut the goal by ${goal(-45)} each.`,3,a=>a.swung&&a.to<0&&-45],
+  ['Undertow',goal=>`Every third FLIP raises the goal by ${goal(35)}, up to 5 times.`,5,
     (a,b)=>a.type==='flip'&&(b.flips+1)%3===0&&35],
-  ['Death Knell','Land on zero twice to cut the goal by 180.',1,
+  ['Death Knell',goal=>`Land on zero twice to cut the goal by ${goal(-180)}.`,1,
     (a,b,s)=>a.zeroBreak&&s.zeros===2&&-180],
-  ['Harmony','First 2 Resonance matches each cut the goal by 80.',2,a=>a.resonanceGained>0&&-80],
-  ['Blue Veil','First 3 safe landings at ±1 raise the goal by 45 each.',3,
+  ['Harmony',goal=>`First 2 Resonance matches each cut the goal by ${goal(-80)}.`,2,a=>a.resonanceGained>0&&-80],
+  ['Blue Veil',goal=>`First 3 safe landings at ±1 raise the goal by ${goal(45)} each.`,3,
     a=>safe(a)&&Math.abs(a.to)===1&&45],
-  ['Riptide','First 3 crossings from ±6 or farther cut the goal by 55 each.',3,a=>deep(a)&&-55],
+  ['Riptide',goal=>`First 3 crossings from ±6 or farther cut the goal by ${goal(-55)} each.`,3,a=>deep(a)&&-55],
 
-  ['Blood Trail','First 3 back-to-back FLIPs raise the goal by 40 each.',3,
+  ['Blood Trail',goal=>`First 3 back-to-back FLIPs raise the goal by ${goal(40)} each.`,3,
     (a,b,s)=>a.type==='flip'&&s.previous==='flip'&&40],
-  ['Bridge Toll','First 3 BANKs with fewer than 4 pot cards raise the goal by 55 each.',3,
+  ['Bridge Toll',goal=>`First 3 BANKs with fewer than 4 pot cards raise the goal by ${goal(55)} each.`,3,
     (a,b)=>isBank(a)&&b.pot.length<4&&55],
-  ['Slipknot','First 3 STEERs out of zero cut the goal by 45 each if safe.',3,
+  ['Slipknot',goal=>`First 3 STEERs out of zero cut the goal by ${goal(-45)} each if safe.`,3,
     (a,b)=>a.type==='steer'&&safe(a)&&b.S===0&&-45],
-  ['Stone Skin','First BANK cuts the goal by 160 at 400+ or raises it by 60 below.',1,
-    a=>isBank(a)&&(a.points>=400?-160:60)],
-  ['Hammerfall','First 3 STEER crossings right after a FLIP cut the goal by 55 each.',3,
+  ['Stone Skin',goal=>`First BANK cuts the goal by ${goal(-160)} at 400+ or raises it by ${goal(60)} below.`,1,
+    a=>isBank(a)&&((a.plain??a.points)>=400?-160:60)],
+  ['Hammerfall',goal=>`First 3 STEER crossings right after a FLIP cut the goal by ${goal(-55)} each.`,3,
     (a,b,s)=>a.type==='steer'&&a.swung&&s.previous==='flip'&&-55],
-  ['Three Locks','First 3 deposits of rank 7+ without crossing each add 60 to the goal.',3,
+  ['Three Locks',goal=>`First 3 deposits of rank 7+ without crossing each add ${goal(60)} to the goal.`,3,
     a=>safe(a)&&a.addedToPot>=7&&(a.swung?0:60)],
 
-  ['Tribute','First safe Royal STEER cuts the goal by 140.',1,
+  ['Tribute',goal=>`First safe Royal STEER cuts the goal by ${goal(-140)}.`,1,
     a=>safe(a)&&a.type==='steer'&&a.card>=40&&-140],
-  ['Slow Burn','First 3 BANKs with at least 5 pot cards cut the goal by 65 each.',3,
+  ['Slow Burn',goal=>`First 3 BANKs with at least 5 pot cards cut the goal by ${goal(-65)} each.`,3,
     (a,b)=>isBank(a)&&b.pot.length>=5&&-65],
-  ['Mirror','First 2 crossings landing as far from zero as they started cut the goal by 95 each.',2,
+  ['Mirror',goal=>`First 2 crossings landing as far from zero as they started cut the goal by ${goal(-95)} each.`,2,
     a=>a.swung&&a.from===-a.to&&-95],
-  ['Carrion','Every third discarded STEER without a SNAP adds 80 to the goal. Twice per gate.',2,
+  ['Carrion',goal=>`Every third discarded STEER without a SNAP adds ${goal(80)} to the goal. Twice per gate.`,2,
     (a,b,s)=>discard(a)&&s.discards%3===0&&80],
-  ['Red Throne','First 3 nonzero BANKs change the goal by −60 above zero or +60 below.',3,
+  ['Red Throne',goal=>`First 3 nonzero BANKs change the goal by −${goal(-60)} above zero or +${goal(60)} below.`,3,
     (a,b)=>isBank(a)&&b.S!==0&&-60*Math.sign(b.S)],
-  ['Final Toll','First 4 crossings change the goal by −75 each. Repeat the same crossing type for +50 instead.',4,
+  ['Final Toll',goal=>`First 4 crossings change the goal by −${goal(-75)} each. Repeat the same crossing type for +${goal(50)} instead.`,4,
     (a,b,s)=>a.swung&&(s.lastCross===a.type?50:-75)]
 ];
 
 const bosses=bindings.map((entry,level)=>{
   if(!entry)return null;
-  const [name,description,limit,trigger]=entry;
-  return Object.freeze({id:'boss-'+level,name,description,limit,trigger});
+  const [name,describe,limit,trigger]=entry;
+  return Object.freeze({id:'boss-'+level,name,description:describe(Math.abs),describe,limit,trigger});
 });
 export const bossFor=level=>bosses[level]??null;
+
+// Signed deltas round the same way as resolution. Thresholds that check
+// ordinary Gold (Copper Toll / Stone Skin) retain their original values.
+export function encounterDescription(entry,factor=1){
+  if(factor===1)return entry.description;
+  const goal=delta=>Math.abs(Math.round(delta*factor));
+  if(entry.describe)return entry.describe(goal);
+  return entry.description.replace('200+ that',Math.ceil(200*factor)+'+ that')
+    .replace('goal by '+entry.amount,'goal by '+goal(-entry.amount));
+}
 
 function streaks(old,a){
   return {
@@ -144,6 +154,7 @@ export function resolveEncounter(run,engine,effectiveTarget,rules={}){
     bossCount++;
     delta+=price;
   }
+  delta=Math.round(delta*(rules.factor||1));
   const source=[fired&&hero.name,price&&boss.name].filter(Boolean).join(' + ');
   const feedback=source?source+' · '+(delta>0?'+':'')+delta+' goal':'';
   const challenge={...s,previous:a.type,lastCross:a.swung?a.type:s.lastCross,heroCount,bossCount,feedback};

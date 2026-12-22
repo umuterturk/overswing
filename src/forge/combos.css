@@ -1,0 +1,141 @@
+/* The preview uses the existing medallions, card fan and engraved BANK
+   surface. Their hit areas and the size of the board stay fixed. */
+.machine .loadout-bar .loadout-slot[data-charge=half] {
+  border-top-color: #ffd675;
+  border-left-color: #ffab32;
+  box-shadow: inset 1.1cqw .9cqw 2cqw #fc7e1f80, 0 0 .6cqw #4a1205;
+}
+.machine .loadout-bar .loadout-slot[data-charge=full] {
+  border-color: #ffed9a;
+  background: radial-gradient(#643821, #1b0706 60%, #ef8f25);
+  box-shadow: 0 0 1cqw #ffaf32, 0 0 3cqw #ff6a1670, inset 0 0 1.7cqw #ffb83f;
+}
+.machine .loadout-bar .loadout-slot[data-charge=full]::after {
+  content: '✦';
+  position: absolute;
+  top: -8%;
+  right: -5%;
+  color: #fff3ae;
+  text-shadow: 0 0 .6cqw #9d3104, 0 0 .8cqw #ffab22;
+  font: 4.3cqw/1 Georgia, serif;
+}
+.machine.board .math > span:last-child small .mint {
+  display: inline-block;
+  font-size: inherit;
+  height: .91em;
+  width: .91em;
+  vertical-align: -.05em;
+}
+.machine .comboChain, .machine .scoreQuote {
+  font: 4.2cqw/1 Forge;
+  color: #fff0a4;
+  white-space: nowrap;
+  text-shadow: 0 0 1.2cqw #c65c18;
+}
+.machine .comboChain i {font-style: normal; color: #ffc8ff; margin-right: .6cqw}
+.machine .scoreQuote {font: 4cqw/1 var(--slab)}
+.machine .os8-bank[data-charged] .scoreQuote {
+  text-shadow: 0 0 .5cqw #ff9432, 0 0 1.5cqw #ffc042;
+  color: #fff9df;
+}
+.machine .os8-actions button .royalOrder,
+.machine .os8-actions button .bankSeals {
+  display: flex;
+  gap: .9cqw;
+  align-items: center;
+  position: absolute;
+  top: 11%;
+  right: 10%;
+  pointer-events: none;
+}
+.machine .os8-actions button .royalOrder {
+  flex-direction: column;
+  right: 12%;
+  gap: 0;
+  top: 8%;
+}
+.royalOrder i {
+  background: #2c0724;
+  color: #ddaadb;
+  font: 3cqw/.9 Forge;
+  width: 3cqw;
+  text-align: center;
+  border-inline: 1px solid #b47b4c;
+}
+.royalOrder i:first-child {color:#ffe2a4; box-shadow:0 0 .85cqw #fc8c34}
+.machine .os8-actions button .bankSeals {
+  top: 27%;
+  right: 11%;
+  flex-direction: column;
+}
+.bankSeals i {
+  width: 1.8cqw;
+  height: 1.8cqw;
+  border: 1px solid #ffce77;
+  background:#301308;
+  transform: rotate(45deg);
+}
+.bankSeals i[data-filled] {background:#ffbd3b; box-shadow:0 0 1cqw #ff7d1d}
+.bankSeals i[data-next] {background:#fff5b1; box-shadow:0 0 1.1cqw .2cqw #ffbb31}
+.machine .bankCrown {
+  display:block;
+  background:linear-gradient(90deg,#ffcc4d var(--charge),#8c4b29 var(--charge)) bottom/100% 1px no-repeat;
+}
+.machine.board .fan .paper[data-return] {
+  outline: .5cqw solid #f1b6ff;
+  box-shadow: 0 0 2.5cqw #c974ef;
+}
+.loadout-sheet .loadout-line .familyDetail {
+  display:block;
+  font:inherit;
+  line-height:1.22;
+  white-space:normal;
+  color:#ffda91;
+  margin-top:.3em;
+}
+.forge .missedBank {color:#ff986c; font-family:var(--slab)}
+.missedBank span {color:#ffdb99}
+.missedBank i {font-style:normal; margin:0 .6em}
+@media (prefers-reduced-motion: no-preference) {
+  .loadout-slot[data-charge=full]::after {animation:relicIgnite .54s ease-out}
+  .machine .comboChain, .machine .scoreQuote {display:inline-block}
+  .machine .comboChain {animation:linkSettle .33s ease-out}
+  .bankSeals i[data-next] {animation:sealReady 1.4s ease-in-out infinite alternate}
+  .machine .os8-bank[data-charged] .scoreQuote {animation:linkSettle .42s ease-out}
+  .missedBank span {animation:missedFade 1.6s ease-out both}
+}
+@keyframes linkSettle {from {transform:translateY(.7cqw) scale(.9); opacity:.55} 55% {transform:scale(1.07)}}
+@keyframes relicIgnite {from {opacity:0; transform: rotate(-55deg) scale(.4)} 50% {transform: rotate(12deg) scale(1.45)}}
+@keyframes sealReady {to {box-shadow:0 0 1.65cqw .4cqw #ffd861; background:#ffcf54}}
+@keyframes missedFade {0%,32% {opacity:1; text-shadow:0 0 1cqw #fc8f25} 100% {opacity:.7; text-shadow:none}}
+.forge-draft .draft-pick[data-set] {
+  border-color:#ffd584;
+  box-shadow:inset 0 0 2.2cqw #db80273d, 0 0 1.2cqw #d3924355;
+}
+.gatePlaque .victoryLink {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:2cqw;
+  margin:-2cqw 0 1cqw;
+  font:7cqw/1 Forge;
+  color:#fff2ae;
+}
+.victoryLink svg {width:10cqw; height:10cqw}
+.victoryLink i {
+  background:linear-gradient(#ffedb8,#d79847);
+  border:1px solid #ffc570;
+  border-radius:1cqw;
+  color:#5c180a;
+  padding:.65cqw 1.4cqw;
+  font-style:normal;
+  text-shadow:none;
+  transform:rotate(6deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .engraving .wallWarning {animation:wallTell .85s ease-in-out infinite alternate}
+  .gateChoice.arriving .victoryLink > * {animation:linkSettle .4s 1.08s both}
+  .gateChoice.arriving .victoryLink i {animation-delay:1.18s}
+  .gateChoice.arriving .victoryLink span {animation-delay:1.3s}
+}
+@keyframes wallTell {from {opacity:.54} to {opacity:1}}

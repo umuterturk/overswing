@@ -38,7 +38,7 @@ export function simulate(
     level === 1
       ? startOpening()
       : startJourney(Date.now(), progress.lifetimeGold, level, royals, {
-          campaign: true,
+          campaign: true, scoringVersion: 1,
           heroId,
           wildInventory: { shield: 3, shuffle: 3, polarity: 3 },
         });

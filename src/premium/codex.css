@@ -1,0 +1,76 @@
+.hall .heroMarks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2cqw 1cqw;
+  padding: 3cqw 1cqw;
+  margin-bottom: 3cqw;
+  background: radial-gradient(ellipse at top, #62261987, transparent 79%), #110d16db;
+  border-block: 1px solid #a36a33;
+  text-align: center;
+}
+.hall .heroMarks h2 {
+  grid-column: 1 / -1;
+  font: 4.35cqw/1.2 var(--hall-type);
+  letter-spacing: .08em;
+}
+.heroMarks > div {
+  display: grid;
+  justify-items: center;
+  gap: .6cqw;
+  color: #ffe7bc;
+  font: 3.4cqw/1.15 var(--hall-type);
+}
+.heroMarks b { font: 4cqw/1.2 var(--hall-type); }
+.heroMarks .hallPortrait {
+  width: 15cqw;
+  aspect-ratio: 1;
+  border: .4cqw solid #9e6639;
+  border-radius: 50%;
+  box-shadow: var(--bevel);
+}
+.heroMarks .mastered .hallPortrait {
+  border-color: #ffe8a0;
+  box-shadow: var(--bevel), 0 0 4cqw #f88b32aa;
+}
+.masteryMove { display: flex; gap: .85cqw; align-items: center; }
+.masteryMove svg { width: 4cqw; height: 2.4cqw; color: #ffb260; }
+.chapterMarks { display: flex; gap: 1cqw; margin-top: .6cqw; }
+.chapterMarks i {
+  display: grid;
+  place-items: center;
+  background: #0c050a;
+  color: #cfac92;
+  border: 1px solid #714835;
+  border-radius: .7cqw;
+  width: 7.4cqw;
+  height: 6cqw;
+  font: 700 3.4cqw/1 "DM Sans", system-ui, sans-serif;
+}
+.chapterMarks [data-lit] {
+  background: linear-gradient(#ffdf8f, #de7d32);
+  color: #320c09;
+  border-color: #fff2c3;
+  box-shadow: 0 0 2cqw #ea640a88;
+}
+.setBank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5cqw;
+  margin-top: 2.2cqw;
+  padding: 1cqw;
+  background: linear-gradient(90deg, transparent, #5f270ea1, transparent);
+  color: #ffca7d;
+  font: 3.4cqw/1.15 var(--hall-type);
+  text-transform: uppercase;
+}
+.setBank b { font: 5.4cqw/1 var(--hall-type); color: #fff3d0; }
+@media (prefers-reduced-motion: no-preference) {
+  .chapterMarks [data-lit] { animation: chapterEmber .65s ease-out; }
+  .chapterMarks i:nth-child(2) { animation-delay: .08s; }
+  .chapterMarks i:nth-child(3) { animation-delay: .16s; }
+}
+@keyframes chapterEmber {
+  0% { filter: brightness(.72); }
+  40% { filter: brightness(1.35); transform: translateY(-.45cqw); }
+}

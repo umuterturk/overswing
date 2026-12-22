@@ -337,9 +337,45 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   }
   if (a.type === 'bank') {
     stream(pot, payout, gold, 0, 0, 300);
-    stream(payout, goal, gold, 175, w * 0.09, 530);
-    sparks(goal, gold, 620, 19);
+    const hits = a.hits || [];
+    const royal = hits.some(id => ['Jack','Queen','King'].includes(id));
+    const sources = [...board.querySelectorAll('.loadout-slot')].filter(
+      el => hits.includes(el.dataset.family));
+    if (royal && find('.os8-summon')) sources.push(find('.os8-summon'));
+    // Resolve the charged sources in a short cascade. All trails share
+    // the board surface and are cancelled together on the next move.
+    const color = hits.includes('trio') ? violet : royal ? frost : gold;
+    sources.forEach((el, i) => {
+      pulse(el, i * 50);
+      stream(center(el.getBoundingClientRect()), hub, color, i * 50, -w * .08, 255);
+    });
+    if (hits.length) {
+      stream(at('.os8-bank'), hub, gold, 0, w * .12, 315);
+      add(210, 395, t => {
+        ctx.translate(...hub);
+        ctx.globalAlpha = Math.sin(Math.PI * t) * .88;
+        for (let i = 0; i < 3; i++) {
+          const angle = -Math.PI + i * Math.PI / 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, w * (.06 + .29 * ease(t)), angle, angle + Math.PI / 3 * (1-t));
+          ctx.strokeStyle = i === 1 ? gold : color;
+          ctx.lineWidth = 2.2 * (1 - t);
+          ctx.stroke();
+        }
+      });
+      sparks(hub, color, 266, hits.length > 2 ? 24 : 12);
+      stream(hub, goal, color, 310, -w * .11, 410);
+    } else stream(payout, goal, gold, 175, w * 0.09, 530);
+    sparks(goal, color, 620, 19);
     pulse(find('.goal'), 575);
+  }
+  if (before.relicState?.crosses === 2 && !before.relicState.rhythmUsed &&
+      a.type === 'steer' && !a.swung && !a.shielded) {
+    const rhythm = find('[data-relic="executioners_rhythm"]');
+    if (rhythm) {
+      sparks(center(rhythm.getBoundingClientRect()), ember, 90, 9, .075);
+      animate(rhythm, [{ filter: 'brightness(.55)' }, { filter: 'none' }], 360, 90);
+    }
   }
   if (a.wildId === 'shield') {
     stream(at('.os8-ability-shield'), pot, frost, 0, -w * 0.16, 340);
@@ -383,7 +419,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   }
   for (const id of new Set(a.modifiersApplied || [])) {
     const slot = find('.loadout-slot[data-relic="' + id + '"]');
-    if (!slot) continue;
+    if (!slot || a.hits?.includes(slot.dataset.family)) continue;
     pulse(slot);
     stream(
       center(slot.getBoundingClientRect()),

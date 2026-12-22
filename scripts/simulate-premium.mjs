@@ -117,7 +117,7 @@ function campaign(){
 // Reach the boss with an identical deck, Royal loadout and no stocked tactics for
 // every build. Generate the encounter through the real gate entry path.
 function boss(level,seed,heroId,relicIds){
-  const run=J.startJourney(seed,5000,level,['J','Q','K'],{campaign:true,heroId});
+  const run=J.startJourney(seed,5000,level,['J','Q','K'],{campaign:true,scoringVersion:1,heroId});
   const boss=J.stepJourney({...run,phase:'choosing_relic',shopForGate:2},{type:'SKIP_RELIC'});
   assert(boss.phase==='playing'&&boss.encounterIndex===2);
   return {...boss,relicIds};
@@ -197,7 +197,7 @@ function stress(){
 // Keep the initial seed and successive offers intact. Assume earlier gates
 // were cleared so viability of the draft is independent of card-playing skill.
 function draftContains(seed,target,refresh){
-  let run=J.startJourney(seed,10000,CAMPAIGN_LEVELS.length,['J','Q','K'],{campaign:true});
+  let run=J.startJourney(seed,10000,CAMPAIGN_LEVELS.length,['J','Q','K'],{campaign:true,scoringVersion:1});
   for(let gate=0;gate<3;gate++){
     run={...run,phase:'choosing_relic',shopForGate:gate};
     run.offeredRelicIds=J.offerJourneyRelics(run);

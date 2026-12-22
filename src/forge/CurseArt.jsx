@@ -69,6 +69,10 @@ function Stops({view,step,side}){
       {steps(4).map(i=><path key={i} transform={'translate(0 '+(-339+i*39)+')'} d="M1 0L-17 12 1 24Z" fill="url(#brass)"/>)}
       <circle cx="13" cy="-344" r="12" fill="url(#moltenHub)"/>
     </g>
+    {walls&&edge>6&&lit===5&&<g className="wallWarning" transform={turn(a-step)}>
+      <path d="M0 -338V-239" stroke="#ff9757" strokeDasharray="9 9" strokeWidth="4"/>
+      <path d="M-8 -280L-26 -265L-8 -250" fill="none" stroke="#ffcc77" strokeWidth="6"/>
+    </g>}
     {!!count && <g className="fuse">
       {steps(count).map(i=><g key={i} transform={turn(22+i*6)}>
         <circle cy="-268" r="13" fill="url(#brass)" />

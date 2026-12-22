@@ -6,9 +6,11 @@ import {HEROES,heroFor} from '../external/overswingEncounters.js';
 import {LAST_FLAME,LAST_FLAME_RELICS} from '../external/overswingJourneyContent.js';
 import {journeyRunScore} from '../external/overswingJourney.js';
 import RelicArt from './RelicArt.jsx';
-import {builds,lore} from './codex.js';
+import {builds,lore,masteryChapters} from './codex.js';
+import './codex.css';
 import './hall.css';
 import Finishes from './Finishes.jsx';
+import ThreeCrowns,{CrownTrial} from './ThreeCrowns.jsx';
 
 const fmt=value=>(value||0).toLocaleString('en-US');
 const relics=LAST_FLAME.relics;
@@ -52,8 +54,41 @@ function Trials({profile,onStart,frontier}){
       <b>ENDLESS</b>
       <p>Enter as the {heroFor(profile.heroId||'warden').name}. Carry six relics through ever harder waves. How far can you go?</p>
     </button>}
-    <p>Each trial starts with 1,500 gold, three Royals and one of each Wild. Spending lowers your score. Campaign gold stays safe.</p>
+    <p>{available(frontier).endless?'Daily & Endless':'Daily'} · 1,500 gold, three Royals and one of each Wild. Spending lowers your score. Campaign gold stays safe.</p>
   </div>;
+}
+
+function Mastery({marks}){
+  const moves={warden:'Guard',oracle:'FLIP',reaper:'±6'};
+  return <aside className="heroMarks" aria-label="Hero mastery">
+    <h2>Boss mastery</h2>
+    {HEROES.map(hero=>{
+      const earned=marks?.[hero.id]||[];
+      return <div key={hero.id} className={earned.length===masteryChapters.length?'mastered':''}>
+        <Portrait id={hero.id}/>
+        <b>{hero.name}</b>
+        <span className="masteryMove">{moves[hero.id]}
+          {hero.id!=='warden'&&<svg role="img" aria-label="crossing" viewBox="0 0 20 12">
+            <path d="M2 6H18M6 2L2 6 6 10M14 2L18 6 14 10" stroke="currentColor" strokeWidth="2" fill="none"/>
+          </svg>}
+          ×{hero.limit}
+        </span>
+        <div className="chapterMarks">{masteryChapters.map(chapter=>{
+          const lit=earned.includes(chapter.numeral);
+          return <i key={chapter.index} role="img" data-lit={lit||undefined}
+            aria-label={hero.name+' · chapter '+chapter.numeral+' · '+(lit?'earned':'win a boss with all hero charges used')}>
+            {chapter.numeral}
+          </i>;
+        })}</div>
+      </div>;
+    })}
+  </aside>;
+}
+
+function BankRecord({record}){
+  if(!record)return null;
+  const stage=record.mode==='endless'?'Endless':record.mode==='daily'?'Daily':'LV '+record.level;
+  return <footer className="setBank">Best BANK <b>{fmt(record.points)}</b> <span>{stage}</span></footer>;
 }
 
 function Codex({profile,onChange,locked,frontier}){
@@ -87,25 +122,31 @@ function Codex({profile,onChange,locked,frontier}){
       </section>)}
       <p>{known.size?'Tap a relic to read its story.':'Equip a relic to reveal its story.'}</p>
     </div>:<div className="buildList">
-      <p>Carry all three in one run to earn a seal. Each relic keeps its usual effect.</p>
-      {builds.filter(b=>b.ids.some(key=>known.has(key))).map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
+      {frontier>=masteryChapters[0].first&&<Mastery marks={profile.codex?.mastery}/>}
+      <p>Carry all three in one run to earn a seal.</p>
+      {builds.filter(b=>b.ids.some(key=>known.has(key)))
+        .sort((a,b)=>Number(found.has(b.name))-Number(found.has(a.name))).map(b=><section key={b.name} className={found.has(b.name)?'earned':''}>
         <small>{found.has(b.name)&&<i className="codexSeal" role="img" aria-label="Seal earned" style={{backgroundPosition:(builds.indexOf(b)%3*50)+'% '+(Math.floor(builds.indexOf(b)/3)*100/3)+'%'}}/>}{b.ids.filter(key=>known.has(key)).length>=2?b.name:'Unknown set'}</small>
         <div>{b.ids.map(key=><button key={key} aria-label={known.has(key)?LAST_FLAME_RELICS[key].title:"Undiscovered relic"} disabled={!known.has(key)} onClick={()=>setId(key)}>
           {known.has(key)?<><RelicArt id={key}/>{LAST_FLAME_RELICS[key].title}</>:<Insignia kind="lock"/>}
         </button>)}</div>
+        <BankRecord record={profile.codex?.bestBanks?.[b.name]}/>
         <p>{b.ids.filter(key=>known.has(key)).length>=2?b.hint:'Find another piece to reveal a hint.'}</p>
       </section>)}
     </div>}
   </>;
 }
 
-export default function Hall({view,profile,frontier,onChange,locked,onSelect,onStart,onClose}){
+export default function Hall({view,profile,frontier,onChange,locked,onSelect,onStart,onClose,sound}){
+  const [puzzle,setPuzzle]=useState(false);
+  if(view==='trials'&&puzzle)return <ThreeCrowns sound={sound} onClose={()=>setPuzzle(false)}/>;
   return <main className={'forge hall '+view}>
     <div className="hallTitle">
       <button aria-label="Back to map" onClick={onClose}>‹</button>
       <h1><Insignia kind={view}/>{{heroes:'HEROES',trials:'TRIALS',codex:'CODEX'}[view]}</h1>
     </div>
     {view==='heroes'&&<Heroes profile={profile} frontier={frontier} onSelect={onSelect}/>}
+    {view==='trials'&&<CrownTrial onClick={()=>setPuzzle(true)}/>}
     {view==='trials'&&<Trials frontier={frontier} profile={profile} onStart={onStart}/>}
     {view==='codex'&&<Codex frontier={frontier} profile={profile} onChange={onChange} locked={locked}/>}
   </main>;

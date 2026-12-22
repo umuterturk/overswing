@@ -1,3 +1,4 @@
+import {advanceCombo,comboQuote} from './overswingCombos.js';
 import {clockExpired, curseAfter, curseView, forecast} from './overswingCurses.js';
 import {OVERSWING_TUTORIAL_DECK,OVERSWING_TUTORIAL_STEPS,overswingTutorialExpectedAction} from './overswingTutorial.js';
 import {isRoyal,royalRank,royalValue,royalSuit,KING_INITIAL_BANK_BONUS,KING_DECAY_PER_MOVE} from './overswingRoyals.js';
@@ -139,10 +140,14 @@ function bankQuote(d,effective,triggered){
   const crown=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
   const extra = d.curse?.id==='greed' ? curseView(d,effective).extraTax : 0;
   const quote=settleBank(d,base,crown,extra?{...effective,bankTax:effective.bankTax+extra}:effective,triggered);
-  return {...quote,bankTax:effective.bankTax+extra};
+  const bonus=effective.comboLevel&&quote.gain>0 ? comboQuote(d,effective,crown,quote.gain) : null;
+  return {...quote,...bonus,bankTax:effective.bankTax+extra};
+}
+export function overswingQuote(s,rules={}){
+  return bankQuote(s.deal,overswingEffectiveRules(rules));
 }
 export function overswingPayout(s,rules={}){
-  return bankQuote(s.deal,overswingEffectiveRules(rules)).gain;
+  return overswingQuote(s,rules).gain;
 }
 function resetMultipliers(d){
   d.W=0;d.flipStreak=0;
@@ -204,7 +209,8 @@ export function stepOverswing(s,a,rules={}){
     msg='CARRY: '+label(kept)+' retained.';
   }else if(a.type==='bank'){
     d.consecutiveSummons=0;
-    const {gross,gain,bankTax}=bankQuote(d,effective,triggered);
+    const {gross,gain,bankTax,plain=gain,hits=[],amp=1,extra=0}=bankQuote(d,effective,triggered);
+    if(effective.comboLevel)d.coin=(d.coin??d.T)+plain;
     const crownBonus=d.hand.some(id=>royalRank(id)==='K')?(d.crownBonus||0):0;
     d.T+=gain;d.discard.push(...d.pot);d.resonancePoints=0;
     const requestedDrop=bankBreakCard(s,effective);
@@ -222,7 +228,7 @@ export function stepOverswing(s,a,rules={}){
       dropped=d.hand.splice(d.hand.indexOf(requestedDrop),1)[0];
       d.discard.push(dropped);
     }
-    n.lastAction={type:'bank',points:gain,gross,taxPaid:gross-gain,bankTax,pot:previousPot,multiplier:previousMultiplier,
+    n.lastAction={type:'bank',points:gain,...(effective.comboLevel?{plain,hits,amp,extra}:{}),gross,taxPaid:gross-plain,bankTax,pot:previousPot,multiplier:previousMultiplier,
       crownBonus,crowned:crowned.length>0,oldCap,newCap:d.handCap,dropped,
       modifiersApplied:effective.bankCapacityLoss===0&&!effective.wardenGuard?['vault_seal']:[]};
     msg='BANK: +'+gain+' points'+(crownBonus?' (Crown +'+crownBonus+'%)':'')+'. Hand capacity '+oldCap+' → '+d.handCap+
@@ -263,7 +269,7 @@ export function stepOverswing(s,a,rules={}){
       n.lastAction={type:a.type,card:c,from:previousS,to:previousS+movement,
         snap:true,shielded,polarityReversed:reversed,destination:'discard',
         lost:shielded?0:previousPot,prevMultiplier:previousMultiplier,
-        lostPayout:shielded?0:previousPot*previousMultiplier};
+        lostPayout:shielded?0:effective.comboLevel?bankQuote(s.deal,effective).gain:previousPot*previousMultiplier};
       if(a.type==='flip')n.lastFlip=n.lastAction;
       d.discard.push(...(shielded?[]:d.pot),c);
       msg=shielded?'EMBER SHIELD! SNAP contained. Pot and multipliers saved.':
@@ -351,6 +357,7 @@ export function stepOverswing(s,a,rules={}){
     }else clearSwing(d);
     if(ids.length)finishRelicPot(d,s.deal,ids,n.lastAction,previousPot,triggered);
   }
+  if(effective.comboLevel)advanceCombo(s.deal,d,n.lastAction);
   curseAfter(d,n.lastAction);
   const exhausted=(d.curse?.id==='offering' && d.bankCount>=3) ||
     (clockExpired(d) && !d.pot.length);

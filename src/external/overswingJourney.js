@@ -1,10 +1,12 @@
+import {chronicle} from '../premium/codex.js';
+import {comboLevel,goalFactor} from './overswingCombos.js';
 import {bossConfig,campaignCurse,targetPercent,clockExpired,curseDeal} from './overswingCurses.js';
 import {resolveEncounter,encounterRules} from './overswingEncounters.js';
 import {draftPool,draftOffers} from './overswingDraft.js';
 import {recoveryDeck,recoveryTier} from '../forge/deals.js';
 import {campaignGoal,bossPenalty} from './overswingCampaign.js';
 import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
-import {newOverswing,overswingActions,stepOverswing,overswingFinal} from './engines.js';
+import {newOverswing,overswingActions,stepOverswing,overswingFinal,overswingPayout} from './engines.js';
 import {LAST_FLAME} from './overswingJourneyContent.js';
 import {ROYAL_NAMES,ROYAL_REWARD_LEVEL,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
 import {campaignLevel,campaignNextLevel,CAMPAIGN_LEVELS} from './overswingCampaign.js';
@@ -52,10 +54,20 @@ function drawRandom(seed){
 export function gateGoal(level,index){
   return campaignGoal(level,index)??Math.round(LAST_FLAME.encounters[index].target*campaignLevel(level).targetScale);
 }
-export function journeyGateGoal(run,index){
+// Market quotes remain denominated in ordinary, pre-combo gold.
+function priceBasis(run,index){
   const scale=targetPercent(run,index);
   const base=Math.round(gateGoal(run.levelNumber,index)*scale/100);
   return run.mode==='endless'?Math.round(base*(1+.12*(run.wave-1))):base;
+}
+export function journeyGateGoal(run,index){
+  const level=comboLevel(run);
+  const base=priceBasis(run,index);
+  if(!level)return base;
+  const losses=run.gateLosses?.[index]||0;
+  const ceiling=level>=16&&losses>0 ?
+    Math.round(gateGoal(level,index)*(losses>=4 ? .68 : losses>=2 ? .77 : .90)) : Infinity;
+  return Math.round(Math.min(ceiling,base)*goalFactor(level,index));
 }
 function dealFor(run,index){
   const {runSeed,equippedRoyals,levelNumber,royalSeed}=run;
@@ -102,7 +114,7 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
     return Number.isSafeInteger(n)&&n>0?n:0;
   });
   const curse=campaignCurse(levelNumber,options);
-  const draft={...(curse?{bossConfig:{...curse}}:{}),gateLosses,campaign:!!options.campaign,mastered:!!options.mastered,
+  const draft={...(options.scoringVersion===1?{scoringVersion:1}:{}),...(curse?{bossConfig:{...curse}}:{}),gateLosses,campaign:!!options.campaign,mastered:!!options.mastered,
     heroId:options.heroId||'warden',mode:options.mode||'campaign',wave:options.wave||1,
     rerollCount:0,previousOffer:[],
     schemaVersion:JOURNEY_SCHEMA,contentPackId:LAST_FLAME.id,
@@ -219,6 +231,12 @@ export function journeyRules(run){
   if(available.has('swing_coil'))rules.steerCrossSwingBonus=1;
   if(available.has('herald'))rules.maxConsecutiveSummons=2;
   rules.relicIds=run.relicIds;
+  const level=comboLevel(run);
+  if(level){
+    rules.comboLevel=level;
+    rules.gate=run.encounterIndex;
+    rules.factor=goalFactor(level,run.encounterIndex);
+  }
   if(run.relicIds.includes('devils_bargain'))rules.snapLimit=(rules.snapLimit??10)-1;
   return encounterRules(run,rules);
 }
@@ -231,7 +249,7 @@ export function journeyActions(run){
 // into the one persistent spendable Gold balance.
 export function journeyEarnedGold(run){
   return run.completedEncounters.filter(e=>e.passed)
-    .reduce((sum,e)=>sum+e.finalScore-(e.summonFee||0),0);
+    .reduce((sum,e)=>sum+(e.coin??e.finalScore)-(e.summonFee||0),0);
 }
 export function journeyGoldBalance(run){
   return run.goldStart+run.treasuryEvents.reduce((sum,e)=>sum+e.amount,0);
@@ -266,7 +284,7 @@ function wildEvent(run,id,amount,source){
   return [...run.wildEvents,{id:run.runId+'|wild:'+source,wildId:id,amount}];
 }
 function gateBaseTarget(run){
-  return journeyGateGoal(run,run.encounterIndex);
+  return priceBasis(run,run.encounterIndex);
 }
 export function journeyRetryPrice(run){
   if(run.retryCount>=RETRY_PRICE_RATES.length)return 0;
@@ -289,7 +307,7 @@ export function journeyRerollPrice(run){
     !run.offeredRelicIds.length)return 0;
   const rate=REROLL_RATES[run.rerollCount||0];
   if(!rate||!draftPool(run).some(r=>!run.offeredRelicIds.includes(r.id)))return 0;
-  const target=journeyGateGoal(run,run.shopForGate??run.encounterIndex+1);
+  const target=priceBasis(run,run.shopForGate??run.encounterIndex+1);
   return Math.max(10,Math.round(target*rate/10)*10);
 }
 export function stepJourney(run,command){
@@ -426,11 +444,20 @@ export function stepJourney(run,command){
   const objective=content.objective;
   const penalty=!run.opening&&!canFinishGate(run)&&engine.lastAction?.snap&&
     objective?.type==='snap_target_tax'?bossPenalty(run.levelNumber):0;
-  const target=old.effectiveTarget+penalty;
+  const target=old.effectiveTarget+Math.round(penalty*(rules.factor||1));
+  // A missed deposit must have been legal at that instant. Exclude protected
+  // snaps and any play after the gate was already secured.
+  const missed=rules.comboLevel&&engine.lastAction?.snap&&!engine.lastAction.shielded&&
+    !canFinishGate(run)&&overswingActions(old.engineState,rules).some(a=>a.type==='bank')
+      ? overswingPayout(old.engineState,rules) : 0;
   const encounter={...old,engineState:engine,relicUses:uses,snapCount,
+    ...(missed?{missed}:{}),
     effectiveTarget:target,...resolveEncounter(run,engine,target,rules)};
   if(action.type==='summon')encounter.summonFee=(old.summonFee||0)+journeySummonPrice(run);
   const advanced={...run,encounter,wildEvents:nextWildEvents,
+    ...(rules.comboLevel&&action.type==='summon'?
+      {knownRoyals:[...(run.knownRoyals||[]).slice(0,engine.deal.summonedRoyals.length-1),
+        royalRank(engine.lastAction.card),...(run.knownRoyals||[]).slice(engine.deal.summonedRoyals.length)]}:{}),
     wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
   return engine.status==='over'?settleGate(advanced):advanced;
 }
@@ -444,7 +471,8 @@ function settleGate(advanced){
   const {engineState:engine,effectiveTarget,snapCount}=run.encounter;
   const content=LAST_FLAME.encounters[run.encounterIndex];
   const finalScore=overswingFinal(engine);
-  const result={id:content.id,finalScore,target:effectiveTarget,
+  const coin=engine.deal.coin??finalScore;
+  const result={id:content.id,finalScore,target:effectiveTarget,...(comboLevel(run)?{coin}:{}),
     snaps:snapCount,passed:finalScore>=effectiveTarget};
   if(run.campaign&&run.levelNumber>1){
     const losses=[...(run.gateLosses||[0,0,0])];
@@ -453,12 +481,12 @@ function settleGate(advanced){
   }
   // Keep the gross score for qualification. Deposit a single net event so
   // reloads cannot re-charge a fee, even after a failed attempt or retry.
-  const fee=result.passed?Math.min(finalScore,run.encounter.summonFee||0):0;
+  const fee=result.passed?Math.min(coin,run.encounter.summonFee||0):0;
   if(fee)result.summonFee=fee;
   const completedEncounters=[...run.completedEncounters,result];
   if(!result.passed)return {...advanced,phase:'retry_offer',completedEncounters};
   const credited={...advanced,completedEncounters,
-    treasuryEvents:treasuryEvent(run,'gate:'+run.encounterIndex,finalScore-fee,finalScore-fee)};
+    treasuryEvents:treasuryEvent(run,'gate:'+run.encounterIndex,coin-fee,coin-fee)};
   if(run.encounterIndex===LAST_FLAME.encounters.length-1){
     return {...credited,phase:'won'};
   }
@@ -620,7 +648,7 @@ export function resetJourneyAtLevel(progress,previousRun,levelNumber,runSeed,her
     !settled.discoveredRelicIds.includes(id));
   const run=startJourney(runSeed,settled.lifetimeGold,levelNumber,royals,{
     gateLosses:settled.lossesByLevel?.[levelNumber],
-    campaign:true,heroId,mastered,
+    campaign:true,scoringVersion:1,heroId,mastered,
     wildInventory:settled.wildInventory,
     shopBeforeFirstGate:true
   });
@@ -778,5 +806,6 @@ export function exitJourney(progress,run){
   // Claim a secured gate even if the player chose to play for extra Gold.
   const earned=canFinishGate(run)?stepJourney(run,{type:'FINISH_GATE'}):run;
   const stopped=stepJourney(earned,{type:'ABANDON'});
-  return recordJourneyProgress(recordJourneyGold(progress,stopped),stopped);
+  const settled=recordJourneyProgress(recordJourneyGold(progress,stopped),stopped);
+  return chronicle(settled,stopped,journeyRunScore(stopped));
 }

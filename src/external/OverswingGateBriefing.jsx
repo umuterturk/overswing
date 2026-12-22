@@ -3,7 +3,8 @@ import React from 'react';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
 import {campaignLevel,campaignRuleLabels} from './overswingCampaign.js';
-import {bossFor} from './overswingEncounters.js';
+import {comboLevel,goalFactor} from './overswingCombos.js';
+import {bossFor,encounterDescription} from './overswingEncounters.js';
 import {LAST_FLAME_RELICS} from './overswingJourneyContent.js';
 import {journeyGateGoal,journeyGoldBalance,journeyRerollPrice} from './overswingJourney.js';
 import GoldAmount from './GoldCoin.jsx';
@@ -20,10 +21,10 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onRer
   const panel=<div className={'og-panel forge-draft'+(ready?' og-panel-visible':'')} aria-label={shopping?'Rules and relics':'Gate rules'}>
     <div className="draft-brief">
       <div className="og-rules">
-        <strong>TARGET <GoldAmount value={journeyGateGoal(run,gateIndex)}/></strong>
+        <strong>TARGET {comboLevel(run)?'✦ '+journeyGateGoal(run,gateIndex):<GoldAmount value={journeyGateGoal(run,gateIndex)}/>}</strong>
         {campaignRuleLabels(level,bossConfig(run,gateIndex)).map(label=><span key={label}>{label}</span>)}
       </div>
-      {boss&&<p><b>{boss.name}</b> · {boss.description}</p>}
+      {boss&&<p><b>{boss.name}</b> · {encounterDescription(boss,goalFactor(comboLevel(run),gateIndex))}</p>}
     </div>
     {shopping&&<>
       <div className="draft-heading">
@@ -38,6 +39,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onRer
         {run.offeredRelicIds.map((id,index)=>{
           const relic=LAST_FLAME_RELICS[id], pair=linkedRelic(id,run.relicIds);
           return <button type="button" key={id} className="draft-pick" data-rarity={relic.rarity}
+            data-set={comboLevel(run)&&pair?.complete||undefined}
             style={{'--order':index}} disabled={!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
             aria-label={'Equip '+relic.title+'. '+relic.rarity+'. '+relic.description+
               (pair?' Pairs with '+LAST_FLAME_RELICS[pair.link].title+'.':'')+' Enter gate '+(gateIndex+1)}>

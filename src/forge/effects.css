@@ -3,25 +3,6 @@
 .spoils {
   overflow: hidden;
 }
-.cover .portrait {
-  background: url(./forge.webp) center 10%/100% 119%;
-}
-.cover .portrait:before,
-.cover .portrait:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url(./cover.webp) top/100% 118.07%;
-}
-.cover .portrait:before {
-  mask-image: linear-gradient(transparent 14%, black 15.5% 29%, transparent 33%);
-}
-.cover .portrait:after {
-  z-index: 2;
-  mask-image: linear-gradient(transparent 82%, black 88%);
-}
-.butcher,
-.hot,
 .shard {
   position: absolute;
   inset: 25% -5% auto;
@@ -29,80 +10,6 @@
   background: url(./butcher.webp) center/100% 100%;
   transform-origin: bottom;
   animation: breathe 4s ease-in-out infinite;
-}
-.hot {
-  inset: 26% 0 20%;
-  height: auto;
-  background: radial-gradient(ellipse at center, #ffbe3a, transparent 71%);
-  mix-blend-mode: screen;
-  animation: fume 1.3s steps(8) infinite alternate;
-}
-.butcher:before,
-.butcher:after {
-  content: '';
-  position: absolute;
-  inset: 19% 32% 72% 46%;
-  background: radial-gradient(ellipse, #ff8d00, transparent 70%);
-  mix-blend-mode: screen;
-  animation: fume 0.7s alternate infinite;
-}
-.butcher:after {
-  inset: 6% 70% 50% 11%;
-  background: linear-gradient(125deg, transparent 45%, #fffbc9 50%, transparent 55%) 0 0/300% 300%;
-  animation: glint 5s infinite;
-  clip-path: polygon(44% 0, 100% 15%, 65% 91%, 0 87%);
-}
-.pendant {
-  position: absolute;
-  left: 49%;
-  top: -3%;
-  width: 2%;
-  height: 13%;
-  transform-origin: 50% 0;
-  animation: sway 1.45s ease-in-out alternate infinite;
-  background: repeating-linear-gradient(
-    #75300c 0 3px,
-    #ffe482 3px 5px,
-    #bd580f 5px 9px,
-    #250600 9px 11px
-  );
-  box-shadow: 0 0 4px #f40;
-}
-.pendant b {
-  position: absolute;
-  bottom: -4.7cqw;
-  left: -3.75cqw;
-  width: 9.5cqw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 2px ridge #ffb733;
-  background:
-    radial-gradient(circle at 46% 95%, #fff 3%, #ffd140 10%, #f40 29%, transparent 55%),
-    url(./cover.webp) 49.6% 7.6%/1080% 2240%;
-  box-shadow:
-    0 1cqw 2cqw #ff7200,
-    inset 0 0 2cqw #f40;
-}
-.cover .play:active {
-  scale: 0.955;
-}
-@keyframes sway {
-  from {
-    transform: rotate(-38deg);
-  }
-  to {
-    transform: rotate(38deg);
-  }
-}
-@keyframes glint {
-  0%,
-  70% {
-    background-position: 100% 100%;
-  }
-  95%,
-  100% {
-    background-position: 0 0;
-  }
 }
 @keyframes breathe {
   50% {
@@ -578,26 +485,6 @@
 .furnace svg svg {
   position: static;
   filter: none;
-}
-.pendant i {
-  position: absolute;
-  bottom: -4cqw;
-  background: #fff7a6;
-  width: 0.6cqw;
-  height: 1cqw;
-  box-shadow: 0 0 3px 1px #ff6800;
-  animation: cinder 0.97s var(--delay) infinite;
-}
-@keyframes cinder {
-  to {
-    translate: var(--dx) -9cqw;
-    opacity: 0;
-  }
-}
-.pendant {
-  background: repeating-linear-gradient(105deg, #822c01 0 14%, #ffbd35 16% 26%, #4b1205 28% 49%) 0 0/100%
-    3cqw;
-  border-inline: 1px solid #9b5214;
 }
 .watcher {
   pointer-events: none;

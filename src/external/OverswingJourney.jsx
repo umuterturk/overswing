@@ -16,7 +16,8 @@ import {GatePassage} from '../forge/Gates.jsx';
 import Discovery from '../forge/Discovery.jsx';
 import Victory from '../forge/Victory.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
-import {ForgeHome,GateResult} from '../forge/Forge.jsx';
+import ForgeHome from '../forge/ForgeHome.jsx';
+import {GateResult} from '../forge/Forge.jsx';
 import {startOpening,starterOptions,exitJourney,canFinishGate} from './overswingJourney.js';
 import {bossConfig} from './overswingCurses.js';
 import React,{useEffect,useRef,useState} from 'react';
@@ -153,6 +154,7 @@ function Campaign({fullView,debug,simulation,reset}){
   const [saveFailure,setSaveFailure]=useState(false);
   const [introVisible,setIntroVisible]=useState(false);
   const [briefingReady,setBriefingReady]=useState(true);
+  const [entering,setEntering]=useState(false);
   const [passing,setPassing]=useState(!!preview?.passing);
   const [bankTransition,setBankTransition]=useState(false);
   const [lossTransition,setLossTransition]=useState(false);
@@ -431,6 +433,13 @@ function Campaign({fullView,debug,simulation,reset}){
   const reveal=newRoyal?<Discovery id={newRoyal} royal key={newRoyal} sound={sound} onTake={()=>{sound.unlock();remember(newRoyal);setProgress(old=>({
     ...old,seenRoyalIds:[...(old.seenRoyalIds||[]),newRoyal]
   }));}}/>:null;
+  const firstVisit=!scene&&!run&&!progress.clearedChapterIds.length&&view==='journey';
+  const playFirst=()=>{
+    sound.unlock();sound.play({type:'gateRumble',gate:1});
+    remember('ignition');
+    setEntering(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    setRun(startOpening());
+  };
   const screen=(()=>{
   if(scene)return null;
   if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
@@ -441,8 +450,7 @@ function Campaign({fullView,debug,simulation,reset}){
   if(view==='market')return <OverswingMarket progress={progress}
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
-  if(!run&&!progress.clearedChapterIds.length&&view==='journey')
-    return <ForgeHome sound={sound} onPlay={()=>{sound.unlock();show('ignition',()=>{setPassing(true);setRun(startOpening());});}}/>;
+  if(firstVisit)return null;
   if(run?.opening&&view==='journey'&&!(bankTransition&&run.phase==='choosing_relic')&&!(lossTransition&&run.phase==='retry_offer')&&
       ['choosing_relic','retry_offer'].includes(run.phase))
     return <GateResult run={run} sound={sound} onContinue={()=>{
@@ -518,7 +526,10 @@ function Campaign({fullView,debug,simulation,reset}){
     onStay={()=>setExitTo(null)} onPause={view==='journey'?pause:null} onExit={leave}/>}
     {(trial||starter||newRoyal||(run?.opening&&view==='journey'&&['choosing_relic','retry_offer'].includes(run.phase)))&&
       <button type="button" className="storyExit" onClick={()=>askExit()}>‹ EXIT</button>}
-    {saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}{screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!scene&&!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
+    {saveFailure&&<div role="alert" className="oj-save-warning">Progress cannot be saved on this device. Check your browser storage settings.</div>}
+    {(firstVisit||entering)&&<ForgeHome sound={sound} entering={entering}
+      onPlay={playFirst} onEntered={()=>setEntering(false)}/>}
+    {screen}{reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!scene&&!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
         direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {boss.description}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}

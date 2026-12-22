@@ -2,7 +2,7 @@ import React from 'react';
 import {label, signed, suit} from '../external/engines.js';
 import {royalRank} from '../external/overswingRoyals.js';
 
-const suits = [
+export const suits = [
   'M8 15C6 12 0 9 0 5C0 0 6 -1 8 4C10 -1 16 0 16 5C16 9 10 12 8 15',
   'M8 0L15 8L8 16L1 8Z',
   'M8 0C6 3 0 6 0 10C0 14 5 15 7 11L5 16H11L9 11C11 15 16 14 16 10C16 6 10 3 8 0',

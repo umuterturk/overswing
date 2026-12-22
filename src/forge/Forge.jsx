@@ -27,46 +27,6 @@ import { steeringStep, bankLesson } from './lesson.js';
 import './lesson.css';
 
 const sign = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
-function Sparks() {
-  return (
-    <div className="embers" aria-hidden="true">
-      {Array.from({ length: 17 }, (_, i) => (
-        <i
-          key={i}
-          style={{
-            left: ((i * 41) % 99) + '%',
-            animationDelay: -i * 0.71 + 's',
-            animationDuration: 3 + (i % 4) + 's',
-          }}
-        />
-      ))}
-    </div>
-  );
-}
-
-export function ForgeHome({ sound, onPlay }) {
-  return (
-    <main className="forge cover" aria-label="Overswing — The Last Flame">
-      <div
-        className="portrait"
-        role="img"
-        aria-label="The Ash Butcher. No one leaves the furnace whole."
-      />
-      <div className="hot" aria-hidden="true" />
-      <div className="butcher" aria-hidden="true" />
-      <div className="pendant" aria-hidden="true">
-        <b />
-        {Array.from({ length: 9 }, (_, i) => (
-          <i key={i} style={{ '--delay': -i * 0.11 + 's', '--dx': ((i * 29) % 13) - 6 + 'cqw' }} />
-        ))}
-      </div>
-      <Sparks />
-      <Sound sound={sound} />
-      <button type="button" className="play" aria-label="Play" onClick={onPlay} />
-    </main>
-  );
-}
-
 export function GateResult({ run, sound, onContinue }) {
   const lost = run.phase === 'retry_offer';
   return (

@@ -135,10 +135,10 @@ export function NeedleFire({ needle }) {
 // compositor-driven recoil advances between two particle frames.
 const colors = ['#ff4800', '#ff8100', '#ffa100', '#ffcd28', '#fffde0'];
 
-export function Flame() {
+export function Flame({heatId="heat"} = {}) {
   return <g transform="translate(0 -306)">
     <g className="liveFlame">
-      <circle r="78" fill="url(#heat)" />
+      <circle r="78" fill={'url(#'+heatId+')'} />
       {tongues(0, 0).map((d, i) => <path key={i} fill={colors[i]} d={d} />)}
     </g>
   </g>;

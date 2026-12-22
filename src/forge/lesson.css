@@ -130,3 +130,32 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   z-index: 7;
   color: #ffd773;
 }
+
+/* The portal's center follows the same path as the normal 82 × 116 flight.
+   Grow once on lift, then glide into the actual slot at full size. */
+.os8-flip-flight.os8-table-flight {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: tableDeal 620ms cubic-bezier(.22,.66,.32,1) both;
+}
+.os8-table-flight .os8-flip-face {
+  flex: none;
+  width: var(--table-width);
+  height: var(--table-height);
+}
+@keyframes tableDeal {
+  from {
+    transform: translate3d(var(--flip-start-x),var(--flip-start-y),0) rotate(-6deg) scale(.46);
+    opacity: .6;
+  }
+  55% {
+    transform: translate3d(var(--flip-end-x),calc(var(--flip-end-y) - 4px),0)
+      rotate(var(--table-angle)) scale(1);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(var(--flip-end-x),var(--flip-end-y),0) rotate(var(--table-angle)) scale(1);
+    opacity: 1;
+  }
+}

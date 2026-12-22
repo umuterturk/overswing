@@ -205,6 +205,7 @@ function FlipFlight({flight,onFinish}){
   };
   return createPortal(
     <div className={'os8-flip-flight '+(isSnap?'os8-flip-flight-snap':isDiscard?'os8-flip-flight-discard':'os8-flip-flight-pot')+
+      (flight.table?' os8-table-flight':'')+
       (isSteer?' os8-steer-flight':'')+
       (isQueen?' os8-flip-flight-queen':isRed?' os8-flip-flight-red':' os8-flip-flight-black')}
       key={flight.serial} style={flight.style} onAnimationEnd={onEnd}
@@ -353,8 +354,17 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     const style=flipFlightPoints(
       source,destination.getBoundingClientRect(),
       {width:window.innerWidth,height:window.innerHeight});
-    // Keep the revealed face below the equation as the numbers roll.
-    if(journey&&event.destination==='pot'&&potSectionRef.current&&flipButtonRef.current){
+    // Gate 1 leaves full-size cards on the table. Match the unrotated face
+    // dimensions and final angle so the portal can hand off without a resize.
+    const table=journey?.opening && journey.encounterIndex===0 && event.kind==='flip' &&
+      event.destination==='pot' && destination.hasAttribute('data-pot-card');
+    if(table){
+      const card=getComputedStyle(destination);
+      style['--table-width']=card.width;
+      style['--table-height']=card.height;
+      style['--table-angle']=card.getPropertyValue('--angle')||'0deg';
+    }else if(journey&&event.destination==='pot'&&potSectionRef.current&&flipButtonRef.current){
+      // Keep the revealed face below the equation as the numbers roll.
       const tray=potSectionRef.current.getBoundingClientRect();
       const prompt=potSectionRef.current.querySelector('.prompt');
       const bottom=flipButtonRef.current.getBoundingClientRect().top;
@@ -363,7 +373,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       style['--flip-center-y']=Math.round(tray.top+space/2-58)+'px';
       style['--face-scale']=Math.min(1,space/216);
     }
-    setFlight({...event,style,serial:++flightSerial.current});
+    setFlight({...event,table,style,serial:++flightSerial.current});
   },[s.lastAction,s.dealIndex,s.seed]);
   useLayoutEffect(()=>{
     const action=s.lastAction;

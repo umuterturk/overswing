@@ -73,26 +73,51 @@ try {
     }
     console.log('30 boards OK at ' + width + 'x' + height + ', gate ' + gate);
   }
-  // Compare the actual animated reveal with its destination at phone width.
+  // Seek through every opening flip, including the angled cards and BANK cue.
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
-  await page.goto(base + '?showcase=1&gate=1');
-  await page.waitForSelector('.board .flip');
-  await page.tap('.board .flip');
-  await page.waitForSelector('.os8-flip-face .cardFace');
-  const reveal = await page.evaluate(async () => {
-    const flight = document.querySelector('.os8-flip-flight');
-    const [animation] = flight.getAnimations();
-    animation.pause();
-    animation.currentTime = animation.effect.getTiming().duration * 0.45;
-    const face = flight.querySelector('.cardFace');
-    const bottom = face.getBoundingClientRect().bottom;
-    const prompt = document.querySelector('.tray .prompt').getBoundingClientRect().top;
-    animation.finish();
-    return { clear: bottom <= prompt, markup: face.outerHTML };
-  });
-  assert.ok(reveal.clear, 'Flip must leave the tutorial prompt visible');
-  await page.waitForSelector('.os8-flip-flight', { hidden: true });
-  assert.equal(await page.$eval('.pile .cardFace', (face) => face.outerHTML), reveal.markup);
+  for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
+    await page.setViewport({ width, height, isMobile: true, hasTouch: true });
+    await page.goto(base + '?showcase=1&gate=1');
+    await page.waitForSelector('.board .flip');
+    for (let n = 1; n <= 4; n++) {
+      const key = width + 'px flip ' + n;
+      await page.tap('.board .flip');
+      await page.waitForSelector('.os8-table-flight .cardFace');
+      const reveal = await page.evaluate(() => {
+        const flight = document.querySelector('.os8-table-flight');
+        const [animation] = flight.getAnimations();
+        animation.pause();
+        const face = flight.querySelector('.cardFace');
+        const prompt = document.querySelector('.tray .prompt').getBoundingClientRect().top;
+        const samples = [];
+        for (let frame = 0; frame <= 40; frame++) {
+          animation.currentTime = animation.effect.getTiming().duration * frame / 40;
+          const rect = face.getBoundingClientRect();
+          const style = getComputedStyle(flight);
+          const matrix = new DOMMatrix(style.transform);
+          samples.push({
+            scale: Math.hypot(matrix.a, matrix.b),
+            opacity: Number(style.opacity),
+            bounds: [rect.left, rect.top, rect.width, rect.height],
+            clear: rect.bottom <= prompt,
+          });
+        }
+        animation.finish();
+        return { samples, markup: face.outerHTML };
+      });
+      await page.waitForSelector('.os8-flip-flight', { hidden: true });
+      const landed = await page.$eval('.pile .paper:last-child .cardFace', (face) => {
+        const rect = face.getBoundingClientRect();
+        return { markup: face.outerHTML, bounds: [rect.left, rect.top, rect.width, rect.height] };
+      });
+      assert.equal(landed.markup, reveal.markup, key);
+      const { samples } = reveal;
+      assert.ok(samples.every((s, i) => !i || s.scale >= samples[i - 1].scale - 0.001), key);
+      assert.ok(samples.slice(22).every((s) => s.clear && s.opacity === 1), key);
+      assert.ok(landed.bounds.every((v, i) => Math.abs(v - samples.at(-1).bounds[i]) < 1), key);
+    }
+    console.log('Table landings OK at ' + width);
+  }
   assert.equal(await saved(), initial);
   assert.deepEqual(errors, []);
 } finally {

@@ -1,3 +1,4 @@
+import {OutcomeArt,RunDetails} from '../forge/Outcomes.jsx';
 import {available} from '../studio/catalog.js';
 import React,{useState} from 'react';
 import {HEROES,heroFor} from '../external/overswingEncounters.js';
@@ -115,8 +116,9 @@ export function TrialResult({run,profile,onContinue,onMenu}){
   const [drop,setDrop]=useState(null);
   const swap=endless&&won&&run.relicIds.length===6;
   const total=(endless?(run.wave-1)*3:0)+run.completedEncounters.filter(e=>e.passed).length;
-  return <main className="forge hall trialResult">
-    <Portrait id={run.heroId}/>
+  return <main className="forge hall trialResult outcome" data-mode={run.mode}>
+    <OutcomeArt scene={endless?'abyss':won?'treasure':'broken'} wave={run.wave}/>
+    <div className="trialHero"><Portrait id={run.heroId}/>{heroFor(run.heroId).name}</div>
     <small>{endless?'ENDLESS · WAVE '+run.wave:'DAILY · '+run.dailyDate}</small>
     <h1>{won?endless?'WAVE CLEARED':'TRIAL COMPLETE':'THE FLAME FADES'}</h1>
     <h2>{fmt(journeyRunScore(run))}</h2>
@@ -126,6 +128,6 @@ export function TrialResult({run,profile,onContinue,onMenu}){
         onClick={()=>setDrop(id===drop?null:id)}><RelicArt id={id}/></button>:<RelicArt id={id} key={id}/>)}</div>
     {swap&&<p>{drop?'Release '+LAST_FLAME_RELICS[drop].title+' for a fresh pick. Tap again to keep.':'Keep all six, or tap one relic to replace it next wave.'}</p>}
     <button className="hallAction" onClick={()=>onContinue(drop||undefined)}>{endless&&won?'ENTER WAVE '+(run.wave+1):'TRY AGAIN'}</button>
-    <button className="hallBack" onClick={onMenu}>{endless&&won?'END RUN & RETURN':'LEVEL MAP'}</button>
+    <div className="outcomeNav"><RunDetails run={run}/><button className="hallBack" onClick={onMenu}>{endless&&won?'END RUN & RETURN':'LEVEL MAP'}</button></div>
   </main>;
 }

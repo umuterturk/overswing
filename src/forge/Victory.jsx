@@ -1,3 +1,5 @@
+import DoomFire from '../external/DoomFire.jsx';
+import {OutcomeArt,Honors,RunDetails} from './Outcomes.jsx';
 import React,{useEffect,useState,useRef} from 'react';
 import {Conquer,reduced} from './Effects.jsx';
 import {countFrame} from './lesson.js';
@@ -7,9 +9,8 @@ import {journeyEarnedGold} from '../external/overswingJourney.js';
 import {EnemyPortrait} from '../external/OverswingEnemy.jsx';
 import {opponentForLevel} from '../external/overswingEnemies.js';
 import GoldAmount,{GoldCoin} from '../external/GoldCoin.jsx';
-import DoomFire from '../external/DoomFire.jsx';
-import chest from './strongbox.webp';
-import {StoryInterlude} from '../premium/StoryInterlude.jsx';
+import {resultFacts} from './results.js';
+import {ChapterScene,StoryInterlude} from '../premium/StoryInterlude.jsx';
 import {storyChapter, victoryLine} from '../premium/story.js';
 import {releasePendulum} from '../studio/crown.js';
 import './victory.css';
@@ -20,13 +21,10 @@ function FreedClock(){
   return <canvas ref={ref} className="freedClock" width={941} height={1152} aria-hidden="true"/>;
 }
 
-function Hoard(){
-  return <div className="hoard" aria-hidden="true">
+function Hoard({tier,chapterEnd}){
+  return <OutcomeArt scene="treasure">
+    <div className="hoard">
     <DoomFire className="forgeFlame" width={128} height={48}/>
-    {[0,1,2,3,4,5].map(i=><i key={i} className="smoke" style={{
-      left:(i%2?77:0)+'%',animationDelay:-i*1.43+'s'
-    }}/>)}
-    <img src={chest} width="720" height="480" alt=""/>
     {[[28,47],[56,39],[46,29],[84,83],[15,78],[71,53]].map(([x,y],i)=>
       <i className="glint" key={x} style={{left:x+'%',top:y+'%',animationDelay:i*.79+'s'}}/>)}
     {Array.from({length:20},(_,i)=><i className="cinder" key={i} style={{
@@ -34,14 +32,14 @@ function Hoard(){
       animationDuration:2+i%5*.41+'s'
     }}/>)}
     <div className="spill">
-      {Array.from({length:32},(_,i)=><i key={i} style={{
+      {Array.from({length:chapterEnd?42:10+tier*6},(_,i)=><i key={i} style={{
         '--dx':(i%2?1:-1)*(12+i*17%38)+'cqw',
         '--rise':-(16+i*13%18)+'cqw',
         '--wait':2.16+i*.028+'s',
         '--time':.74+i%5*.06+'s'
       }}><b><GoldCoin shine={false}/></b></i>)}
     </div>
-  </div>;
+  </div></OutcomeArt>;
 }
 
 function Winnings({total,sound}){
@@ -78,11 +76,14 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
   if(storyOpen)return <StoryInterlude level={run.levelNumber} sound={sound}
     onContinue={next?()=>onNew(next.number):onMenu}/>;
   return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}>
+    <ChapterScene decorative chapter={chapter}/>
     <Conquer sound={sound} level={run.levelNumber}/>
     <section className="prize">
+      <small className="victoryChapter">{!next?'PENDULUM KING DEFEATED':'CHAPTER '+chapter.numeral+' · '+(chapterEnd?'COMPLETE':chapter.title.toUpperCase())}</small>
       <h1>{next?'LEVEL '+run.levelNumber+' CLEARED':'ALL LEVELS CLEARED'}</h1>
       <p className="victoryBeat">{victoryLine(run.levelNumber)}</p>
-      {next?<Hoard/>:<FreedClock/>}
+      {next?<Hoard tier={resultFacts(run).tier} chapterEnd={chapterEnd}/>:<FreedClock/>}
+      <Honors run={run}/>
       <Winnings total={journeyEarnedGold(run)} sound={sound}/>
       {chapterEnd?<button className="nextRival toChapter" onClick={()=>setStoryOpen(true)}>
         <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>
@@ -95,6 +96,7 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
       </button>}
       <div className="prizeLinks">
         {unlock&&onHeroes&&<button className="toMap" onClick={onHeroes}>{unlock.name.toUpperCase()} · HEROES ›</button>}
+        <RunDetails run={run}/>
         <button className="toMap" onClick={onMenu}>LEVEL MAP</button>
       </div>
     </section>

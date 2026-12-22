@@ -1,0 +1,573 @@
+/* Four edge-to-edge paintings share the same 3:2 crop and foreground light. */
+.forge.outcome,
+.forge.triumph {
+  --crest: #ffce80;
+  --serif: Patua, Georgia, serif;
+  background: radial-gradient(ellipse at 50% 15%, #492320, #160e16 49%, #090609 86%);
+  overflow: hidden;
+  font-family: var(--serif);
+}
+.forge.outcome {
+  display: flex;
+  flex-flow: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 2.55cqw;
+  padding: 0 6cqw 3cqw;
+}
+.forge.ashes.outcome {
+  background: radial-gradient(ellipse at top, #243759, #100f1c 46%, #09070b 90%);
+}
+.forge.outcome[data-mode='endless'] {
+  --crest: #e5bbff;
+  background: radial-gradient(ellipse at top, #39185b, #1d0d26 48%, #090611 88%);
+}
+.outcomeArt {
+  position: relative;
+  isolation: isolate;
+  pointer-events: none;
+  width: 100cqw;
+  align-self: center;
+  flex: 1 1 74cqw;
+  min-height: 0;
+  max-height: 96cqw;
+  overflow: hidden;
+  mask-image: linear-gradient(#000 68%, transparent);
+}
+.outcomeArt .painting {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  min-width: 100%;
+  min-height: 100%;
+  aspect-ratio: 1.5;
+  translate: -50% -50%;
+  background: url(./outcomes.webp) no-repeat 0 0 / 200% 200%;
+}
+.outcomeArt[data-scene='fire'] .painting,
+.outcomeArt .painting.rekindle {
+  background-position: 100% 0;
+}
+.outcomeArt[data-scene='treasure'] .painting {
+  background-position: 0 100%;
+}
+.outcomeArt[data-scene='abyss'] .painting {
+  background-position: 100% 100%;
+  scale: calc(1 + var(--depth) * 0.14);
+}
+.outcomeArt[data-scene='broken'] .painting:first-child {
+  filter: saturate(0.74) brightness(0.85);
+}
+.outcomeArt .motes,
+.outcomeArt .hoard {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.motes i {
+  position: absolute;
+  bottom: 0;
+  width: 0.55cqw;
+  height: 1cqw;
+  background: #fff2b5;
+  box-shadow: 0 0 1.6cqw #ff7000;
+  animation: risingCoal linear infinite;
+}
+[data-scene='broken']:not([data-ignite]) .motes i {
+  background: #cbdbed;
+  box-shadow: none;
+  animation-direction: reverse;
+}
+[data-scene='abyss'] .motes i {
+  background: #f6acff;
+  box-shadow: 0 0 1.6cqw #a222ff;
+}
+.outcomeArt .vortex {
+  position: absolute;
+  inset: 0;
+  background: repeating-conic-gradient(#cd60ff55 0deg, transparent 6deg 31deg);
+  mask-image: radial-gradient(ellipse closest-side, transparent 16%, black 76%, transparent);
+  animation: abyssTurn 19s linear infinite;
+  animation-duration: calc(19s - var(--depth) * 10s);
+}
+.lastSpark {
+  position: absolute;
+  width: 9cqw;
+  height: 14cqw;
+  left: 35.3%;
+  top: 41%;
+  translate: -50% -100%;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 0 1cqw #ff9d00) drop-shadow(0 0 3cqw #ff4d00);
+  animation: dyingCoal 1.4s ease-in both;
+}
+.outcomeArt[data-ignite] .rekindle {
+  animation: rekindle 0.84s ease-out both;
+}
+@keyframes dyingCoal {
+  0%,
+  31% {
+    transform: scale(0.8) rotate(-14deg);
+  }
+  18%,
+  47% {
+    transform: scale(1, 1.1) skewX(-16deg);
+  }
+  66% {
+    transform: scale(0.54, 0.38);
+  }
+  75% {
+    transform: scale(0.48, 0.55);
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+@keyframes rekindle {
+  from {
+    clip-path: circle(0% at 45% 55%);
+    filter: brightness(3);
+  }
+  55% {
+    clip-path: circle(55% at 45% 55%);
+    filter: brightness(1.6);
+  }
+  to {
+    clip-path: circle(90% at 45% 55%);
+    filter: brightness(1);
+  }
+}
+@keyframes risingCoal {
+  from {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.85;
+  }
+  to {
+    transform: translate(var(--drift), -75cqw) rotate(160deg);
+    opacity: 0;
+  }
+}
+@keyframes abyssTurn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.outcome .outcomeArt + * {
+  margin-top: -5cqw;
+  position: relative;
+}
+.forge.outcome h1,
+.forge.result.outcome strong,
+.triumph .prize h1 {
+  font: 8.2cqw/1.08 var(--serif);
+  letter-spacing: 0.02em;
+  color: #fff1cb;
+  text-shadow:
+    0 0.6cqw #512413,
+    0 0 4cqw #ff74003b;
+}
+.forge.outcome small,
+.forge .victoryChapter,
+.trialHero,
+.resultName {
+  font: 4cqw/1.12 var(--serif);
+  color: var(--crest);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.forge.outcome h2,
+.result.outcome > span {
+  font: 9.4cqw/1 var(--serif);
+  color: #ffda78;
+  letter-spacing: 0;
+}
+.forge.outcome p,
+.triumph .prize .victoryBeat,
+.forge.result.outcome small {
+  font:
+    500 4cqw/1.32 'DM Sans',
+    system-ui,
+    sans-serif;
+  color: #eadcc7;
+  text-wrap: balance;
+  letter-spacing: 0;
+  text-transform: none;
+  margin: 0;
+  min-height: 0;
+  padding: 0 1cqw;
+}
+.outcome.retry p {
+  margin: 1.3cqw 0;
+}
+.forge.outcome .shortfall {
+  font-size: 3.6cqw;
+  color: #ffac8c;
+}
+.outcome .ashesRows {
+  border-color: #936237;
+  background: linear-gradient(90deg, transparent, #54312855, transparent);
+  padding: 2.25cqw 3cqw;
+}
+.outcome .ashesRows > div {
+  font: 4.25cqw/1.55 var(--serif);
+}
+.outcome .ashesRows .passed {
+  color: #ffe2a4;
+}
+.outcome .hallLoadout {
+  min-height: 0;
+  height: 13cqw;
+  flex: none;
+  gap: 2cqw;
+}
+.outcome .hallLoadout:empty {
+  display: none;
+}
+.outcome .hallLoadout > * {
+  max-width: 13cqw;
+  height: 100%;
+  object-fit: contain;
+}
+.outcome .hallLoadout button[aria-pressed='true'] {
+  opacity: 1;
+  outline: 2px solid #ff8360;
+  border-radius: 18%;
+  background: #80323b80;
+}
+.outcome .trialHero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+}
+.outcome .trialHero .hallPortrait {
+  width: 10cqw;
+  box-shadow: 0 0 3cqw #efb35059;
+  border-width: 1px;
+}
+.forge.outcome .hallAction,
+.forge.result.outcome .metal,
+.forge.triumph .nextRival,
+.forge .runSheet .hallAction {
+  width: 100%;
+  flex: none;
+  min-height: 14.8cqw;
+  height: auto;
+  padding: 2.7cqw;
+  background: linear-gradient(#c8581b, #92240f 57%, #531009);
+  color: #fff2ce;
+  border: 0.65cqw solid #f2ad56;
+  border-radius: 1.8cqw;
+  box-shadow:
+    inset 0 0 0 0.5cqw #63200b,
+    inset 0 0 3cqw #ffb04450,
+    0 0.85cqw #3c1608,
+    0 0 4cqw #d34f1738;
+  font: 5.9cqw/1.1 var(--serif);
+  text-shadow: 0 0.5cqw #481304;
+}
+.forge.outcome .hallAction:disabled {
+  opacity: 0.64;
+}
+.outcomeNav,
+.triumph .prizeLinks {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  width: 100%;
+}
+.forge.outcome .hallBack,
+.forge button.runDetails,
+.forge.triumph button.toMap {
+  flex: 1 0 auto;
+  min-height: 12.5cqw;
+  margin: 0;
+  padding: 2cqw 1cqw;
+  font: 4cqw/1.12 var(--serif);
+  color: #ffcf95;
+  border: none;
+  box-shadow: none;
+  background: none;
+  height: auto;
+}
+.forge.outcome.retry .hallBack {
+  flex: none;
+}
+.outcomeNav .runDetails,
+.prizeLinks .runDetails {
+  color: #ffe7bf;
+}
+.result.outcome .os-sound-controls {
+  position: absolute;
+  right: 4cqw;
+  top: 4cqw;
+  z-index: 2;
+}
+.forge.result.outcome {
+  gap: 5cqw;
+  padding-bottom: 9cqw;
+}
+.forge.result.outcome .metal {
+  height: 18cqw;
+}
+.forge.result.outcome strong {
+  font-size: 10cqw;
+}
+.result.outcome .outcomeArt {
+  max-height: 88cqw;
+}
+.outcomeArt[data-scene='abyss'] {
+  max-height: 125cqw;
+}
+.forge.outcome {
+  justify-content: space-evenly;
+}
+.forge.outcome .outcomeArt {
+  mask-image: linear-gradient(transparent, #000 10% 72%, transparent);
+}
+.forge.triumph {
+  display: block;
+}
+.triumph .prize {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.4cqw;
+  padding: 5.4cqw 6cqw 2cqw;
+}
+.triumph .prize h1 {
+  margin: 0;
+  font-size: 8.4cqw;
+}
+.triumph[data-victory='final'] .prize h1 {
+  font-size: 7.75cqw;
+}
+.triumph .prize .victoryBeat {
+  width: 100%;
+}
+.triumph .prize .outcomeArt {
+  mask-image: linear-gradient(transparent, #000 17% 81%, transparent);
+  flex: 1 1 70cqw;
+}
+.triumph .outcomeArt .hoard {
+  inset: 12% 8%;
+  width: 84%;
+  height: 76%;
+}
+.triumph .prize .prizeGold {
+  height: auto;
+  font: 12cqw/1 var(--serif);
+  margin: 0;
+  text-shadow:
+    0 0.7cqw #903807,
+    0 0 6cqw #ffa60080;
+}
+.triumph .prizeGold .os-gold-amount {
+  font-size: min(13cqw, 1em);
+}
+.triumph .nextRival small {
+  font: 3.85cqw/1.24 var(--serif);
+  letter-spacing: 0.04em;
+}
+.triumph .nextRival .oe-portrait {
+  width: 13cqw;
+  height: 13cqw;
+  border: 1px solid #edbe67;
+}
+.triumph .nextRival b {
+  font: 8cqw/1 var(--serif);
+}
+.triumph .prize .freedClock {
+  flex: 1;
+  min-height: 0;
+  width: 100cqw;
+  margin: 0;
+  object-fit: cover;
+}
+.honors {
+  display: grid;
+  justify-items: center;
+  color: #ffde96;
+  font: 3.65cqw/1 var(--serif);
+  letter-spacing: 0.06em;
+  gap: 1.6cqw;
+}
+.medals {
+  display: flex;
+  gap: 3cqw;
+}
+.medals i {
+  display: block;
+  width: 5.4cqw;
+  height: 7.6cqw;
+  clip-path: polygon(
+    48% 0,
+    82% 36%,
+    87% 24%,
+    100% 60%,
+    92% 84%,
+    65% 100%,
+    50% 79%,
+    37% 100%,
+    7% 81%,
+    0 52%,
+    18% 25%,
+    24% 51%,
+    45% 32%
+  );
+  background: #514240;
+}
+.medals i[data-lit] {
+  background: linear-gradient(#ff7514, #ffbe37 60%, #ffffba);
+  animation: igniteMedal 0.48s var(--delay) both;
+}
+@keyframes igniteMedal {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  65% {
+    transform: scale(1.28);
+    filter: brightness(2);
+  }
+  to {
+    opacity: 1;
+  }
+}
+.triumph[data-victory='chapter'] .victoryChapter {
+  color: #fff1ad;
+  text-shadow: 0 0 3cqw #ffbc39;
+  letter-spacing: 0.2em;
+}
+.triumph .conquer strong {
+  font: 7.3cqw/1.14 var(--serif);
+}
+.triumph .conquer em {
+  font: 11cqw/1.12 var(--serif);
+}
+.forge .runSheet {
+  width: min(92%, 450px);
+  max-width: 94vw;
+  max-height: 88dvh;
+  overflow: auto;
+  padding: 0;
+  background: #190f17;
+  color: #ffe8bd;
+  border: 2px solid #bf8749;
+  border-radius: 12px;
+  box-shadow: 0 0 30px #080208;
+  text-align: center;
+  font:
+    16px/1.3 Patua,
+    serif;
+}
+.runSheet::backdrop {
+  background: #050309db;
+}
+.runSheet article {
+  padding: 18px;
+  outline: none;
+}
+.forge .runSheet h2 {
+  font:
+    clamp(23px, 7vw, 32px)/1.1 Patua,
+    serif;
+  margin: 8px 0;
+  color: #fff1cc;
+}
+.forge .runSheet p {
+  font:
+    15px/1.32 'DM Sans',
+    sans-serif;
+  margin: 12px 0;
+  padding: 0;
+}
+.forge .runSheet small {
+  font:
+    15px/1.2 Patua,
+    serif;
+  color: #ffbf74;
+}
+.runSheet .gateLine,
+.runSheet .netLine {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 9px 0;
+  border-block: 1px solid #c8945a42;
+}
+.runSheet .gateLine {
+  font-size: clamp(12px, 3.6vw, 16px);
+}
+.gateLine b {
+  color: #ffbe6c;
+  font-weight: 400;
+}
+.gateLine[data-pass='false'] b {
+  color: #fe8b75;
+}
+.buildSummary {
+  margin: 14px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  text-align: left;
+}
+.buildSummary small {
+  grid-column: 1/-1;
+  text-align: center;
+}
+.buildSummary div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.buildSummary svg {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+.runSheet .netLine {
+  margin: 10px 0 15px;
+  font-size: 19px;
+}
+.forge .runSheet .hallAction {
+  min-height: 45px;
+  font-size: 19px;
+  padding: 9px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .outcomeArt .motes,
+  .outcomeArt .lastSpark,
+  .outcomeArt .vortex {
+    display: none;
+  }
+  .outcomeArt[data-ignite] .rekindle,
+  .medals i[data-lit] {
+    animation: none;
+  }
+}
+.triumph > .chapterScene {
+  opacity: 0.45;
+  mask-image: linear-gradient(black, transparent 72%);
+}
+.triumph .prize {
+  position: relative;
+}
+.triumph .hoard .forgeFlame {
+  height: 50%;
+  top: 64%;
+  opacity: 0.52;
+  mix-blend-mode: screen;
+  mask-image: linear-gradient(transparent, #000 65%, transparent);
+}

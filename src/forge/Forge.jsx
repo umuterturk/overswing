@@ -1,3 +1,4 @@
+import {OutcomeArt} from './Outcomes.jsx';
 import {useBoardMotion} from './BoardMotion.js';
 import {CardFace} from './CardFace.jsx';
 import GameIcon from './GameIcon.jsx';
@@ -63,10 +64,10 @@ export function ForgeHome({ sound, onPlay }) {
 export function GateResult({ run, sound, onContinue }) {
   const lost = run.phase === 'retry_offer';
   return (
-    <main className="forge result">
-      <Sparks />
+    <main className="forge result outcome">
+      <OutcomeArt scene={lost?'broken':'fire'}/>
       <Sound sound={sound} />
-      <div>THE ASH BUTCHER</div>
+      <div className="resultName">THE ASH BUTCHER</div>
       <strong>
         GATE {run.encounterIndex + 1} {lost ? 'FAILED' : 'CLEARED'}
       </strong>
@@ -75,7 +76,7 @@ export function GateResult({ run, sound, onContinue }) {
       </span>
       <small>
         {lost
-          ? 'Cross zero to build your multiplier'
+          ? (run.encounterIndex===0?'Bank before you pass the limit.':'Cross zero to build your multiplier.')
           : run.encounterIndex === 0
             ? 'Next · Steer with your hand'
             : 'Next · Flip across zero for Jackpot'}

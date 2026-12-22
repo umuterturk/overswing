@@ -8,7 +8,7 @@ import {readFile} from 'node:fs/promises';
 import {extname,resolve} from 'node:path';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
-import {levelPreview,stepJourney,startChallenge,canFinishGate} from '../src/external/overswingJourney.js';
+import {journeyRetryPrice,levelPreview,stepJourney,startChallenge,canFinishGate} from '../src/external/overswingJourney.js';
 import {strategyCommand} from './strategies.mjs';
 import {seeded} from '../src/external/engines.js';
 
@@ -67,6 +67,14 @@ async function check(browser,width,height){
     },{},sel);
     await page.tap(sel);await sleep(140);
   };
+  const summary=async()=>{
+    await tap('.runDetails');
+    await visible('.runSheet[open]');
+    assert.equal(await page.$eval('.runSheet',el=>el.scrollTop),0);
+    await page.$eval('.runSheet button',el=>el.scrollIntoView({block:'center'}));
+    await tap('.runSheet button');
+    assert.equal(await page.$('.runSheet[open]'),null);
+  };
   const load=async run=>{
     await page.evaluate((key,value)=>localStorage.setItem(key,JSON.stringify(value)),RUN,run);
     await page.goto(base);
@@ -79,6 +87,7 @@ async function check(browser,width,height){
     await tap('.board .bank');
     await tap('.claimGate');
     await visible('.result');
+    await capture('gate');
     await tap('.result button.metal');
     await visible('.gate2');
     await page.goto(base+'?level=30');
@@ -132,7 +141,31 @@ async function check(browser,width,height){
     await tap('.storyNext');
     await visible('.board');
     assert.deepEqual(await save(RUN),run);
-    await load(fixture('campaign','retry_offer'));
+    for(const level of [5,6]){
+      await page.goto(base+'?showcase='+level+'&result=won');
+      await visible(level===5?'[data-victory=level]':'[data-victory=chapter]');
+      await capture('prize'+level+'-');
+      await summary();
+    }
+    await page.goto(base+'?showcase=30&result=retry');
+    await visible('.retry');
+    await capture('closeLoss');
+    await tap('.retry .hallBack');
+    await summary();
+    assert.deepEqual(await save(RUN),run);
+    assert.equal((await save(PROFILE)).lifetimeGold,profile.lifetimeGold);
+    const failed=fixture('campaign','retry_offer');
+    await load(failed);
+    await tap('.retry .hallAction');
+    await visible('.outcomeArt[data-ignite]');
+    await sleep(620);
+    await capture('reignite');
+    await visible('.board');
+    const replay=await save(RUN);
+    assert.equal(replay.retryCount,failed.retryCount+1);
+    assert.equal(replay.goldSpent,failed.goldSpent+journeyRetryPrice(failed));
+    assert.deepEqual(replay.relicIds,failed.relicIds);
+    await load(failed);
     await capture('retry');
     await tap('.ashes .hallBack');
     await capture('recap');
@@ -140,6 +173,7 @@ async function check(browser,width,height){
     await visible('.oe-intro');
     await load(fixture('endless','won'));
     await capture('endless');
+    await summary();
     await tap('.hallLoadout button');
     await tap('.trialResult .hallAction');
     await tap('.oe-intro-continue');

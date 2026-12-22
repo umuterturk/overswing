@@ -1,3 +1,5 @@
+import {OutcomeArt, RunDetails} from '../forge/Outcomes.jsx';
+import {resultFacts} from '../forge/results.js';
 import {storyChapter} from '../premium/story.js';
 import Studio from '../studio/Studio.jsx';
 import {available,debugStart,victories,catalog} from '../studio/catalog.js';
@@ -22,7 +24,7 @@ import OverswingCampaignMap from './OverswingCampaignMap.jsx';
 import OverswingMarket from './OverswingMarket.jsx';
 import OverswingGateBriefing from './OverswingGateBriefing.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
-import OverswingEnemyIntro,{EnemyPortrait} from './OverswingEnemy.jsx';
+import OverswingEnemyIntro from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
 import strongbox from '../forge/strongbox.webp';
@@ -83,10 +85,12 @@ function readSaved(key){
   try{return JSON.parse(localStorage.getItem(key)||'null');}catch{return null;}
 }
 function Recap({run,onMenu,onReplay}){
-  return <main className="forge hall ashes">
-    <div className="defeatArt"><EnemyPortrait level={run.levelNumber}/></div>
+  const {moment}=resultFacts(run);
+  return <main className="forge hall ashes outcome recap">
+    <OutcomeArt scene="broken" extinguish={false}/>
     <small>LEVEL {run.levelNumber} · {opponentForLevel(run.levelNumber).name}</small>
     <h1>RUN ENDED</h1>
+    {moment&&<p>{moment}</p>}
     <div className="ashesRows">{run.completedEncounters.map((row,i)=>
       <div key={row.id} className={row.passed?'passed':'missed'}>
         <span>GATE {i+1}</span>
@@ -98,7 +102,7 @@ function Recap({run,onMenu,onReplay}){
     <h2><GoldAmount value={journeyRunScore(run)} size="lg"/></h2>
     <div className="hallLoadout">{run.relicIds.map(id=><GameIcon key={id} kind={id}/>)}</div>
     <button className="hallAction" onClick={onReplay}>REPLAY LEVEL {run.levelNumber}</button>
-    <button className="hallBack" onClick={onMenu}>LEVEL MAP</button>
+    <div className="outcomeNav"><RunDetails run={run}/><button className="hallBack" onClick={onMenu}>LEVEL MAP</button></div>
   </main>;
 }
 function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
@@ -110,18 +114,20 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
     'Banking often shrinks your hand. Try chaining two crossings before you bank.':
     last.snaps>=2?'Near the limit, steer back with an opposite sign before you flip.':
     'Cross zero with a hand card. Landing exactly on zero resets your multipliers.';
-  return <main className="forge hall ashes">
-    <div className="defeatArt"><EnemyPortrait level={run.levelNumber}/></div>
+  const reigniting=pendingPurchase==='retry';
+  return <main className="forge hall ashes outcome retry">
+    <OutcomeArt scene="broken" ignite={reigniting}/>
     <small>{run.mode==='daily'?'DAILY TRIAL':run.mode==='endless'?'WAVE '+run.wave:'LEVEL '+run.levelNumber} · GATE {run.encounterIndex+1} OF 3</small>
-    <h1>THE FLAME FADES</h1>
+    <h1 aria-live="polite">{reigniting?'THE FORGE REKINDLES':'THE FLAME FADES'}</h1>
     <h2><GoldAmount value={last.finalScore}/> / {last.target}</h2>
+    <small className="shortfall">{resultFacts(run).gap.toLocaleString('en-US')} SHORT OF TARGET</small>
     <p>{tip}</p>
     <div className="ashesRows">
       <div><span>{run.campaign?'YOUR GOLD':'TRIAL GOLD'}</span>
       <strong data-oj-treasury><GoldAmount value={journeyGoldBalance(run)}/></strong></div>
       <div><span>RETRIES LEFT</span><strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></div>
     </div>
-    <small>{!remaining?'NO RETRIES LEFT':!available?'NOT ENOUGH GOLD TO RETRY':
+    <small style={{visibility:reigniting?"hidden":"visible"}}>{!remaining?'NO RETRIES LEFT':!available?'NOT ENOUGH GOLD TO RETRY':
       tier?'BALANCED HAND · KEEP YOUR BUILD':'SAME DECK · KEEP YOUR BUILD'}</small>
     {remaining>0&&<button className="hallAction" type="button" onClick={e=>onRetry(e.currentTarget)} disabled={!available||!!pendingPurchase}>
       RETRY GATE · <GoldAmount value={price}/>
@@ -349,6 +355,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const buyRetry=target=>{
     if(!journeyCanRetry(run))return;
+    sound.play({type:'forgeHit'});
     launchPurchase(target,journeyRetryPrice(run),'GATE REPLAY','retry',
       ()=>setRun(current=>current?stepJourney(current,{type:'BUY_RETRY'}):current));
   };

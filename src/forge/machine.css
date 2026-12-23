@@ -643,7 +643,9 @@
   --y: 783;
   --w: 245;
   --h: 180;
-  background: var(--plate);
+  /* Cover the socket’s original horizontal divider beneath live labels. */
+  background: linear-gradient(transparent, #0c0d13 30% 70%, transparent)
+    center 36% / 74% 30% no-repeat, var(--plate);
   border: 0;
   box-shadow: none;
   display: flex;

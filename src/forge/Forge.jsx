@@ -182,7 +182,7 @@ export function ForgeBoard({
   }
   function prompt() {
     if (ready || (canBank && !cleared && d.T + payout >= goal)) return 'BANK TO WIN';
-    if (last?.resetFour) return sign(last.to)+' · MULTIPLIERS RESET';
+    if (last?.resetFour) return sign(last.to)+' · RESET TO ×1';
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
     if (canBank && quote.hits?.length) return <span className="comboChain" key={quote.hits.join('.')}>

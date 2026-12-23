@@ -217,6 +217,34 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       const slot = at('.sealedSlot.scar:last-child');
       if (slot) sparks(slot, ember, 335, 22, .2);
     }
+    if (a.resetFour) {
+      const socket = '[data-ruby="' + end + '"]';
+      const ruby = at(socket);
+      if (ruby && multiplier) {
+        animate(find(socket+' + .rubyStrike'), [
+          {opacity:0}, {opacity:1,offset:.14}, {opacity:0}
+        ], 450, settle);
+        sparks(ruby, ember, settle, 14, .17);
+        // Grow one stable fissure toward the multiplier, clear of the needle readout.
+        const offsets = [0,.023,.014,.046,.037,.054,.035,.044,.018,.025,0];
+        const fissure = offsets.map((offset,i) => {
+          const t = i/(offsets.length-1);
+          return [ruby[0]+(multiplier[0]-ruby[0])*t+Math.sign(end)*w*offset,
+            ruby[1]+(multiplier[1]-ruby[1])*t];
+        });
+        add(settle, 540, t => {
+          const head = Math.min(1,t*2.2)*(fissure.length-1);
+          const i = Math.min(Math.floor(head),fissure.length-2);
+          const tip = fissure[i].map((v,k)=>v+(fissure[i+1][k]-v)*(head-i));
+          const trail = [...fissure.slice(0,i+1),tip];
+          ctx.globalAlpha = Math.min(1,(1-t)*2);
+          line(trail,'#e5200c88',w*.012);
+          line(trail,'#ffdd89',w*.003);
+          glow(tip,ember,w*.036);
+        });
+        pulse(find('.math > span:nth-child(2)'),settle+215);
+      }
+    }
     if (deal.curse?.id==='abyss' && a.zeroBreak) {
       stream(multiplier,hub,violet,170,-20,300);
       pulse(find('.engraving.abyss'),190);

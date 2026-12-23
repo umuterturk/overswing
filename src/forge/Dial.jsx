@@ -1,6 +1,7 @@
 import {nearEdge,fourReset} from '../external/overswingCurses.js';
 import React, { useRef } from 'react';
 import {Engraving,Weight} from './CurseArt.jsx';
+import { RubyTick } from './RubyTick.jsx';
 import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import { ChapterScene } from '../premium/StoryInterlude.jsx';
@@ -16,6 +17,8 @@ const point = (angle, r) => [
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
 export function Dial({ level, position, limit, preview, guide, reaction, view={left:-limit,right:limit} }) {
   const angle = (n) => (n * 78) / limit;
+  const cursed = view.id === 'four';
+  const onRuby = cursed && fourReset(position);
   const rotation = angle(position);
   const needle = useRef(null);
   const king = level === 30;
@@ -123,33 +126,22 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               <g key={n}>
                 <g transform={'rotate(' + a + ')'}>
                   <path d="M0 -341V-65" stroke="#f6b563" opacity=".14" strokeWidth="2" />
-                  <rect
+                  {!reset && <rect
                     x={major ? -6 : -3}
                     y="-344"
                     width={major ? 12 : 6}
                     height={major ? 36 : 21}
                     rx="2"
                     fill={view.zero && Math.abs(n)<=view.zero ? "#e6adff" : "url(#brass)"}
-                  />
+                  />}
                 </g>
-                {reset && (
-                  <g className="resetTick" transform={'translate('+x+' '+y+') scale(1 1.23)'}>
-                    <path d="M-46 -17L-34 -32H34L46 -17V18L0 36L-46 18Z"
-                      fill="#721719" stroke="#ff9755" strokeWidth="4"/>
-                    <g transform="translate(0 -70)">
-                      <path d="M-48 0L-33 -25H33L48 0L33 25H-33Z"
-                        fill="#37090e" stroke="#ff9755" strokeWidth="4"/>
-                      <text y="15" textAnchor="middle" fontSize="45" fill="#ffd38c">×1</text>
-                    </g>
-                  </g>
-                )}
                 {major && (
                   <text
                     transform={'translate(' + x + ' ' + y + ') scale(1 1.23)'}
                     y="16"
                     fontSize={limit > 8 ? 44 : 49}
                     textAnchor="middle"
-                    fill={reset?"#fff":"#fff0bc"}
+                    className={reset ? "rubyNumber" : undefined} fill="#fff0bc"
                   >
                     {signed(n)}
                   </text>
@@ -178,9 +170,9 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
             <path d="M-19 0L-7 -320H7L19 0Z" fill="url(#brass)" stroke="#ffe688" strokeWidth="3" />
             <path d="M0 -34V-317" stroke="#fff8ba" strokeWidth="4" />
             <ellipse className="shaftGlint" rx="22" ry="50" opacity="0" fill="url(#brassGlint)" />
-            <Flame />
+            <Flame radius={onRuby ? 237 : undefined} />
             {view.id==="heavy" && <Weight/>}
-            <g transform={'translate(0 -212) rotate(' + -rotation + ') scale(1 1.22)'}>
+            <g transform={'translate(0 '+(onRuby ? -166 : -212)+') rotate(' + -rotation + ') scale(1 1.22)'}>
               <path
                 d="M-48 -12L-35 -24H35L48 -12V12L35 24H-35L-48 12Z"
                 fill="#350802"
@@ -192,6 +184,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               </text>
             </g>
           </g>
+          {cursed && [-4,4].map(n => <RubyTick key={n} value={n} angle={angle(n)}/>)}
           <g transform="scale(1 1.25)">
             {[55, 47, 37, 27].map((r, i) => (
               <circle

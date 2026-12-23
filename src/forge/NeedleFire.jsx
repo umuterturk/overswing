@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 
 const { sin, cos, abs, min } = Math;
-const radius = 306;
+const defaultRadius = 306;
 
 // The bottom 444 units of the dial viewBox. Leave the SVG flame in place
 // for reduced motion and browsers without a 2D context.
@@ -31,6 +31,7 @@ export function NeedleFire({ needle }) {
       const speed = min(1, abs(delta) / (dt * 7));
       const t = now / 1000;
       const heat = min(1, Math.max(0, (abs(a) - .9) * 3));
+      const radius = Number(flame.parentNode.dataset.radius) || defaultRadius;
       const x = radius * sin(a), y = -radius * cos(a);
       ctx.resetTransform();
       ctx.clearRect(0, 0, 900, 444);
@@ -135,8 +136,8 @@ export function NeedleFire({ needle }) {
 // compositor-driven recoil advances between two particle frames.
 const colors = ['#ff4800', '#ff8100', '#ffa100', '#ffcd28', '#fffde0'];
 
-export function Flame({heatId="heat"} = {}) {
-  return <g transform="translate(0 -306)">
+export function Flame({heatId="heat", radius=defaultRadius} = {}) {
+  return <g data-radius={radius} transform={'translate(0 -'+radius+')'}>
     <g className="liveFlame">
       <circle r="78" fill={'url(#'+heatId+')'} />
       {tongues(0, 0).map((d, i) => <path key={i} fill={colors[i]} d={d} />)}

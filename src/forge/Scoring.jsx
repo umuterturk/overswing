@@ -13,6 +13,7 @@ export function Score({
   gold = false,
   prefix = '',
   format = false,
+  countdown = false,
 }) {
   const [display, setDisplay] = useState(value);
   const shown = useRef(value);
@@ -25,7 +26,7 @@ export function Score({
       shown.current = n;
       setDisplay(n);
     };
-    if (value <= from || reduced() || !box.current.animate) {
+    if ((countdown ? value >= from : value <= from) || reduced() || !box.current.animate) {
       update(value);
       return;
     }

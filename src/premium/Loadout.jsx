@@ -108,7 +108,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
       })}
     </div>
     <button className="loadout-details" type="button" onClick={()=>setSelected('hero')}
-      aria-label="Hero and build">
+      aria-label="Hero and build" data-spent={challenge?.heroCount>=hero.limit||undefined}>
       <i className={'hallPortrait '+hero.id}/><span>{hero.name}</span><small>{challenge?.heroCount||0} / {hero.limit}</small>
     </button>
     {boss&&<button className="loadout-details" type="button" onClick={()=>setSelected('boss')}

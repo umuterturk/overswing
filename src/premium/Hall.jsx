@@ -1,3 +1,5 @@
+import {rites} from './recruitment.js';
+import GoldAmount from '../external/GoldCoin.jsx';
 import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt,RunDetails} from '../forge/Outcomes.jsx';
 import {available} from '../studio/catalog.js';
@@ -21,22 +23,27 @@ export function Portrait({id}){
 }
 function Heroes({profile,frontier,onSelect}){
   const [focus,choose]=useState(profile.heroId||'warden');
-  const hero=heroFor(focus),locked=frontier<hero.unlockLevel;
+  const hero=heroFor(focus),owned=profile.ownedHeroIds.includes(focus);
+  const price=rites[focus].price;
   return <>
     <section className="hallCompany">
       {HEROES.filter(h=>frontier>=h.unlockLevel).map(h=><button key={h.id} aria-pressed={focus===h.id} onClick={()=>choose(h.id)}>
         <Portrait id={h.id}/>
         <b>{h.name}</b>
-        <small>{frontier<h.unlockLevel?'LV '+h.unlockLevel:h.id===(profile.heroId||'warden')?'ACTIVE':'READY'}</small>
+        <small>{!profile.ownedHeroIds.includes(h.id)?'RECRUIT':h.id===(profile.heroId||'warden')?'ACTIVE':'READY'}</small>
       </button>)}
     </section>
     <section className="heroBio" key={focus}>
       <h2>{hero.name}</h2>
-      <p>{hero.description}</p>
+      <p>{focus==='warden'?'A large BANK saves a hand slot and lowers the target.':
+        focus==='oracle'?'Cross zero with FLIP to see the next card and lower the target.':
+        'STEER across zero from ±6 or farther to add 3 to the pot and lower the target.'}
+        {' '}{hero.limit===1?'Once':'Twice'} per gate.</p>
       <em>{({warden:'“I promised Linn I’d bring the fire home.”',oracle:'“I’ve seen the valley burn. I’ve seen it bloom.”',reaper:'“I know what waits for us in the ash.”'})[focus]}</em>
     </section>
-    <button className="hallAction" disabled={locked} onClick={()=>onSelect(focus)}>
-      {locked?'REACH LEVEL '+hero.unlockLevel:'TRAVEL AS '+hero.name.toUpperCase()}
+    {!owned&&<div className="heroBalance">Balance <GoldAmount value={profile.lifetimeGold}/></div>}
+    <button className="hallAction" onClick={()=>onSelect(focus)}>
+      {!owned?<>REVIEW · <GoldAmount value={price}/></>:'TRAVEL AS '+hero.name.toUpperCase()}
     </button>
   </>;
 }

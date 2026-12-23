@@ -1,0 +1,67 @@
+.heroStage {font-family:Patua,Georgia,serif}
+.heroStage>canvas,.heroStage .cineArt,.heroStage .cineOrbit {translate:0 -14cqw}
+.heroStage .cineArt.Heroes {mask-image:linear-gradient(black 72%,transparent 98%)}
+.heroStage .cineArt.Heroes .hallPortrait {mask-image:none}
+.heroStage .cineOrbit {pointer-events:none}
+.heroStage::before {filter:brightness(.42)}
+.rite {position:absolute;inset:0;text-shadow:0 .6cqw .6cqw #080204}
+.riteTitle,.ritePower {text-transform:uppercase;letter-spacing:.28cqw}
+.riteTitle {
+  position:absolute;top:0;width:100%;font:6cqw/1.3 Patua,serif;
+  color:#ffe4a4;text-shadow:0 .55cqw #672709,0 0 5cqw #f382315c;
+}
+.riteTitle:after,.ritePower:before,.ritePower:after {
+  content:'';display:block;height:.4cqw;flex:1;
+  background:linear-gradient(90deg,transparent,currentColor,transparent);
+}
+.riteTitle:after {width:76%;margin:1.4cqw auto}
+.rite .cineText {top:54%;width:92%;left:4%}
+.rite .cineText h1 {font:9cqw/1.05 Patua,serif;color:#ffedc0;margin:0;text-shadow:0 .7cqw #69270c,0 1cqw 1cqw #000}
+.heroLesson {margin-top:2cqw;font:4.5cqw/1.2 Patua,serif}
+.ritePower {
+  color:var(--aura);display:flex;align-items:center;gap:2cqw;
+  font:5cqw/1.1 Patua,serif;margin:3cqw auto 1.6cqw;
+}
+.rite .cineText p {font:4.5cqw/1.23 'DM Sans',sans-serif;color:#fff7df;width:94%;margin:auto;text-wrap:balance}
+.riteBenefit,.riteGold {font:4.4cqw/1.2 Patua,serif;color:#ffda92;margin-top:1.8cqw}
+.riteControls {position:absolute;bottom:0;width:100%;display:grid;justify-items:center}
+.riteGold {margin:0 0 1.4cqw}
+.riteGold .os-gold-coin,.riteBuy .os-gold-coin {font-size:1.05em}
+.riteBuy,.hall.heroes .hallAction {
+  width:76%;height:15cqw;min-height:44px;position:relative;isolation:isolate;
+  display:flex;justify-content:center;align-items:center;gap:3cqw;
+  color:#fff0c7;font:6.2cqw/1 Patua,serif;background:none;border:0;
+  cursor:pointer;text-shadow:0 .5cqw #470600;box-shadow:none;
+}
+.riteBuy:before,.hall.heroes .hallAction:before {
+  content:'';position:absolute;inset:0;z-index:-1;
+  border-image:url(../forge/deck-ruby.webp) 43 fill / 5.8cqw;
+  clip-path:polygon(6% 0,94% 0,100% 31%,100% 69%,94% 100%,6% 100%,0 69%,0 31%);
+}
+.riteBuy:disabled {filter:grayscale(.87) brightness(.92)}
+.riteLater {font:4.6cqw Patua,serif;color:#f8d9ad;min-height:44px;background:none;border:0;padding:1cqw 9cqw;cursor:pointer}
+.riteBuy:active,.riteLater:active {scale:.97}
+[data-cinema=warden] .riteControls,.rite[data-claimed] .riteControls {bottom:4%}
+.rite[data-claimed] .riteTitle {color:#fff3bc;font-size:7.4cqw}
+.hall.heroes .hallAction {align-self:center;width:96%;font-size:5cqw}
+.hall.heroes :is(.hallCompany b,.hallCompany small,h1,h2,.heroBalance) {font-family:Patua,serif}
+.hall.heroes .heroBalance {text-align:center;font-size:4.5cqw}
+.hall.heroes .heroBio {min-height:0;gap:1.4cqw;padding:1.5cqw}
+.hall.heroes .heroBio p {font:4.1cqw/1.24 'DM Sans',sans-serif}
+@media (prefers-reduced-motion:no-preference) {
+  .riteControls,.riteTitle {animation:riteRise .45s both}
+  .rite[data-claimed] .riteTitle {animation:sealHit .65s both}
+  .sunder {position:absolute;top:53cqw;left:50%;pointer-events:none}
+  .sunder:after {content:'';position:absolute;inset:-34cqw;border-radius:50%;box-shadow:0 0 6cqw var(--aura),inset 0 0 8cqw var(--aura);animation:sealWave 1s both}
+  .sunder i {width:1cqw;height:4cqw;background:linear-gradient(white,var(--aura),transparent);position:absolute;rotate:var(--arc);animation:sealShard .9s ease-out both}
+  @keyframes sealShard {from{transform:translateY(32cqw)}to{transform:translateY(var(--reach)) rotate(160deg);opacity:0}}
+  @keyframes sealWave {to{scale:1.55;opacity:0}}
+  @keyframes sealHit {from{scale:1.5;opacity:0}45%{scale:.96;filter:brightness(2)}}
+  @keyframes riteRise {from{opacity:0;translate:0 3cqw}}
+  .heroStage:has(.sunder) .cineArt.Heroes {animation:riteFlare .95s ease-out}
+  @keyframes riteFlare {28%{scale:1.08;filter:brightness(1.7) drop-shadow(0 0 8cqw var(--aura))}}
+}
+
+.rite .riteBuy:disabled {opacity:.88}
+.heroStage[data-cinema=warden] .rite .cineText p {font-size:4.25cqw}
+.heroStage .riteLater {min-height:max(44px,12cqw)}

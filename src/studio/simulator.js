@@ -73,7 +73,7 @@ export function simulate(
 // The campaign engine still checks eligibility when the player taps Take.
 export function sceneFixture(scene) {
   const { group, id, level } = scene;
-  if (group === 'Chapters' || group === 'Collection') {
+  if (group === 'Chapters' || group === 'Collection' || group === 'Heroes') {
     const base = simulate({ level }, 'map');
     base.scene = id;
     if (id === 'codex') base.progress.discoveredRelicIds = ['vault_seal'];

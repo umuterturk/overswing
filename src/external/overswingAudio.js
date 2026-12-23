@@ -35,7 +35,7 @@ export function audioCueForAction(action){
   if(action.zeroBreak)return 'zero';
   return action.type;
 }
-const effectIds=new Set(['shield','discovery','forgeHit','dealCard','victory','gateRumble',
+const effectIds=new Set(['foresight','harvest','shield','discovery','forgeHit','dealCard','victory','gateRumble',
   'homecoming','clockTick','clockTock','clockCatch','throneImpact']);
 export function effectForAction(action){
   if(action?.type==='wild'&&action.wildId==='shuffle')return 'shuffle';
@@ -766,6 +766,20 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       case 'dealCard':
         blast(time,.064,.048,sfxBus,3800);
         tone(420,time+.04,.045,.04,'triangle',sfxBus,170);
+        return;
+      case 'foresight':
+        blast(time,.55,.045,sfxBus,4800);
+        [587.33,880,1174.66].forEach((hz,i)=>{
+          tone(hz,time+.09*i,.94,.052,'sine',sfxBus,hz*1.004);
+          tone(hz*1.995,time+.1*i,.65,.017,'sine',sfxBus,hz*2);
+        });
+        return;
+      case 'harvest':
+        for(const dt of [0,.16]){
+          blast(time+dt,.18,.11,sfxBus,dt?730:3200);
+          tone(dt?129:312,time+dt,.32,.073,'sawtooth',sfxBus,dt?39:75);
+        }
+        tone(95,time+.18,.52,.19,'triangle',sfxBus,35);
         return;
       case 'forgeHit':
         blast(time,.25,.23,sfxBus,2400);

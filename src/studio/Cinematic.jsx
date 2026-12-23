@@ -1,3 +1,4 @@
+import HeroRite from './HeroRite.jsx';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import GameIcon from '../forge/GameIcon.jsx';
@@ -85,16 +86,16 @@ function frame(root, ctx, s, t, options, budget) {
       const angle = (i * 2 * Math.PI) / 3 + u * 5 + drift * 0.44;
       const orbit = id === 'oracle';
       node.style.opacity =
-        ease(0.04, 0.25, t) * (id === 'warden' ? 1 - u : orbit ? 1 - settle : settle);
+        ease(0.04, 0.25, t) * (orbit ? 1 - settle : 1 - ease(0.42, 0.61, t));
       node.style.transform =
         'translate(' +
         (orbit ? Math.cos(angle) * 146 : 0) +
         '%,' +
-        (orbit ? Math.sin(angle) * 138 : id === 'warden' ? 0 : 90) +
+        (orbit ? Math.sin(angle) * 138 : id === 'warden' ? -260 * (1 - u) : 0) +
         '%) rotate(' +
         (orbit ? 360 * u : 0) +
         'deg) scale(' +
-        (id === 'warden' ? 1 + 2 * u : orbit ? 1 : 1.3) +
+        (id === 'warden' ? 2.7 - 1.55 * u : orbit ? 1 : 2.4) +
         ')';
     });
   root.dataset.sparks = ctx ? draw(ctx, s, t, options, budget) : 0;
@@ -102,7 +103,7 @@ function frame(root, ctx, s, t, options, budget) {
   root.dataset.frame = (s.seconds * t).toFixed(2);
 }
 
-export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
+export function Cinematic({ id, done, sound, inspect = false, label, profile, hire }) {
   const ignition = id === 'ignition',
     dawn = id === 'dawn',
     crown = id === 'crown',
@@ -118,6 +119,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
       sparks: true,
       light: true,
     });
+  const hero = s.group === 'Heroes';
   const c = control.current,
     slider = useRef(),
     stamp = useRef();
@@ -193,7 +195,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
         }
         // Keep sampling ambient effects while a player or the gallery holds the scene.
         // Only an explicit loop rewinds the entrance and its sound cues.
-        const idle = (dawn || inspect || choose || label) && !reduced && !c.loop;
+        const idle = (dawn || inspect || hero || label) && !reduced && !c.loop;
         c.time = reduced
           ? duration
           : Math.min(idle ? Infinity : duration, c.time + Math.min(dt, 80) * c.speed);
@@ -210,7 +212,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
         }
         if (
           c.time >=
-            (dawn ? duration : choose || label ? duration * 0.56 : Math.min(450, duration * 0.4)) &&
+            (dawn ? duration : hero || label ? duration * 0.56 : Math.min(450, duration * 0.4)) &&
           dirty
         ) {
           dirty = false;
@@ -221,7 +223,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
           if (inspect && c.loop) {
             c.time = 0;
             old = -1;
-          } else if (dawn || inspect || choose || label) {
+          } else if (dawn || inspect || hero || label) {
             c.paused = true;
             refresh();
           } else {
@@ -266,7 +268,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
     >
       <section
         ref={root}
-        className={illustrated ? 'cineStage illustrated' : 'cineStage'}
+        className={hero ? 'cineStage heroStage' : illustrated ? 'cineStage illustrated' : 'cineStage'}
         data-reveal={painting ? s.group : undefined}
         data-cinema={id}
         role="dialog"
@@ -293,7 +295,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
               {
                 oracle: ['deck', 'deck', 'deck'],
                 warden: ['shield'],
-                reaper: ['twin_blades'],
+                reaper: [],
               }[id] || []
             ).map((item, i) => (
               <div className="cineOrbit" key={i}>
@@ -309,29 +311,21 @@ export function Cinematic({ id, done, sound, inspect = false, label, choose }) {
                 </div>
               </>
             )}
-            <div className="cineText">
+            {hero ? <HeroRite scene={s} profile={profile} hire={hire} done={done}
+              ready={ready} inspect={inspect} sound={sound}/> : <div className="cineText">
               <small>◆　{s.group}　◆</small>
               <h1>{s.title}</h1>
               <p>{s.copy}</p>
-            </div>
+            </div>}
           </>
         )}
-        {!inspect && ready && (
+        {!hero && !inspect && ready && (
           <div className="cineButtons">
-            {choose && (
-              <button onClick={() => choose(id === 'oracle' ? 'warden' : null)}>
-                {id === 'oracle' ? 'Keep Warden' : 'Keep hero'}
-              </button>
-            )}
             <button
               aria-label={dawn ? 'Return Home' : label || (illustrated ? 'Skip' : undefined)}
-              onClick={() => (choose ? choose(id) : done())}
+              onClick={() => done()}
             >
-              {dawn
-                ? 'Return Home »'
-                : choose
-                  ? 'Try ' + id
-                  : label || (illustrated ? 'Skip »' : 'Skip')}
+              {dawn ? 'Return Home »' : label || (illustrated ? 'Skip »' : 'Skip')}
             </button>
           </div>
         )}

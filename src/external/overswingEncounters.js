@@ -156,7 +156,8 @@ export function resolveEncounter(run,engine,effectiveTarget,rules={}){
   }
   delta=Math.round(delta*(rules.factor||1));
   const source=[fired&&hero.name,price&&boss.name].filter(Boolean).join(' + ');
-  const feedback=source?source+' · '+(delta>0?'+':'')+delta+' goal':'';
+  const benefit=fired&&!price&&({warden:'Slot saved',oracle:engine.deal.scoutNext!=null?'Next card':'',reaper:'Pot +3'})[hero.id];
+  const feedback=source?[source,benefit,'Target '+(delta>0?'+':'')+delta].filter(Boolean).join(' · '):'';
   const challenge={...s,previous:a.type,lastCross:a.swung?a.type:s.lastCross,heroCount,bossCount,feedback};
   return {engineState:engine,effectiveTarget:Math.max(1,effectiveTarget+delta),challenge};
 }

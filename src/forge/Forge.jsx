@@ -104,6 +104,7 @@ export function ForgeBoard({
 
   campaignControls,
   abilityStage,
+  welcomeHero,
   rules,
   carry,
   help,
@@ -120,7 +121,7 @@ export function ForgeBoard({
   const view = curseView(d,rules);
   const extent = dialExtent(view,limit);
   const sealed = (view.locked || 0) + (view.scars || 0);
-  const board = useBoardMotion(run, extent, refs.steer);
+  const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.'],
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
@@ -248,6 +249,8 @@ export function ForgeBoard({
       }
       ref={board} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
       data-level={level}
+      data-guard={canBank && rules.wardenGuard || undefined}
+      data-welcome={welcomeHero||undefined}
       onClick={() => setDetail('')}
     >
       <header>
@@ -263,7 +266,7 @@ export function ForgeBoard({
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          {!!rules.comboLevel&&'✦ '}<Score value={d.T} delay={335} emphasis={level === 1} gold={!rules.comboLevel} format /> / {goal.toLocaleString('en-US')}
+          {!!rules.comboLevel&&'✦ '}<Score value={d.T} delay={335} emphasis={level === 1} gold={!rules.comboLevel} format /> / <Score value={goal} countdown format/>
         </span>
       </div>
       {!run.opening && <Loadout quote={quote} run={run} rules={rules} mirror={mirror} help={help}/>}

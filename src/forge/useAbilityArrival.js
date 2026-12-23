@@ -13,20 +13,23 @@ export function useAbilityArrival(run, intro, sound, offer, busy) {
     if (next === 'deck' ? run.revealPurchaseCount : run.wildUsedIds.includes(next)) return null;
     return next;
   });
+  const [welcomeHero]=useState(()=>id==='deck'&&run.heroId==='warden'&&
+    !intro.seen?.includes('hero:arrival')&&run.encounter.engineState.deal.plays===0);
   const [entered, enter] = useState(false);
   const [dismissed, dismiss] = useState(false);
   const saved = useRef(false);
   const [instant] = useState(reduced);
   useEffect(() => {
     if (!id || entered || instant || busy) return;
-    const timer = setTimeout(() => enter(true), 450);
+    const timer = setTimeout(() => enter(true), welcomeHero ? 1250 : 450);
     return () => clearTimeout(timer);
-  }, [id, entered, instant, busy]);
+  }, [id, entered, instant, busy,welcomeHero]);
   const arrival = useArrival(entered, sound);
   const stage = !id ? '' : instant || (entered && reduced()) ? 'done' : arrival || 'waiting';
   useEffect(() => {
     if (stage !== 'done' || saved.current) return;
     saved.current = true;
+    if(welcomeHero)intro.remember('hero:arrival');
     intro.remember('button:' + id);
   }, [stage, intro, id]);
 
@@ -40,7 +43,7 @@ export function useAbilityArrival(run, intro, sound, offer, busy) {
     return () => clearTimeout(timer);
   }, [cue]);
   return {
-    stage, cue,
+    stage, cue, welcomeHero,
     visible: key => key !== id || stage !== 'waiting',
     arriving: key => key === id && (stage === 'zoom' || stage === 'land'),
     dismiss: key => { if (id === key) dismiss(true); },

@@ -8,6 +8,9 @@ export function gameSession(search){
   const preview=debugSession('?level='+encodeURIComponent(params.get('showcase')));
   if(!preview)return null;
   const {level,progress}=preview;
+  const scene=params.get('hero');
+  if(({warden:2,oracle:5,reaper:8})[scene]===level)
+    return {level,progress,scene,run:null,view:'map',temporary:true,showcase:true};
   const result=params.get('result');
   const outcome=['won','retry','lost'].includes(result);
   const gate=outcome?3:Number(params.get('gate'));

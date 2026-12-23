@@ -56,6 +56,25 @@ export function draw(ctx, s, t, f, budget) {
   const sign = reverse ? -1 : 1;
   ring(ctx, 192, 60, ease(0.01, 0.43, t), sign * t * 1.2);
   ring(ctx, 216, 15, ease(0.09, 0.5, t), -sign * t * 0.6);
+  if (f.light && (reverse || id === 'reaper')) {
+    ctx.save();
+    ctx.globalCompositeOperation='screen';
+    for(let i=0;i<6;i++){
+      const phase=t*.7+i*2.4;
+      ctx.save();
+      ctx.globalAlpha=.24*ease(.1,.5,t);
+      ctx.translate(180*Math.cos(phase),118+54*Math.sin(phase*2));
+      ctx.rotate(.22*Math.sin(phase));
+      ctx.scale(1,.32);
+      const haze=ctx.createRadialGradient(0,0,0,0,0,165);
+      haze.addColorStop(0,tint);
+      haze.addColorStop(1,tint+'00');
+      ctx.fillStyle=haze;
+      ctx.fillRect(-165,-165,330,330);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
   if (vortex || id === 'daily' || s.group === 'Seals') {
     for (let i = 0; i < 6; i++) {
       const u = (i / 6 + t * 1.6) % 1;
@@ -64,18 +83,34 @@ export function draw(ctx, s, t, f, budget) {
     }
   }
   if (id === 'reaper') {
-    ctx.save();
-    ctx.rotate(-0.86);
-    ctx.globalAlpha = ease(0.19, 0.28, t) * (1 - ease(0.33, 0.65, t));
-    ctx.beginPath();
-    ctx.moveTo(-400, 0);
-    ctx.lineTo(0, -14);
-    ctx.lineTo(-400 + 800 * ease(0.19, 0.34, t), 0);
-    ctx.lineTo(0, 14);
-    ctx.fill();
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(-400, -1, 800, 2);
-    ctx.restore();
+    // Two hooked blades cross the seal. Sample time instead of accumulating
+    // rotation so seeking the cinematic also positions the highlights.
+    for(let i=0;i<2;i++){
+      const sweep=ease(.18+i*.11,.50+i*.11,t);
+      if(sweep===0||sweep===1)continue;
+      ctx.save();
+      ctx.globalAlpha=Math.sin(sweep*Math.PI);
+      ctx.scale(i?-1:1,1);
+      ctx.rotate(-1.35+sweep*2.6);
+      ctx.translate(0,50);
+      ctx.fillStyle='#361317';
+      ctx.fillRect(-7,-215,14,580);
+      const steel=ctx.createLinearGradient(0,-228,0,-132);
+      ['#fff8db','#9d8784','#251d2c','#c33935','#ffedac'].forEach((c,n)=>steel.addColorStop(n/4,c));
+      ctx.fillStyle=steel;
+      ctx.shadowBlur=17;
+      ctx.shadowColor=tint;
+      ctx.beginPath();
+      ctx.moveTo(-28,-225);
+      ctx.quadraticCurveTo(192,-247,298,-19);
+      ctx.quadraticCurveTo(151,-173,-32,-152);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle='#ffdb9f';
+      ctx.lineWidth=2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
   let count = 0;
   if (f.sparks)

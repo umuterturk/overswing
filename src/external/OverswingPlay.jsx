@@ -573,7 +573,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
             data-next={i===(d.solids||0)%3&&quote.plain>=qualifyingBank||undefined}/>)}
         </span>}
         {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
-        {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAVED</em>}
+        {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAFE</em>}
       </button>
     </div>
     {isJourney&&<div className="os8-abilities os8-abilities-journey" role="group" aria-label="Deck tools">
@@ -720,7 +720,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   </>;
   if(isJourney)return <>
     <ForgeBoard
-    abilityStage={ability.stage}
+    abilityStage={ability.stage} welcomeHero={ability.welcomeHero}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}

@@ -1,3 +1,4 @@
+import {rites} from '../premium/recruitment.js';
 import {curseView} from '../external/overswingCurses.js';
 import { useLayoutEffect, useRef } from 'react';
 import { reduced } from './Effects.jsx';
@@ -11,21 +12,53 @@ const ease = (t) => 1 - (1 - t) ** 3;
 
 // Use the resolved action, never the pressed button. Loading a save, opening
 // a sheet or drawing a new score frame must not replay a reward.
-export function useBoardMotion(run, limit, source) {
+export function useBoardMotion(run, limit, source, sound, guarding) {
   const root = useRef(null);
   const { engineState, challenge } = run.encounter;
   const { lastAction: action, deal } = engineState;
   const armed = !!run.wildShieldArmed;
   const previous = useRef(null);
+  const audio=useRef(sound);
+  audio.current=sound;
+  // The first eligible BANK can follow a move or a restored save. Only the
+  // live transition gets a trail. The eye glow persists while BANK is ready.
+  const ready=useRef(guarding);
+  useLayoutEffect(()=>{
+    const entering=guarding&&!ready.current;
+    ready.current=guarding;
+    if(!entering||reduced())return;
+    const el=root.current;
+    const portrait=el.querySelector('.loadout-details .hallPortrait');
+    const bank=el.querySelector('.os8-bank');
+    if(!portrait||!bank)return;
+    const rect=el.getBoundingClientRect();
+    const point=node=>{
+      const r=node.getBoundingClientRect();
+      return (r.left+r.width/2-rect.left)+' '+(r.top+r.height/2-rect.top);
+    };
+    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('class','guardTrail');
+    svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
+    svg.setAttribute('aria-hidden','true');
+    const path=document.createElementNS(svg.namespaceURI,'path');
+    path.setAttribute('d','M '+point(portrait)+' C 0 '+rect.height*.6+' '+rect.width*.98+' '+rect.height*.47+' '+point(bank));
+    path.setAttribute('pathLength','1');
+    svg.append(path);
+    el.append(svg);
+    const timer=setTimeout(()=>svg.remove(),960);
+    return ()=>{clearTimeout(timer);svg.remove()};
+  },[guarding]);
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = { action, armed, deal, challenge, gate: run.encounterIndex };
-    if (!old || old.gate !== run.encounterIndex || reduced() || !root.current) return;
+    if (!old || old.gate !== run.encounterIndex || !root.current) return;
     const shield = armed && !old.armed;
     if (!shield && (!action || action === old.action)) return;
     const a = shield ? { type: 'wild', wildId: 'shield' } : action;
     const hero = (challenge?.heroCount || 0) > (old.challenge?.heroCount || 0);
-    return playMotion(root.current, a, old.deal, deal, limit, hero, source?.current);
+    if(hero)audio.current?.play({type:(rites[run.heroId]||rites.warden).sound});
+    if(reduced())return;
+    return playMotion(root.current, a, old.deal, deal, limit, hero&&run.heroId, source?.current);
   }, [action, armed, deal, challenge, run.encounterIndex, limit, source]);
   return root;
 }
@@ -126,12 +159,12 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       }
     });
   }
-  function ward(absorb) {
-    const [x, y] = pot,
-      r = w * 0.093;
+  function ward(absorb, target=pot, color=frost) {
+    const [x, y] = target,
+      r = color===gold ? Math.min(w*.065, x-4, w-x-4) : w*.093;
     add(absorb ? 240 : 70, 680, (t) => {
       ctx.translate(x, y);
-      const k = absorb ? 1 + 0.45 * ease(t) : 0.45 + 0.55 * ease(Math.min(1, t * 2));
+      const k = color===gold ? .35+.65*ease(Math.min(1,t*3)) : absorb ? 1 + 0.45 * ease(t) : 0.45 + 0.55 * ease(Math.min(1, t * 2));
       ctx.scale(k, k);
       ctx.globalAlpha = Math.min(1, (1 - t) * 3);
       ctx.beginPath();
@@ -140,15 +173,15 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       ctx.quadraticCurveTo(r, r * 0.55, 0, r * 1.1);
       ctx.quadraticCurveTo(-r, r * 0.55, -r, -r * 0.65);
       ctx.closePath();
-      ctx.fillStyle = '#54cfff35';
+      ctx.fillStyle = color+'55';
       ctx.fill();
-      ctx.shadowColor = frost;
+      ctx.shadowColor = color;
       ctx.shadowBlur = 9;
-      ctx.strokeStyle = '#deffff';
+      ctx.strokeStyle = color===gold?'#fff2ad':'#deffff';
       ctx.lineWidth = 2.4;
       ctx.stroke();
     });
-    sparks(pot, frost, absorb ? 350 : 260);
+    sparks(target, color, absorb ? 350 : 260);
   }
 
   const isMove = a.type === 'flip' || a.type === 'steer';
@@ -432,16 +465,23 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   }
   if (hero) {
     const portrait = find('.loadout-details .hallPortrait');
+    const from=at('.loadout-details .hallPortrait');
+    const color=hero==='warden'?gold:hero==='oracle'?frost:ember;
+    const slot=[...board.querySelectorAll('.fan .emptySocket,.fan [data-hand-card]')].at(-1);
+    const end=hero==='warden'?center(slot?.getBoundingClientRect())||at('.tray .pile'):
+      hero==='oracle'?at('.os8-flip'):pot;
     pulse(portrait);
-    stream(
-      at('.loadout-details .hallPortrait'),
-      a.type === 'bank' ? goal : hub,
-      frost,
-      40,
-      -w * 0.15,
-      480,
-    );
-    sparks(a.type === 'bank' ? goal : hub, frost, 420);
+    stream(from,goal,color,0,0,320);
+    sparks(goal,color,245,8,.08);
+    stream(from,end,color,40,-w*.1,480);
+    if(hero==='warden'){
+      ward(true,end,color);
+      pulse(slot,390);
+      pulse(find('.tray .pile'),410);
+    }else{
+      sparks(end,color,420);
+      pulse(find(hero==='oracle'?'.os8-next-flip-card':'.math > span:first-child'),405);
+    }
   }
   let frame;
   if (effects.length) {

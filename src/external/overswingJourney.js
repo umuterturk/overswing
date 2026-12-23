@@ -496,7 +496,7 @@ function settleGate(advanced){
 }
 export const EMPTY_JOURNEY_PROGRESS=Object.freeze({
   schemaVersion:JOURNEY_SCHEMA,totalRuns:0,wins:0,bestRunScore:0,
-  lifetimeGold:0,ownedRoyalIds:[],equippedRoyalIds:[],
+  lifetimeGold:0,ownedHeroIds:['warden'],ownedRoyalIds:[],equippedRoyalIds:[],
   wildInventory:{shuffle:0,polarity:0,shield:0},wildPurchases:{},creditedWildEventIds:[],
   creditedTreasuryEventIds:[],seenRoyalIds:[],
   discoveredRelicIds:[],unlockedStartingStyles:[],clearedChapterIds:[],

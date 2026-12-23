@@ -62,7 +62,7 @@ add(
   4,
   5,
   ice,
-  'summon',
+  'foresight',
 );
 add(
   'reaper',
@@ -72,8 +72,8 @@ add(
   'reaper',
   4,
   8,
-  violet,
-  'gateRumble',
+  red,
+  'harvest',
 );
 add(
   'codex',

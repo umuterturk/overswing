@@ -1,3 +1,4 @@
+import {restoreHeroes,recruit} from '../premium/recruitment.js';
 import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt, RunDetails} from '../forge/Outcomes.jsx';
 import {resultFacts} from '../forge/results.js';
@@ -185,8 +186,12 @@ function Campaign({fullView,debug,simulation,reset}){
   const sound=useOverswingSound(!!debug);
   // The cinematic image remains mounted in exactly the same position while
   // PREPARE fades away and the gate rules/relic controls fade in below it.
-  const [progress,setProgress]=useState(()=>preview?.progress??
-    restoreJourneyProgress(readSaved(PROFILE_KEY),readSaved(RUN_KEY)));
+  const [progress,setProgress]=useState(()=>{
+    if(preview?.progress)return restoreHeroes(preview.progress);
+    const saved=readSaved(PROFILE_KEY);
+    const profile=restoreJourneyProgress(saved,readSaved(RUN_KEY));
+    return restoreHeroes(saved&&!saved.ownedHeroIds?{...profile,ownedHeroIds:undefined}:profile);
+  });
   useEffect(()=>{
     document.documentElement.dataset.finish=progress.finishId||'original';
     return ()=>{delete document.documentElement.dataset.finish;};
@@ -268,13 +273,24 @@ function Campaign({fullView,debug,simulation,reset}){
     if(!id||progress.seenScenes?.includes(id)){after();return}
     showScene({id,after,...options});
   };
-  const finishScene=heroId=>{
+  const finishScene=()=>{
     showScene(null);
-    // Starting the next level replaces the settled profile. Apply presentation
-    // flags and the hero choice to that profile, not the one from the victory.
-    scene.after(typeof heroId==='string'?heroId:null);
+    // Read the settled wallet here, after the unlock animation. The original
+    // victory callback closed over the pre-purchase balance.
+    if(scene.destination){
+      if(scene.tab)highlight(scene.tab);
+      if(scene.destination==='map')map();
+      else enterLevel(scene.destination);
+    }else scene.after();
     remember(scene.id);
-    if(typeof heroId==='string')setProgress(p=>({...p,heroId}));
+  };
+  const hire=id=>{
+    if(activeJourney)return false;
+    const next=recruit(progress,id);
+    if(!next.ownedHeroIds.includes(id)||next.heroId!==id)return false;
+    sound.unlock();
+    setProgress(p=>recruit(p,id));
+    return true;
   };
   const begin=(level=selectedLevel,hero=progress.heroId)=>{
     const restarted=resetJourneyAtLevel(progress,run,level,Date.now(),hero);
@@ -402,11 +418,15 @@ function Campaign({fullView,debug,simulation,reset}){
     const n=run.levelNumber,id=victories[n]||(n===6?'chapter2':null);
     const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex',dawn:'codex'})[id];
     if(progress.seenScenes?.includes(id)){if(next)enterLevel(next);else map();return}
-    const go=hero=>{
+    if(catalog[id]?.group==='Heroes'){
+      showScene({id,destination:next||'map',tab});
+      return;
+    }
+    const go=()=>{
       if(tab)highlight(tab);
-      if(next)enterLevel(next,hero);else map();
+      if(next)enterLevel(next);else map();
     };
-    show(id,go,{choice:id==='oracle'||id==='reaper',label:id==='dawn'?'Return home':undefined});
+    show(id,go,{label:id==='dawn'?'Return home':undefined});
   };
   useEffect(()=>{
     if(view!=='map'||activeJourney||scene||preview?.showcase||(!debug&&preview&&preview.level===frontier))return;
@@ -449,7 +469,12 @@ function Campaign({fullView,debug,simulation,reset}){
     gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
   if(['codex','heroes','trials'].includes(view))return <Hall sound={sound} view={view} profile={progress}
     frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
-    onSelect={heroId=>{setProgress(old=>({...old,heroId}));setView('map');}}/>;
+    onSelect={id=>{
+      if(activeJourney)return;
+      if(!progress.ownedHeroIds.includes(id)){
+        showScene({id,after:()=>setView('heroes')});
+      }else{hire(id);setView('map');}
+    }}/>;
   if(view==='market')return <OverswingMarket progress={progress}
     disabled={activeJourney} pendingPurchase={pendingPurchase} onRoyal={purchaseRoyal} onWild={purchaseWild} onToggle={toggleRoyal}
     onBack={()=>setView('map')}/>;
@@ -525,7 +550,7 @@ function Campaign({fullView,debug,simulation,reset}){
   return null;
   })();
   return <>{debug&&<Studio debug={simulation?{mode:'1'}:debug} sound={sound} reset={reset} frontier={frontier} progress={progress} setProgress={setProgress}/>}
-    {scene&&<Cinematic key={scene.id} id={scene.id} sound={sound} label={scene.label} choose={scene.choice?finishScene:null} done={()=>finishScene()}/>}
+    {scene&&<Cinematic key={scene.id} id={scene.id} sound={sound} label={scene.label} profile={progress} hire={hire} done={finishScene}/>}
     {exitTo&&<ExitLevel run={run} market={exitTo==='market'} secured={canFinishGate(run)}
     onStay={()=>setExitTo(null)} onPause={view==='journey'?pause:null} onExit={leave}/>}
     {(trial||starter||newRoyal||(run?.opening&&view==='journey'&&['choosing_relic','retry_offer'].includes(run.phase)))&&

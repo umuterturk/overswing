@@ -6,7 +6,7 @@ import AbilityIcon from './OverswingAbilityIcon.jsx';
 import {ROYAL_NAMES,ROYAL_PRICES,ROYAL_RULES,ROYAL_MARKET_LEVEL,ROYAL_REWARD_LEVEL} from './overswingRoyals.js';
 import {campaignNextLevel} from './overswingCampaign.js';
 import {WILD_RULES} from './overswingWilds.js';
-import {marketWildPrice,unlockedWilds,MARKET_FEES,summonFees,SUMMON_PROTECTION} from './overswingJourney.js';
+import {TACTIC_FEES,marketWildPrice,unlockedWilds,MARKET_FEES,summonFees,SUMMON_PROTECTION} from './overswingJourney.js';
 import './overswingMarket.css';
 
 const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
@@ -26,7 +26,7 @@ export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle
       {royal?<i className={'royalFace face'+id}><GameIcon kind={id}/><b>{id}</b></i>:<AbilityIcon kind={id}/>}
       <div className="itemCopy">
         <strong>{title}{!royal&&' ×'+progress.wildInventory[id]}</strong>
-        <small>{ability[id]}</small>
+        <small>{ability[id]}{!royal&&' · '+TACTIC_FEES[id]+'g per use'}</small>
         {royal&&MARKET_FEES[id]&&(!has||progress.purchasedRoyals?.includes(id))&&
           <small className="royalPerk">{has?'Purchased':'Buy early'} · {id==='Q'?'2nd':'3rd'} summon {MARKET_FEES[id]}g while equipped</small>}
         {royal&&!has&&level<=ROYAL_REWARD_LEVEL[id]&&<small>Free after Lv {ROYAL_REWARD_LEVEL[id]}</small>}

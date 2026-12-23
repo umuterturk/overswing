@@ -68,6 +68,8 @@ try {
   await check('bank', 420);
   await load('snap');
   await tap('.os8-ability-shield');
+  await tap('.tactic-confirm');
+  await page.waitForSelector('.tactic-confirm',{hidden:true});
   await check('shield');
   await tap('.os8-flip');
   await check('absorb', 420);
@@ -77,9 +79,11 @@ try {
   await check('snap', 325);
   await load('bank');
   await tap('.os8-ability-shuffle');
+  await tap('.tactic-confirm');
   await check('shuffle');
   await tap('.os8-ability-polarity');
   await tap('.os8-wild-polarity-cards button');
+  await tap('.tactic-confirm');
   await check('polarity', 170);
   await load('bank');
   await tap('.fan button');
@@ -88,6 +92,8 @@ try {
   await check('summon', 450);
   await load('gate');
   await tap('.os8-ability-shield');
+  await tap('.tactic-confirm');
+  await page.waitForSelector('.tactic-confirm',{hidden:true});
   await tap('.os8-flip');
   await check('rapid');
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);

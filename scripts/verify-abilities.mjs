@@ -80,6 +80,7 @@ try {
       await page.tap('.os8-flip');
       await page.waitForSelector('.os8-ability-shield .finger');
       await page.tap('.os8-ability-shield');
+      await page.tap('.tactic-confirm');
       await page.waitForSelector('.os8-ability-shield[data-armed]');
       assert.equal(await page.$('.os8-ability-shield .finger'),null);
     }
@@ -103,7 +104,12 @@ try {
     await page.goto(base);
     await page.waitForSelector('.os8-history-button');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).seenScenes.some(s=>s.startsWith('button:')),{},profile);
-    assert.equal(await page.$('.os8-abilities .finger,.weld,[data-arriving],.os8-wild-action:enabled'),null);
+    assert.equal(await page.$('.os8-abilities .finger,.weld,[data-arriving]'),null);
+    if(level>2){
+      await page.tap(".os8-wild-action:enabled");
+      await page.waitForSelector(".tactic-confirm:disabled");
+      await page.tap(".os8-history-close");
+    }
   }
   console.log('Instant reveals, empty inventory and low balance OK');
   assert.deepEqual(errors,[]);

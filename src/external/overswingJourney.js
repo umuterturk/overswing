@@ -122,7 +122,7 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
     runSeed:seed,royalSeed,equippedRoyals:loadout,levelNumber,goldSpent:0,retryGoldSpent:0,
     goldStart:goldBalance,treasuryEvents:[],retryCount:0,
     revealedCardIds:[],revealPurchaseCount:0,revealGoldSpent:0,
-    wildInventoryStart:inventory,wildEvents:[],wildUsedIds:[],wildShieldArmed:false,
+    wildInventoryStart:inventory,wildPurchases:{...options.wildPurchases},wildEvents:[],wildUsedIds:[],wildShieldArmed:false,
     wildRewardAvailable:false,wildRewardId:null,
     phase:initialShop?'choosing_relic':'playing',
     encounterIndex:0,relicIds:[],purchasedRelicIds:[],
@@ -271,17 +271,38 @@ export function journeyCanMirror(run){
   return run?.phase==='playing'&&!clockExpired(run.encounter.engineState.deal)&&run.relicIds.includes('mirror_shard')&&
     !run.encounter.relicUses.mirror_shard&&run.encounter.engineState.deal.hand.some(card=>card<40);
 }
-export function journeyCanUseWild(run,id){
+export const TACTIC_FEES=Object.freeze({shuffle:100,polarity:150,shield:200});
+
+// A stored charge covers the item. An empty slot buys one at the same
+// progressive price as the Market, and consumes it in the same transaction.
+export function tacticOffer(run,id){
+  if(!WILD_IDS.includes(id))return null;
+  const stock=journeyWildBalance(run)[id];
+  const item=stock?0:marketWildPrice(run,id);
+  return {stock,item,fee:TACTIC_FEES[id],price:item+TACTIC_FEES[id]};
+}
+export function canPreviewTactic(run,id){
   if(!isValidJourney(run)||run.phase!=='playing'||run.wildUsedIds.length>=2||run.wildUsedIds.includes(id)||
-     !WILD_IDS.includes(id)||journeyWildBalance(run)[id]<1)return false;
+     !WILD_IDS.includes(id)||(!journeyWildBalance(run)[id]&&
+       !(run.campaign&&run.mode==='campaign'&&unlockedWilds(run.levelNumber).includes(id))))return false;
   const d=run.encounter.engineState.deal;
   if(clockExpired(d))return false;
   if(id==='shuffle')return d.hand.some(card=>card<40)&&d.pos<d.deck.length;
   if(id==='polarity')return d.hand.some(card=>card<40||['J','K'].includes(royalRank(card)));
   return journeyActions(run).some(action=>action.type==='flip'||action.type==='steer');
 }
-function wildEvent(run,id,amount,source){
-  return [...run.wildEvents,{id:run.runId+'|wild:'+source,wildId:id,amount}];
+export function journeyCanUseWild(run,id){
+  return canPreviewTactic(run,id)&&journeyGoldBalance(run)>=tacticOffer(run,id).price;
+}
+function spendTactic(run,id){
+  const {price,item}=tacticOffer(run,id);
+  const key=run.encounterIndex+':'+run.retryCount+':'+id;
+  const events=run.wildEvents.slice();
+  if(item)events.push({id:run.runId+'|wild:buy:'+key,wildId:id,amount:1,purchased:true});
+  events.push({id:run.runId+'|wild:use:'+key,wildId:id,amount:-1});
+  return {...run,wildEvents:events,wildUsedIds:[...run.wildUsedIds,id],
+    ...(item?{wildPurchases:{...run.wildPurchases,[id]:paidWildCount(run,id)+1}}:{}),
+    goldSpent:run.goldSpent+price,treasuryEvents:treasuryEvent(run,'tactic:'+key,-price)};
 }
 function gateBaseTarget(run){
   return priceBasis(run,run.encounterIndex);
@@ -407,15 +428,15 @@ export function stepJourney(run,command){
   if(command.type==='USE_WILD'&&command.wildId!=='polarity'&&!mirror){
     const id=command.wildId;
     if(!journeyCanUseWild(run,id))return run;
-    const events=wildEvent(run,id,-1,'use:'+run.encounterIndex+':'+run.retryCount+':'+id);
-    if(id==='shield')return {...run,wildEvents:events,wildUsedIds:[...run.wildUsedIds,id],
+
+    if(id==='shield')return {...spendTactic(run,id),
       wildShieldArmed:true};
     if(id==='shuffle'){
       const seed=journeySeed(run.runSeed,run.encounterIndex,
         'wild-shuffle:'+run.encounter.engineState.deal.pos+':'+run.encounter.engineState.deal.plays);
       const engine=shuffleWildHand(run.encounter.engineState,seed);
       if(engine===run.encounter.engineState)return run;
-      return {...run,wildEvents:events,wildUsedIds:[...run.wildUsedIds,id],
+      return {...spendTactic(run,id),
         encounter:{...run.encounter,engineState:engine}};
     }
     return run;
@@ -433,8 +454,6 @@ export function stepJourney(run,command){
     ...rules,polarityReverse:polarity||mirror,mirrorShard:mirror,
     shieldNextSnap:run.wildShieldArmed});
   if(engine===old.engineState)return run;
-  const nextWildEvents=polarity?
-    wildEvent(run,'polarity',-1,'use:'+run.encounterIndex+':'+run.retryCount+':polarity'):run.wildEvents;
   const pendingShield=run.wildShieldArmed&&!engine.lastAction?.shielded;
   const triggered=engine.lastAction?.modifiersApplied||[];
   const uses={...old.relicUses};
@@ -454,11 +473,11 @@ export function stepJourney(run,command){
     ...(missed?{missed}:{}),
     effectiveTarget:target,...resolveEncounter(run,engine,target,rules)};
   if(action.type==='summon')encounter.summonFee=(old.summonFee||0)+journeySummonPrice(run);
-  const advanced={...run,encounter,wildEvents:nextWildEvents,
+  const advanced={...(polarity?spendTactic(run,'polarity'):run),encounter,
     ...(rules.comboLevel&&action.type==='summon'?
       {knownRoyals:[...(run.knownRoyals||[]).slice(0,engine.deal.summonedRoyals.length-1),
         royalRank(engine.lastAction.card),...(run.knownRoyals||[]).slice(engine.deal.summonedRoyals.length)]}:{}),
-    wildUsedIds:polarity?[...run.wildUsedIds,'polarity']:run.wildUsedIds,wildShieldArmed:pendingShield};
+    wildShieldArmed:pendingShield};
   return engine.status==='over'?settleGate(advanced):advanced;
 }
 
@@ -575,6 +594,8 @@ function restoreGateRelicState(run){
 export function restoreJourneyRun(value,progress=EMPTY_JOURNEY_PROGRESS){
   if(isValidJourney(value)){
     let saved=restoreGateRelicState(value);
+    if(!saved.wildPurchases&&progress?.wildPurchases)
+      saved={...saved,wildPurchases:{...progress.wildPurchases}};
     // V5 gate-only saves keep their existing inventory and settled purchases.
     // Generate offers under the new eligibility rules only on first upgrade.
     if(saved.mode===undefined){
@@ -649,7 +670,7 @@ export function resetJourneyAtLevel(progress,previousRun,levelNumber,runSeed,her
   const run=startJourney(runSeed,settled.lifetimeGold,levelNumber,royals,{
     gateLosses:settled.lossesByLevel?.[levelNumber],
     campaign:true,scoringVersion:1,heroId,mastered,
-    wildInventory:settled.wildInventory,
+    wildInventory:settled.wildInventory,wildPurchases:settled.wildPurchases,
     shopBeforeFirstGate:true
   });
   const offer=(firstClear||(mastered&&levelNumber>=11))&&starterOptions(levelNumber,mastered).length>0&&
@@ -665,8 +686,7 @@ export function buyRoyal(progress,id){
     ...(price>0?{purchasedRoyals:[...(old.purchasedRoyals||[]),id]}:{}),
     ownedRoyalIds:owned,equippedRoyalIds:[...new Set([...old.equippedRoyalIds,id])].slice(0,3)};
 }
-// Consumables can be purchased only outside active runs. In-run wild usage
-// remains bound to the existing one-per-gate rule and idempotent event ledger.
+// Market and in-gate purchases share a single price curve.
 export const MARKET_WILD_PRICES=Object.freeze({
   shuffle:400,polarity:650,shield:900
 });
@@ -706,7 +726,9 @@ export function recordJourneyGold(progress,run){
   const pendingGold=run.treasuryEvents.filter(e=>!seenGold.has(e.id));
   const pendingWild=run.wildEvents.filter(e=>!seenWild.has(e.id));
   if(!pendingGold.length&&!pendingWild.length&&!taught.length)return old;
-  return {...old,
+  const wildPurchases={...old.wildPurchases};
+  for(const e of pendingWild)if(e.purchased)wildPurchases[e.wildId]=(wildPurchases[e.wildId]||0)+1;
+  return {...old,wildPurchases,
     discoveredRelicIds:[...old.discoveredRelicIds,...taught],
     lifetimeGold:Math.max(0,old.lifetimeGold+
       pendingGold.reduce((sum,e)=>sum+e.amount,0)),

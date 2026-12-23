@@ -2,7 +2,7 @@ import { newOverswing, overswingPayout } from '../external/engines.js';
 import { curseDeal } from '../external/overswingCurses.js';
 import { ROYAL_NAMES, royalCardsForLoadout, royalRank } from '../external/overswingRoyals.js';
 import {
-  canFinishGate, journeyActions, journeyRules, journeySeed, startJourney, stepJourney,
+  TACTIC_FEES, canFinishGate, journeyActions, journeyRules, journeySeed, startJourney, stepJourney,
 } from '../external/overswingJourney.js';
 
 // Three actual boss openings. Replay only the setup, so the live engine owns
@@ -33,7 +33,9 @@ export const crownOfDay = (time = Date.now()) => Math.floor(time / 86400000) % c
 
 export function startCrown(index, time = Date.now()) {
   const { seed, level, hand, target, curse, heroId, relics, setup } = crowns[index];
-  const trial = startJourney(seed, 0, level, ROYAL_NAMES, {
+  // Fund only the scripted setup. The playable puzzle still starts at zero.
+  const setupGold = setup.reduce((sum,a)=>sum+(a.type==='USE_WILD'?TACTIC_FEES[a.wildId]:0),0);
+  const trial = startJourney(seed, setupGold, level, ROYAL_NAMES, {
     mode: 'daily', heroId, wildInventory: { shuffle: 1 },
   });
   const engineState = curseDeal(newOverswing({

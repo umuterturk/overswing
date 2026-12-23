@@ -6,13 +6,14 @@ import {readFileSync} from 'node:fs';
 import {signed,overswingFinal} from '../src/external/engines.js';
 import {
   startJourney,stepJourney,isValidJourney,journeyActions,journeyCanUseWild,
+  tacticOffer,journeyGoldBalance,marketWildPrice,
   journeyWildBalance,recordJourneyGold,recordJourneyProgress,
   EMPTY_JOURNEY_PROGRESS,restoreJourneyProgress,restoreJourneyRun
 } from '../src/external/overswingJourney.js';
 import {WILD_IDS,EMPTY_WILD_INVENTORY} from '../src/external/overswingWilds.js';
 
 const inventory=(id,count=1)=>({...EMPTY_WILD_INVENTORY,[id]:count});
-const start=(seed,id,options={})=>startJourney(seed,0,1,options.royals||[],{
+const start=(seed,id,options={})=>startJourney(seed,1000,1,options.royals||[],{
   wildInventory:inventory(id)
 });
 function alterDeal(run,patch){
@@ -157,7 +158,7 @@ test('Wild inventory settles once and cannot be spent twice across retries',()=>
   assert.strictEqual(recordJourneyGold(progress,used),progress);
   const failed=finish(used,0);
   assert.equal(failed.phase,'retry_offer');
-  const rerun=stepJourney({...failed,goldStart:1000},{type:'BUY_RETRY'});
+  const rerun=stepJourney({...failed,goldStart:2000},{type:'BUY_RETRY'});
   assert.deepEqual(rerun.wildUsedIds,[]);
   assert.equal(journeyWildBalance(rerun).polarity,1,'retry restores spent Tactic');
   let restored=recordJourneyGold(progress,rerun);
@@ -250,7 +251,7 @@ test('Royal awards follow clears 5, 8 and 11 and respect a manual unequip on rep
 });
 
 test('Shield can protect a hand card even after the FLIP budget is spent',()=>{
-  const run=alterDeal(startJourney(33,0,8,[],{campaign:true,wildInventory:inventory('shield')}),{flips:14});
+  const run=alterDeal(startJourney(33,1000,8,[],{campaign:true,wildInventory:inventory('shield')}),{flips:14});
   assert.ok(!journeyActions(run).some(a=>a.type==='flip'));
   assert.ok(journeyCanUseWild(run,'shield'));
   const armed=stepJourney(run,{type:'USE_WILD',wildId:'shield'});
@@ -259,4 +260,32 @@ test('Shield can protect a hand card even after the FLIP budget is spent',()=>{
   const bank=stepJourney(alterDeal(safe,{plays:2,pot:[1,3]}),{type:'PLAY',action:{type:'bank'}});
   assert.equal(bank.encounter.engineState.lastAction.type,'bank');
   assert.equal(bank.wildShieldArmed,true);
+});
+
+test('Tactics quote and debit once, including the Market price only without a charge',()=>{
+  for(const [id,fee,base] of [['shuffle',100,400],['polarity',150,650],['shield',200,900]]){
+    for(const stock of [0,1]){
+      const wildInventory=inventory(id,stock),wildPurchases={[id]:1};
+      const run=startJourney(111,5000,12,[],{campaign:true,wildInventory,wildPurchases});
+      const command={type:'USE_WILD',wildId:id,index:0};
+      const item=stock?0:base*1.2,price=item+fee;
+      assert.deepEqual(tacticOffer(run,id),{stock,fee,item,price});
+      const short={...run,goldStart:price-1};
+      assert.strictEqual(stepJourney(short,command),short);
+      if(id==='polarity')assert.strictEqual(stepJourney(run,{...command,index:99}),run);
+      const used=stepJourney(run,command);
+      assert.equal(journeyGoldBalance(used),5000-price);
+      assert.strictEqual(stepJourney(used,command),used);
+      const profile=recordJourneyGold({...EMPTY_JOURNEY_PROGRESS,lifetimeGold:5000,wildInventory,wildPurchases},used);
+      assert.equal(profile.lifetimeGold,5000-price);
+      assert.equal(profile.wildInventory[id],0);
+      assert.equal(profile.wildPurchases[id],stock?1:2);
+      assert.equal(marketWildPrice(profile,id),marketWildPrice(used,id));
+      assert.deepEqual(recordJourneyGold(profile,used),profile);
+      const retry=stepJourney(finish(used,0),{type:'BUY_RETRY'});
+      assert.equal(journeyWildBalance(retry)[id],1);
+      assert.equal(tacticOffer(retry,id).price,fee);
+      assert.equal(retry.goldSpent,price+retry.retryGoldSpent);
+    }
+  }
 });

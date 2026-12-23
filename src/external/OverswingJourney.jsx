@@ -47,7 +47,7 @@ import {
   EMPTY_JOURNEY_PROGRESS,validJourneyProgress,journeyRunScore,recordJourneyGold,
   journeyGoldBalance,journeyRetryPrice,
   journeyCanRetry,RETRY_PRICE_RATES,restoreJourneyProgress,restoreJourneyRun,
-  journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,marketWildPrice,resetJourneyAtLevel
+  journeyCanUseWild,tacticOffer,journeyWildBalance,buyRoyal,buyMarketWild,toggleRoyalEquipped,marketWildPrice,resetJourneyAtLevel
 } from './overswingJourney.js';
 import {ROYAL_PRICES} from './overswingRoyals.js';
 import {WILD_RULES} from './overswingWilds.js';
@@ -341,8 +341,15 @@ function Campaign({fullView,debug,simulation,reset}){
     const timer=setTimeout(()=>play({type:simulation.action==='bank'?'bank':'flip'}),700);
     return ()=>clearTimeout(timer);
   },[]);
-  const useWild=(wildId,index)=>setRun(current=>current?
-    stepJourney(current,{type:'USE_WILD',wildId,index}):current);
+  const useWild=(wildId,index,target)=>{
+    if(!journeyCanUseWild(run,wildId))return;
+    const {price}=tacticOffer(run,wildId);
+    const label={shield:'SHIELD ARMED',shuffle:'SHUFFLED',polarity:'REVERSED'}[wildId];
+    launchPurchase(target,price,label,'activate:'+wildId,()=>setRun(current=>{
+      if(current!==run)return current;
+      return stepJourney(current,{type:'USE_WILD',wildId,index});
+    }));
+  };
   const purchaseReveal=target=>{
     if(run?.phase!=='playing')return;
     const offer=revealOffer(run);

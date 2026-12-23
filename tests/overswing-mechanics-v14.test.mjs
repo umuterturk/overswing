@@ -111,7 +111,7 @@ test('Holding multiple Royals requires selecting one to carry to next ordinary h
 });
 
 test('Two distinct Tactics are legal, but a repeated or third Tactic is refused',()=>{
-  let run=startJourney(334,0,1,['J'],{wildInventory:{shuffle:2,shield:1,polarity:1}});
+  let run=startJourney(334,1000,1,['J'],{wildInventory:{shuffle:2,shield:1,polarity:1}});
   assert.ok(journeyCanUseWild(run,'shield'));
   run=stepJourney(run,{type:'USE_WILD',wildId:'shield'});
   assert.deepEqual(run.wildUsedIds,['shield']);

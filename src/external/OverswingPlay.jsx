@@ -1,3 +1,4 @@
+import TacticApproval from './TacticApproval.jsx';
 import {CardFace} from '../forge/CardFace.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
@@ -16,7 +17,7 @@ import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
 import {journeyRules,journeyActions,journeySummonPrice,summonFees,SUMMON_PROTECTION} from './overswingJourney.js';
 import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
-import {journeyCanMirror,unlockedWilds,journeyWildBalance,journeyCanUseWild} from './overswingJourney.js';
+import {journeyCanMirror,unlockedWilds,canPreviewTactic,tacticOffer,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
 import DoomFire from './DoomFire.jsx';
 import GoldAmount,{GoldCoin} from './GoldCoin.jsx';
@@ -437,7 +438,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const shieldActive=!!journey?.wildShieldArmed;
   const wilds=isJourney?(['daily','endless'].includes(journey.mode)?WILD_IDS:unlockedWilds(journey.levelNumber)):[];
-  const wildCounts=isJourney?journeyWildBalance(journey):null;
+
   const nextCap=bankCapacity(d,rules);
   // Only enabled gameplay actions pulse after five seconds without input.
   // Reset on any interaction or game move; never count time spent offscreen
@@ -472,7 +473,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   useEffect(()=>{setQueenPick(null);},[s.dealIndex,d.bankCount,s.status]);
   useEffect(()=>{setHistoryOpen(false);setPolarityPick(false);},
     [journey?.encounterIndex,journey?.retryCount,s.dealIndex]);
-  const triggerWild=(wildId,index)=>{
+  const triggerWild=(wildId,index,target)=>{
     const mirror=wildId==='mirror_shard';
     if(mirror?!journeyCanMirror(journey):!journeyCanUseWild(journey,wildId))return;
     if(mirror||wildId==='polarity'){
@@ -481,8 +482,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     }
     sound?.unlock();
     if(mirror)onMirror?.(index);
-    else onWild?.(wildId,index);
-    setPolarityPick(false);
+    else onWild?.(wildId,index,target);
+    if(mirror)setPolarityPick(false);
   };
   const doSteer=(index,element)=>{
     if(royalRank(d.hand[index])==='Q'){
@@ -515,7 +516,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const guidedActionFirst=tutorial&&s.tutorialIntroDone&&(tutorialStep?.type==='flip'||tutorialStep?.type==='bank');
   const scoutedFlip=canFlip?d.scoutNext:null;
   const flipsLeft=rules.maxFlips==null?null:Math.max(0,rules.maxFlips-d.flips);
-  const mirrorPick=polarityPick==='mirror_shard';
+  useEffect(()=>{
+    if(journey?.wildUsedIds.includes(polarityPick))setPolarityPick(false);
+  },[journey?.wildUsedIds,polarityPick]);
   const secondFlip=scoutedFlip!=null&&flipsLeft!==1?d.scoutSecond:null;
   const flipLabel=['Flip',scoutedFlip!=null?name(scoutedFlip)+' '+val(signed(scoutedFlip)):null,
     secondFlip!=null?'then '+name(secondFlip)+' '+val(signed(secondFlip)):null,
@@ -582,13 +585,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         className={'os8-ability os8-wild-action os8-ability-'+id}
         data-armed={id==='shield'&&shieldActive||undefined}
         title={WILD_RULES[id].description}
-        aria-label={id==='shield'&&shieldActive?'Ember Shield active until the next SNAP':WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
-        disabled={ability.arriving(id)||!journeyCanUseWild(journey,id)}
-        onClick={()=>{ability.dismiss(id);if(id==='polarity')setPolarityPick(true);else triggerWild(id);}}>
+        aria-label={id==='shield'&&shieldActive?'Ember Shield active until the next SNAP':WILD_RULES[id].name+(journey.wildUsedIds.includes(id)?', used':', '+tacticOffer(journey,id).price+' Gold')}
+        disabled={purchasePending||ability.arriving(id)||!canPreviewTactic(journey,id)}
+        onClick={()=>{ability.dismiss(id);setPolarityPick(id);}}>
         {ability.cue===id&&<Finger/>}
         <AbilityIcon kind={id}/>
         <span>{id==='shuffle'?'SHUFFLE':id==='polarity'?'POLARITY':'SHIELD'}</span>
-        <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':'×'+wildCounts[id]}</b>
+        <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':<GoldAmount value={tacticOffer(journey,id).price}/>}</b>
       </button>)}
       {ability.visible('deck')&&<button type="button" key="deck" data-arriving={ability.arriving('deck')||undefined} ref={discardTargetRef} className="os8-ability os8-history-button"
         onClick={()=>{ability.dismiss('deck');setHistoryOpen(true);}} aria-label={deckOffer?'Preview remaining deck, reveal for '+deckOffer.price+' Gold':'Remaining deck, '+deckRemaining+' cards'}
@@ -664,6 +667,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>}
       {wilds.length>0&&<details><summary>WILD CARDS</summary>
         {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
+        <p>Each use costs gold. Without a charge, the price includes buying one.</p>
         <p>{wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
       <details><summary>REMAINING DECK</summary>
         <p>Spend Gold to inspect the remaining cards, sorted by rank and suit. Their draw order stays hidden. The fewer cards remain, the more a peek costs.</p>
@@ -682,31 +686,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       setPotCrack(current=>current?.serial===serial?null:current)}/>}
     {historyOpen&&isJourney&&<RevealedCards deal={d} run={journey}
       onPurchase={onReveal} pending={purchasePending} onClose={()=>setHistoryOpen(false)}/>}
-    {polarityPick&&isJourney&&<div className="os8-wild-overlay" role="presentation">
-      <div className="os8-wild-modal" role="dialog" aria-modal="true"
-        aria-labelledby="os8-polarity-title">
-        <div className="os8-wild-heading">
-          <h3 id="os8-polarity-title">{mirrorPick?'MIRROR SHARD':'POLARITY SWITCH'}</h3>
-          <button type="button" onClick={()=>setPolarityPick(false)}
-            aria-label={mirrorPick?'Cancel Mirror Shard':'Cancel Polarity Switch'}>✕</button>
-        </div>
-        <p>{mirrorPick?'Pick an ordinary card':'Pick an ordinary card, Jack or King'} to reverse its sign and STEER immediately.</p>
-        <div className="os8-wild-polarity-cards">
-          {d.hand.map((id,index)=>(id<40||(!mirrorPick&&['J','K'].includes(royalRank(id))))&&
-            <button key={id} type="button" onClick={()=>triggerWild(mirrorPick?'mirror_shard':'polarity',index)}
-              data-snap={forecast(bounds,d.S,-signed(id)).snap||undefined}
-              aria-label={'Reverse and STEER '+name(id)+(forecast(bounds,d.S,-signed(id)).snap?' causes a SNAP':'')}>
-              <strong>{name(id)}</strong>
-              <span>{val(signed(id))} → {val(-signed(id))}</span>
-              <small>{forecast(bounds,d.S,-signed(id)).snap?'SNAP':
-                forecast(bounds,d.S,-signed(id)).S===0&&d.S!==0?'ZERO BREAK':'STEER'}</small>
-            </button>)}
-        </div>
-        <button className="os8-wild-cancel" type="button" onClick={()=>setPolarityPick(false)}>
-          CANCEL
-        </button>
-      </div>
-    </div>}
+    {polarityPick&&isJourney&&<TacticApproval id={polarityPick} run={journey} bounds={bounds}
+      pending={purchasePending} onConfirm={triggerWild} onClose={()=>setPolarityPick(false)}/>}
     {queenPick!==null&&<div className="os8-queen-overlay" role="presentation">
       <div className="os8-queen-modal" role="dialog" aria-modal="true" aria-label="Choose Queen direction">
         <h3>Q · THE MIRROR</h3><p>Choose the pendulum direction. A safe crossing adds 12 Pot points.</p>

@@ -152,3 +152,29 @@
   .os8-revealed-dialog,.deck-contents {animation:deck-in .2s ease-out}
   @keyframes deck-in {from {opacity:0;transform:translateY(6px) scale(.98)}}
 }
+
+.tactic-crest {
+  position:absolute;left:39%;width:22%;bottom:calc(100% - 5cqw);
+  filter:drop-shadow(0 0 2cqw #e7903b80) drop-shadow(0 2px 3px #000);
+}
+.tactic-crest[data-kind=shield] {filter:drop-shadow(0 0 2cqw #539fff99)}
+.tactic-crest[data-kind=polarity] {filter:drop-shadow(0 0 2cqw #cb6aff99)}
+.tactic-crest .os8-ability-pixel-icon {display:block;width:100%;height:auto}
+.os8-revealed-dialog:has(.tactic-crest) {margin-top:16cqw}
+.tactic-copy {margin:2.5cqw auto 1.6cqw;width:93%;text-wrap:balance;line-height:1.22}
+.tactic-note {font-size:4cqw;color:#ffd58d;margin-top:1.4cqw}
+.os8-revealed-dialog .tactic-cards {margin:3cqw 1cqw;gap:1.6cqw}
+.os8-revealed-dialog .tactic-cards button {
+  background:linear-gradient(#fff9e7,#ffebc7);
+  color:#211518;border:1px solid #d9a464;border-radius:1.3cqw;
+  font:4cqw/1.1 Patua,serif;gap:1cqw;min-width:0;
+  padding:1.6cqw 0;cursor:pointer;
+}
+.os8-revealed-dialog .tactic-cards button strong {font:6cqw/1 Patua,serif}
+.os8-revealed-dialog .tactic-cards button[data-red] strong {color:#ad0d20}
+.os8-revealed-dialog .tactic-cards button span {font-size:3.8cqw;white-space:nowrap}
+.os8-revealed-dialog .tactic-cards button small {font-size:3.1cqw;color:#8b351d}
+.os8-revealed-dialog .tactic-cards button[aria-pressed=true] {
+  background:linear-gradient(#fff8d8,#ffc55a);
+  outline:.65cqw solid #ffed90;box-shadow:0 0 3cqw #ffbd29;
+}

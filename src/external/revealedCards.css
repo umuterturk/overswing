@@ -1,72 +1,154 @@
-/* Illustrated playing cards replace the former dull 4×10 counting matrix. */
-.os8-revealed-dialog{max-width:470px}
-.os8-revealed-dialog .os8-history-head h3{font-size:clamp(10px,3.5vw,15px)}
-.os8-revealed-sections{display:flex;flex-direction:column;gap:11px;margin-top:7px}
-.os8-revealed-section{border:1px solid #6c4d3d;
-  padding:8px;background:linear-gradient(135deg,#271b23,#1c1720)}
-.os8-revealed-section-discard{border-color:#a16a4e}
-.os8-revealed-section-pot{border-color:#d09b54}
-.os8-revealed-section-hand{border-color:#698d83}
-.os8-revealed-section-title{display:flex;align-items:baseline;
-  justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:7px}
-.os8-revealed-section-title h4{
-  margin:0;font:clamp(9px,2.6vw,12px)/1.4 var(--pixel,monospace);color:#ffe4b4}
-.os8-revealed-section-title h4 span{color:#f5a86c;font:16px 'VT323',monospace}
-.os8-revealed-section-title small{font:13px 'VT323',monospace;color:#cba88f}
-.os8-revealed-gallery{
-  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));
-  gap:5px;align-items:start
+.os8-history-overlay.deck-shade {
+  background:rgba(4,4,10,.76);
+  overflow:auto;
+  overscroll-behavior:contain;
 }
-.os8-revealed-card{
-  position:relative;display:flex;flex-direction:column;align-items:center;
-  justify-content:space-between;min-width:0;width:100%;aspect-ratio:0.69;
-  border:2px solid #816858;background:linear-gradient(145deg,
-    #fff0d7,#edd6b8 67%,#c8a984);color:#24212a;
-  padding:2px;
-  box-shadow:inset 1px 1px 0 #fff8e9,
-    inset -2px -2px 0 #c09c79,2px 3px 0 #09070c;
-  image-rendering:pixelated;overflow:hidden
+.deck-shell {
+  container-type:inline-size;
+  width:min(90vw,95dvh,460px);
+  margin:auto;
 }
-.os8-revealed-card.os8-revealed-red{color:#ac2926;border-color:#b46b55}
-.os8-revealed-card.os8-revealed-black{color:#202631;border-color:#7d7471}
-.os8-revealed-card.os8-revealed-discard{
-  filter:saturate(.82);box-shadow:inset 0 0 0 1px #8b574e,
-  2px 3px 0 #09070c}
-.os8-revealed-card.os8-revealed-pot{
-  outline:1px solid #ebae58;outline-offset:-1px
+.os8-revealed-dialog {
+  position:relative;
+  margin-top:7cqw;
+  padding:6.4cqw 6cqw 6cqw;
+  color:#ffedc3;
+  font:4.6cqw/1.18 Patua,Georgia,serif;
+  text-align:center;
+  text-shadow:0 2px 2px #000;
+  isolation:isolate;
+  filter:drop-shadow(0 8px 14px #000b);
 }
-.os8-revealed-card.os8-revealed-hand{
-  outline:1px solid #639785;outline-offset:-1px
+.os8-revealed-dialog::before,.os8-reveal-all::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  border-image:url(../forge/deck-frame.webp) 85 fill / 10cqw;
+  clip-path:polygon(6cqw 0,calc(100% - 6cqw) 0,100% 6cqw,100% calc(100% - 6cqw),
+    calc(100% - 6cqw) 100%,6cqw 100%,0 calc(100% - 6cqw),0 6cqw);
 }
-.os8-revealed-corner{
-  align-self:flex-start;display:flex;align-items:center;gap:1px;
-  font:clamp(14px,3.5vw,19px)/1 'VT323',monospace;
-  white-space:nowrap;max-width:100%;z-index:1
+.deck-crest {
+  position:absolute;
+  width:32%;
+  aspect-ratio:272/150;
+  left:34%;
+  bottom:calc(100% - 6cqw);
+  background:url(../forge/deck-crest.webp) center/contain no-repeat;
+  filter:drop-shadow(0 -3px 9px #029c9670) drop-shadow(0 2px 3px #000);
 }
-.os8-revealed-corner b{font-weight:700}
-.os8-revealed-corner small{font:clamp(12px,3.2vw,16px)/1 'VT323',monospace}
-.os8-revealed-pip{
-  display:block;line-height:1;font:clamp(25px,6vw,37px)/1 'VT323',monospace;
-  align-self:center;margin:auto 0;
-  text-shadow:1px 1px #e7c59a
+.os8-revealed-dialog h3 {
+  margin:0;
+  font:6.65cqw/1.16 Patua,Georgia,serif;
+  text-shadow:0 .5cqw #562915,0 .9cqw .6cqw #000;
 }
-.os8-revealed-footer{
-  align-self:flex-end;font:14px/1 'VT323',monospace
+.os8-revealed-dialog .os8-history-close {
+  position:absolute;
+  top:1cqw;
+  right:2cqw;
+  margin:0;
+  width:max(44px,13cqw);
+  height:max(44px,13cqw);
+  padding:0;
+  border:none;
+  background:none;
+  display:grid;
+  place-items:center;
+  color:#ffedbf;
+  font:bold 6cqw/1 Georgia,serif;
+  text-shadow:0 1px 2px #130000;
+  cursor:pointer;
+  z-index:1;
 }
-.os8-revealed-card.os8-revealed-royal{
-  background:linear-gradient(145deg,#ffedc6,#e5c99b 57%,#af7750);
-  border-width:2px;border-color:#b18a54
+.os8-revealed-dialog .os8-history-close::before {
+  content:"";
+  position:absolute;
+  width:8cqw;
+  height:8cqw;
+  border-radius:50%;
+  background:radial-gradient(circle,#620a08 32%,#260304 58%,#c28b32 62%,#ffe3a0 66%,#60310b 70%);
+  box-shadow:0 2px 4px black;
+  z-index:-1;
 }
-.os8-revealed-card.os8-revealed-royal.os8-revealed-red{color:#b32f27;border-color:#be5840}
-.os8-revealed-card.os8-revealed-royal.os8-revealed-black{color:#27323d;border-color:#687783}
-.os8-revealed-royal .os8-revealed-corner{font-size:16px}
-.os8-revealed-royal .os8-revealed-footer{font-size:12px}
-.os8-revealed-royal .os-royal-portrait-history{
-  flex:1;min-height:0;margin:auto;object-fit:contain}
-.os8-revealed-empty{padding:8px 2px;margin:0!important;color:#ae927d!important}
-.os8-revealed-dialog .os8-history-note{margin:10px 1px 8px}
-@media(max-width:370px){
-  .os8-revealed-gallery{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-  .os8-revealed-section{padding:6px}
-  .os8-revealed-section-title small{font-size:12px}
+.deck-divider {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:1cqw;
+  font-size:3.4cqw;
+  color:#ffd48a;
+  margin:.5cqw auto 1cqw;
+}
+.deck-divider::before,.deck-divider::after {
+  content:"";
+  width:35%;
+  height:.5cqw;
+  background:linear-gradient(90deg,transparent,#a86c35,#ffe1a1);
+}
+.deck-divider::after {transform:rotate(180deg)}
+.deck-count {font-size:6cqw}
+.deck-count b {font:7.5cqw Patua,serif;color:#ffce4c;margin-right:1cqw}
+.os8-reveal-all {
+  position:relative;
+  isolation:isolate;
+  margin:3.6cqw auto 1.8cqw;
+  width:89%;
+  height:max(44px,13cqw);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:3cqw;
+  font:6.8cqw Patua,Georgia,serif;
+  color:inherit;
+  text-shadow:0 2px 2px #310200;
+  border:0;
+  background:none;
+  cursor:pointer;
+  filter:drop-shadow(0 3px 3px #000);
+}
+.os8-reveal-all::before {
+  border-image:url(../forge/deck-ruby.webp) 43 fill / 5cqw;
+  clip-path:polygon(5% 0,95% 0,100% 31%,100% 69%,95% 100%,5% 100%,0 69%,0 31%);
+}
+.os8-reveal-all strong {font-weight:400}
+.os8-revealed-dialog .os-gold-coin {font-size:1.15em}
+.os8-revealed-dialog button:enabled:active {transform:translateY(1px) scale(.98)}
+.os8-reveal-all:disabled {filter:grayscale(.85);cursor:default}
+.os8-revealed-dialog :focus-visible {outline:2px solid #ffd781;outline-offset:2px}
+.deck-wallet {font-size:4.2cqw}
+.os8-revealed-gallery {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  --gap:1.1cqw;
+  gap:var(--gap);
+  margin:3cqw 1cqw 1cqw;
+  min-height:20cqw;
+  max-height:calc(92dvh - 52cqw - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:#caa461 #33070a;
+}
+.os8-revealed-card {
+  flex:0 0 calc((100% - 5 * var(--gap)) / 6);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:center;
+  aspect-ratio:0.69;
+  background:linear-gradient(145deg,#fffdf2,#fff3d9 60%,#efd3a4);
+  border-radius:1.2cqw;
+  box-shadow:inset 0 0 0 1px #996532,inset 0 0 0 2px #ffe9b0;
+  font:7cqw/1 Patua,Georgia,serif;
+  text-shadow:none;
+}
+.os8-revealed-corner b {font-weight:400}
+.os8-revealed-pip {font:7cqw/1 Georgia,serif}
+.os8-revealed-red {color:#aa0e21}
+.os8-revealed-black {color:#21191b}
+@media (prefers-reduced-motion:no-preference) {
+  .os8-revealed-dialog,.deck-contents {animation:deck-in .2s ease-out}
+  @keyframes deck-in {from {opacity:0;transform:translateY(6px) scale(.98)}}
 }

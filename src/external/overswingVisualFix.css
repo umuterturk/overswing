@@ -109,36 +109,6 @@
   .os8-ability .os-gold-amount{font-size:11px}
 }
 
-/* Reveal All: the only paid deck-peek action, not a tier menu. */
-.os8-reveal-shop{
-  margin:8px 0 12px;padding:9px;
-  border:3px solid #b78645;background:linear-gradient(140deg,#493020,#261c26);
-  box-shadow:inset 0 0 0 2px #291a1e,3px 4px 0 #160e15
-}
-.os8-reveal-shop p{
-  margin:0 0 8px;color:#ffe0b3;font:17px/1.15 'VT323',monospace
-}
-.os8-reveal-wallet{
-  display:flex;justify-content:space-between;align-items:center;
-  border-top:1px solid #9d7048;padding:6px 0;
-  color:#ffe6ae;font:16px 'VT323',monospace
-}
-.os8-reveal-all{
-  width:100%;min-height:53px;padding:8px;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;
-  border:3px solid #e7ba64;border-radius:0;
-  background:linear-gradient(155deg,#9a6b34,#49301f);
-  color:#fff2c9;box-shadow:3px 3px 0 #140c11;
-  cursor:pointer
-}
-.os8-reveal-all strong{
-  font:clamp(9px,2.7vw,13px)/1.4 var(--pixel,monospace)
-}
-.os8-reveal-all .os-gold-amount{font:21px 'VT323',monospace}
-.os8-reveal-all:disabled{opacity:.55;filter:grayscale(.35);cursor:not-allowed}
-.os8-reveal-all:not(:disabled):active{transform:translate(2px,2px)}
-.os8-reveal-all:focus-visible{outline:2px solid #ffe6a1;outline-offset:2px}
-
 /* Engraved gold Royal badges in preparation and reward screens. */
 .oj-royal-symbol{
   display:flex;flex-direction:column;justify-content:center;align-items:center;

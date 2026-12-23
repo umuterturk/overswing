@@ -43,7 +43,7 @@ test('only one paid REVEAL ALL button shows sorted still-undrawn cards as mini p
   assert.match(gallery,/function RevealedMiniCard/);
   assert.match(gallery,/REMAINING DECK/);
   assert.match(gallery,/remaining\.filter\(id=>paid\.has\(id\)\)\.sort\(sortDeckCards\)/);
-  assert.match(gallery,/REVEAL ALL \{offer\.count\} CARDS/);
+  assert.match(gallery,/<strong>REVEAL<\/strong>/);
   assert.match(gallery,/revealOffer\(run\)/);
   assert.match(gallery,/onClick=\{e=>onPurchase\?\.\(e\.currentTarget\)\}/);
   assert.doesNotMatch(gallery,/RoyalPortrait|CARD_RANKS|history\.groups|REVEAL 3|REVEAL 8/);
@@ -52,7 +52,8 @@ test('only one paid REVEAL ALL button shows sorted still-undrawn cards as mini p
   assert.match(play,/aria-label=.*Preview remaining deck, reveal for.*deckOffer\.price/);
   assert.match(play,/revealOffer\(journey\)/);
   const css=source('revealedCards.css');
-  assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);
+  assert.match(css,/flex-wrap:wrap/);
+  assert.match(css,/justify-content:center/);
   assert.match(css,/os8-revealed-red/);
   assert.match(css,/os8-revealed-black/);
 });

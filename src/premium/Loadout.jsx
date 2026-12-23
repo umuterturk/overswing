@@ -1,5 +1,5 @@
 import {bosses} from '../external/campaignBalance.js';
-import {curseView,rangeLabel} from '../external/overswingCurses.js';
+import {bossCue,curseView,rangeLabel} from '../external/overswingCurses.js';
 import React, {useEffect, useRef, useState} from 'react';
 import {familyFactor} from '../external/overswingCombos.js';
 import {bossPenalty} from '../external/overswingCampaign.js';
@@ -74,6 +74,8 @@ export default function Loadout({run,rules,quote,mirror,help}){
   const {relicIds:ids}=run;
   const hero=heroFor(run.heroId);
   const boss=run.encounterIndex===2?(run.balance71?bosses[run.levelNumber]:bossFor(run.levelNumber)):null;
+  const view=curseView(deal,rules);
+  const cue=run.balance71 && bossCue(view);
   const triggered=last?.modifiersApplied||[];
   const canMirror=journeyCanMirror(run);
   const notices=triggered.filter(id=>ids.includes(id));
@@ -84,7 +86,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
   const step=[deal.pos,deal.hand.join('.'),deal.bankCount,deal.swingNo].join('/');
   return <div className="loadout-bar" data-slots={ids.length}>
     <button type="button" className="loadout-limit" onClick={()=>setSelected('rules')} aria-label="Gate rules and build">
-      <span>SNAP {rangeLabel(curseView(deal,rules))}</span>
+      <span>SNAP {rangeLabel(view)}</span>
       {rules.bankTax>0&&<small>TAX {rules.bankTax}%</small>}
     </button>
     <div className="loadout-slots" role="group" aria-label="Equipped relics">
@@ -114,8 +116,10 @@ export default function Loadout({run,rules,quote,mirror,help}){
       <i className={'hallPortrait '+hero.id}/><span>{hero.name}</span><small>{challenge?.heroCount||0} / {hero.limit}</small>
     </button>
     {boss&&<button className="loadout-details" type="button" onClick={()=>setSelected('boss')}
-      data-boss aria-label="Boss ability and build">
-      <span>BOSS ›</span><small>{canFinishGate(run)?'CLEAR':run.balance71?'RULE':'SNAP +'+Math.round(bossPenalty(run.levelNumber)*(rules.factor||1))}</small>
+      data-boss data-warning={cue && (view.flipsUntilBell===1 || (view.remaining!=null && view.remaining<=3) ||
+        (view.id==='press' && view.right>6 && view.moves%3===2)) || undefined}
+      aria-label={cue ? boss[1]+' '+cue+'. Boss ability and build' : 'Boss ability and build'}>
+      <span>BOSS ›</span><small>{cue || (canFinishGate(run)?'CLEAR':'SNAP +'+Math.round(bossPenalty(run.levelNumber)*(rules.factor||1)))}</small>
     </button>}
     <button type="button" className="loadout-guide" onClick={help} aria-label="How to play">?</button>
     {notice&&<output key={step} className="loadout-change">{notice}</output>}

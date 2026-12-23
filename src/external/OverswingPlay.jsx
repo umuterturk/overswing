@@ -431,7 +431,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const nextRoyal=royalRank(d.royalQueue?.[0]);
   const summonPrice=canSummon?journeySummonPrice(journey):0;
   const royalName={J:'JACK',Q:'QUEEN',K:'KING'}[nextRoyal];
-  const summonHint=!royalRemaining?'NONE LEFT':
+  const summonHint=bounds.id==='hunger'?'BOSS LOCK':!royalRemaining?'NONE LEFT':
     journey?.balance71&&journeySummonPrice(journey)>journeyGoldBalance(journey)?'NEED '+journeySummonPrice(journey)+'G':d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
   const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===7&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
@@ -543,6 +543,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         </span>}
         {flipsLeft!=null?
           <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
+          bounds.id==='bell' && scoutedFlip==null?<small>{bounds.flipsUntilBell===1?'BELL NOW':'BELL IN '+bounds.flipsUntilBell}</small>:
           scoutedFlip==null&&<small>RANDOM CARD</small>}
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}

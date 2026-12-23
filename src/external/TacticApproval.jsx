@@ -34,7 +34,7 @@ export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}
         if(card>=40&&(mirror||!['J','K'].includes(royalRank(card))))return null;
         const value=-signed(card);
         const result=forecast(bounds,deal.S,value);
-        const warning=result.snap?'SNAP':result.S===0&&deal.S!==0?'ZERO BREAK':'';
+        const warning=result.snap?'SNAP':result.resetsFour?'RESET ×1':result.S===0&&deal.S!==0?'ZERO BREAK':'';
         return <button key={i} type="button" aria-pressed={i===index} disabled={pending}
           data-red={suit(card)<2||undefined} onClick={()=>select(i)}>
           <strong>{label(card)}</strong><span>{sign(-value)} → {sign(value)}</span>

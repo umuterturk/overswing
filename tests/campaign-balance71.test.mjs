@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as J from '../src/external/overswingJourney.js';
 import {targets,bonus,gateGold,missionFor,missionReward,trackMission} from '../src/external/campaignBalance.js';
-import {curseView,clockExpired} from '../src/external/overswingCurses.js';
+import {bossCue,forecast,curseView,clockExpired} from '../src/external/overswingCurses.js';
 import {overswingMultiplier,signed} from '../src/external/engines.js';
 
 const copy=x=>JSON.parse(JSON.stringify(x));
@@ -115,6 +115,9 @@ test('actual Gate 3 modifiers are isolated to multiples of five',()=>{
       const d=r.encounter.engineState.deal;
       assert.equal(overswingMultiplier({...d,W:20}),12);
       assert.equal(d.curse?.id,g===2?({5:'four',10:'press',15:'bell',20:'hunger',25:'chains',30:'clock'})[l]:undefined);
+      const cue=()=>bossCue(curseView(d,J.journeyRules(r)));
+      const labels={5:'±4 → ×1',10:'WALLS IN 3',15:'BELL IN 3',20:'NO ROYALS',25:'2 LOCKED',30:'22 MOVES'};
+      assert.equal(cue(),g===2 ? labels[l]||'' : '');
       if(g===2){
         if(l===5)for(const pos of [-4,4]){
           const attempt=structuredClone(r),deal=attempt.encounter.engineState.deal;
@@ -122,16 +125,28 @@ test('actual Gate 3 modifiers are isolated to multiples of five',()=>{
           deal.hand[0]=Array.from({length:40},(_,i)=>i).find(i=>signed(i)===pos);
           const next=cmd(attempt,'PLAY',{action:{type:'steer',index:0}});
           assert.equal(overswingMultiplier(next.encounter.engineState.deal),1);
+          assert.equal(next.encounter.engineState.lastAction.resetFour,true);
+          const v=curseView(d,J.journeyRules(r));
+          assert.ok(forecast(v,pos/2,pos/2).resetsFour);
+          assert.ok(!forecast(v,pos/2,pos).resetsFour);
+          assert.ok(!forecast(v,0,2*pos).resetsFour);
         }
-        if(l===10){d.curse.moves=12;assert.equal(curseView(d,J.journeyRules(r)).right,6);}
+        if(l===10){
+          d.curse.moves=2;assert.equal(cue(),'WALLS IN 1');
+          d.curse.moves=3;assert.equal(cue(),'WALLS IN 3');
+          d.curse.moves=12;assert.equal(cue(),'WALLS SET');assert.equal(curseView(d,J.journeyRules(r)).right,6);}
         if(l===15){
           Object.assign(d,{bellCount:2,flipFactor:4,jackpotFactor:4});
           const a=cmd(r,'PLAY',{action:{type:'flip'}}).encounter.engineState.deal;
+          assert.equal(cue(),'FLIP RESETS');
+          assert.equal(bossCue(curseView(a,J.journeyRules(r))),'BELL IN 3');
           assert.equal(a.bellCount,0);assert.equal(a.jackpotFactor,1);
         }
         if(l===20)assert.deepEqual(d.royalQueue,[]);
         if(l===25)assert.equal(d.handCap,6);
-        if(l===30){d.curse.moves=22;assert.ok(clockExpired(d));}
+        if(l===30){
+          d.curse.moves=21;assert.equal(cue(),'1 MOVE');
+          d.curse.moves=22;assert.equal(cue(),'BANK NOW');assert.ok(clockExpired(d));}
       }
       r=win(r);
     }

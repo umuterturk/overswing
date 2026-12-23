@@ -125,3 +125,5 @@
 .os8-help-screen .rulebook details[open]{padding-bottom:2cqw}
 .os8-full.os8-help-screen .rulebook p{font:5.4cqw/1.12 Forge;margin:.7cqw auto 2.7cqw}
 .os8-full.os8-help-screen .rulebook>p{margin:2.5cqw 0 4cqw;color:#fff1c8}
+.machine .loadout-bar .loadout-details[data-boss][data-warning] {background:#9b260e;border-color:#ffcd73;box-shadow:0 0 1.5cqw #ff622980}
+.machine .loadout-bar .loadout-details[data-boss][data-warning] small {color:#fff5bf}

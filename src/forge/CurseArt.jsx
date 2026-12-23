@@ -38,7 +38,7 @@ function Crown(){
 export function CardMark({kind}){
   return <svg viewBox="-40 -40 80 80" className={'curseMark '+kind} aria-hidden="true">
     <circle r="37" fill="#160d18" stroke={kind==='abyss'?'#dc98ff':'#ffab4d'} strokeWidth="4"/>
-    {kind==='crown'?<Crown/>:kind==='scar'?<path fill="#ff773e" d="M13 -34L-23 8 -5 5 -15 34 24 -9 5 -4Z"/>:
+    {kind==='four'?<text textAnchor="middle" fontSize="43" y="15" fill="#ffce83">×1</text>:kind==='crown'?<Crown/>:kind==='scar'?<path fill="#ff773e" d="M13 -34L-23 8 -5 5 -15 34 24 -9 5 -4Z"/>:
       <path d="M0 -29L24 0 0 29 -24 0Z M0 -16L-9 0 0 16 9 0Z" fill="#dca1ff" fillRule="evenodd"/>}
   </svg>;
 }
@@ -57,9 +57,9 @@ export function Weight(){
 function Stops({view,step,side}){
   const edge=side<0?-view.left:view.right;
   const a=(edge+.52)*step;
-  const walls=view.id==='walls';
-  const count=walls?6:view.id==='heat'?2:0;
-  const lit=walls?(edge===6?6:view.moves%6):view.heat;
+  const walls=view.id==='walls'||view.id==='press';
+  const count=view.id==='press'?3:walls?6:view.id==='heat'?2:0;
+  const lit=walls?(edge===6?count:view.moves%count):view.heat;
   return <g transform={'scale('+side+' 1)'}>
     <g className="ratchet" style={{transform:'rotate('+a+'deg)'}}>
       <path d={'M0 -438A438 438 0 0 1 '+438*Math.cos(a*Math.PI/180)+' '+(-438*Math.sin(a*Math.PI/180))+'L0 0Z'} fill="#6f0d06" opacity=".8"/>
@@ -69,7 +69,7 @@ function Stops({view,step,side}){
       {steps(4).map(i=><path key={i} transform={'translate(0 '+(-339+i*39)+')'} d="M1 0L-17 12 1 24Z" fill="url(#brass)"/>)}
       <circle cx="13" cy="-344" r="12" fill="url(#moltenHub)"/>
     </g>
-    {walls&&edge>6&&lit===5&&<g className="wallWarning" transform={turn(a-step)}>
+    {walls&&edge>6&&lit===count-1&&<g className="wallWarning" transform={turn(a-step)}>
       <path d="M0 -338V-239" stroke="#ff9757" strokeDasharray="9 9" strokeWidth="4"/>
       <path d="M-8 -280L-26 -265L-8 -250" fill="none" stroke="#ffcc77" strokeWidth="6"/>
     </g>}
@@ -90,7 +90,7 @@ export function Engraving({view,step}){
   const count=violet?1.5:2.5;
   return <g className={'engraving '+id}>
     {sides.map(s=><g key={s}>
-      {['scale','heat','walls'].includes(id) && <Stops side={s} view={view} step={step}/>}
+      {['scale','heat','walls','press'].includes(id) && <Stops side={s} view={view} step={step}/>}
       {zone && <g transform={'scale('+s+' 1)'}>
         {steps(count*4).map(i=><path key={i} transform={turn(step*i/4)}
           d={'M0 0V-341h'+(341*Math.tan(step*Math.PI/720)+1)+'Z'}

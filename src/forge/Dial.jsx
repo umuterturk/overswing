@@ -1,4 +1,4 @@
-import {nearEdge} from '../external/overswingCurses.js';
+import {nearEdge,fourReset} from '../external/overswingCurses.js';
 import React, { useRef } from 'react';
 import {Engraving,Weight} from './CurseArt.jsx';
 import { NeedleFire, Flame } from './NeedleFire.jsx';
@@ -84,7 +84,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               />
             </>
           )}
-          {!['scale','heat','walls'].includes(view.id) && [-1, 1].map((side) => (
+          {!['scale','heat','walls','press'].includes(view.id) && [-1, 1].map((side) => (
             <g key={side} transform={'scale(' + side + ' 1)'}>
               <path d="M0 0L405 -178Q438 -110 437 0Z" fill="#bd0000" opacity=".29" />
               <ellipse cx="395" cy="-89" rx="62" ry="102" fill="url(#heat)" />
@@ -117,6 +117,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               edge = n<0 ? view.left : view.right,
               major = n===edge || (n%2===0 && (!view.id || Math.abs(edge-n)>1 || n===0));
             if(n<view.left || n>view.right)return null;
+            const reset = view.id==='four' && fourReset(n);
             const [x, y] = point(a, 391);
             return (
               <g key={n}>
@@ -131,13 +132,24 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
                     fill={view.zero && Math.abs(n)<=view.zero ? "#e6adff" : "url(#brass)"}
                   />
                 </g>
+                {reset && (
+                  <g className="resetTick" transform={'translate('+x+' '+y+') scale(1 1.23)'}>
+                    <path d="M-46 -17L-34 -32H34L46 -17V18L0 36L-46 18Z"
+                      fill="#721719" stroke="#ff9755" strokeWidth="4"/>
+                    <g transform="translate(0 -70)">
+                      <path d="M-48 0L-33 -25H33L48 0L33 25H-33Z"
+                        fill="#37090e" stroke="#ff9755" strokeWidth="4"/>
+                      <text y="15" textAnchor="middle" fontSize="45" fill="#ffd38c">×1</text>
+                    </g>
+                  </g>
+                )}
                 {major && (
                   <text
                     transform={'translate(' + x + ' ' + y + ') scale(1 1.23)'}
                     y="16"
                     fontSize={limit > 8 ? 44 : 49}
                     textAnchor="middle"
-                    fill="#fff0bc"
+                    fill={reset?"#fff":"#fff0bc"}
                   >
                     {signed(n)}
                   </text>

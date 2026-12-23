@@ -59,6 +59,7 @@ export function curseView(d, rules) {
     right:id==='scale' ? range+2 : radius,
     zero:id==='abyss' ? 1 : 0, minSwing:id==='heavy' ? 3 : 1,
     locked, scars, heat, moves,
+    flipsUntilBell:id==='bell' ? 3-d.bellCount : null,
     banks:id==='offering' ? 3-d.bankCount : null,
     remaining:id==='clock' ? 22-moves : null,
     extraTax:id==='greed' ? Math.min(20,d.bankCount*5) : 0,
@@ -66,11 +67,25 @@ export function curseView(d, rules) {
   };
 }
 
+export function bossCue(view) {
+  switch(view.id){
+    case 'four': return '±4 → ×1';
+    case 'press': return view.right===6 ? 'WALLS SET' : 'WALLS IN '+(3-view.moves%3);
+    case 'bell': return view.flipsUntilBell===1 ? 'FLIP RESETS' : 'BELL IN '+view.flipsUntilBell;
+    case 'hunger': return 'NO ROYALS';
+    case 'chains': return view.locked+' LOCKED';
+    case 'clock': return view.remaining ? view.remaining+(view.remaining===1?' MOVE':' MOVES') : 'BANK NOW';
+    default: return '';
+  }
+}
+
+export const fourReset = position => Math.abs(position)===4;
+
 export function forecast(view, position, move) {
   const next=position+move;
   const snap=next<view.left || next>view.right;
   const S=Math.abs(next)<=view.zero ? 0 : next;
-  return {S, snap, crossed:!snap && position*S<0,
+  return {S, snap, resetsFour:view.id==='four' && !snap && fourReset(S), crossed:!snap && position*S<0,
     earnsSwing:!snap && position*S<0 && Math.abs(position)>=view.minSwing};
 }
 

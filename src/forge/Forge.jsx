@@ -61,7 +61,7 @@ function Coin() {
 
 export function Furnace({position, limit=10, guide=false, preview, reaction, level, view={left:-limit,right:limit}}) {
   return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
-    role="img" aria-label={'Pendulum '+sign(position)+' of '+rangeLabel(view)}>
+    role="img" aria-label={'Pendulum '+sign(position)+' of '+rangeLabel(view)+(view.id==="four" ? ". Landing on minus four or plus four clears multipliers." : "")}>
     <Dial {...{position,limit,guide,preview,reaction,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
@@ -141,7 +141,11 @@ export function ForgeBoard({
   const elapsed = useHint([d.pos, d.hand.join(','), d.T, run.wildUsedIds].join('/'), !!(run.opening || tier));
   const move = a => a.direction ? 12 * a.direction : signed(d.hand[a.index]);
   const crosses = legal.filter(
-    a => a.type === 'steer' && forecast(view,d.S,move(a)).earnsSwing,
+    a => {
+      if(a.type!=='steer')return false;
+      const result=forecast(view,d.S,move(a));
+      return result.earnsSwing && !result.resetsFour;
+    },
   );
   const hint = tier && !flight && run.phase === 'playing' && d.T < goal &&
     elapsed >= (tier === 4 ? 2000 : 3000);
@@ -178,6 +182,7 @@ export function ForgeBoard({
   }
   function prompt() {
     if (ready || (canBank && !cleared && d.T + payout >= goal)) return 'BANK TO WIN';
+    if (last?.resetFour) return sign(last.to)+' · MULTIPLIERS RESET';
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
     if (canBank && quote.hits?.length) return <span className="comboChain" key={quote.hits.join('.')}>
@@ -376,13 +381,13 @@ export function ForgeBoard({
               const mirror = royalRank(id) === 'Q';
               const value = mirror ? 12*(mirrorAutoDirection(d.S,limit,id,view) ?? 1) : signed(id);
               const o = forecast(view,d.S,value);
-              const mark = view.id==='crown' && royalRank(id)==='K' ? 'crown' :
+              const mark = o.resetsFour ? 'four' : view.id==='crown' && royalRank(id)==='K' ? 'crown' :
                 view.zero && o.S===0 ? 'abyss' :
                 view.id==='scar' && index>=d.handCap-(2-view.scars) ? 'scar' : null;
 
               const kind = o.snap
                   ? 'unsafe'
-                  : o.earnsSwing && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
+                  : !o.resetsFour && o.earnsSwing && (gate === 3 || (lesson ? first || elapsed >= 5000 : idle))
                     ? 'good'
                     : '';
               const enabled = legal.some((a) =>
@@ -404,7 +409,7 @@ export function ForgeBoard({
                     label(id) +
                     ' ' +
                     (mirror ? '±12' : sign(signed(id))) +
-                    (o.snap ? ' SNAP' : o.earnsSwing ? ' crossing' : mark==='abyss' ? ' zero' : '')
+                    (o.snap ? ' SNAP' : o.resetsFour ? ' resets multipliers' : o.earnsSwing ? ' crossing' : mark==='abyss' ? ' zero' : '')
                   }
                   disabled={!enabled || dealing || locked}
                   onClick={(e) => steer(index, e.currentTarget)}

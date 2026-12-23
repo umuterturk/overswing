@@ -1,5 +1,5 @@
 import {advanceCombo,comboQuote} from './overswingCombos.js';
-import {clockExpired, curseAfter, curseView, forecast} from './overswingCurses.js';
+import {fourReset, clockExpired, curseAfter, curseView, forecast} from './overswingCurses.js';
 import {OVERSWING_TUTORIAL_DECK,OVERSWING_TUTORIAL_STEPS,overswingTutorialExpectedAction} from './overswingTutorial.js';
 import {isRoyal,royalRank,royalValue,royalSuit,KING_INITIAL_BANK_BONUS,KING_DECAY_PER_MOVE} from './overswingRoyals.js';
 
@@ -316,7 +316,8 @@ export function stepOverswing(s,a,rules={}){
           d.pot.push(c);destination='pot';
         }else{d.discard.push(c);destination='discard';}
       }
-      if(zeroBreak||(effective.breakFour&&Math.abs(d.S)===4))resetMultipliers(d);
+      const resetFour=effective.breakFour&&fourReset(d.S);
+      if(zeroBreak||resetFour)resetMultipliers(d);
       if(royalRank(c)==='J'&&d.pos<d.deck.length)d.scoutNext=d.deck[d.pos];
       const addedToPot=destination==='pot'?rank(c):0;
       const relicGain=ids.length?safeRelicMove(d,s.deal,ids,{
@@ -325,7 +326,7 @@ export function stepOverswing(s,a,rules={}){
       },triggered):0;
       const resonanceGained=(d.resonancePoints||0)-(s.deal.resonancePoints||0);
       n.lastAction={type:a.type,card:c,from:previousS,to:d.S,
-        snap:false,swung:outcome.swung,zeroBreak,
+        snap:false,swung:outcome.swung,zeroBreak,...(resetFour?{resetFour:true}:{}),
         polarityReversed:reversed,
         resetFromMultiplier:zeroBreak?previousMultiplier:null,
         gain:Math.max(0,d.W-previousW),relicGain,

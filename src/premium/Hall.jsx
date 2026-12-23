@@ -35,9 +35,9 @@ function Heroes({profile,frontier,onSelect}){
     </section>
     <section className="heroBio" key={focus}>
       <h2>{hero.name}</h2>
-      <p>{focus==='warden'?'A large BANK saves a hand slot and lowers the target.':
-        focus==='oracle'?'Cross zero with FLIP to see the next card and lower the target.':
-        'STEER across zero from ±6 or farther to add 3 to the pot and lower the target.'}
+      <p>{focus==='warden'?'A large BANK saves a hand slot.':
+        focus==='oracle'?'Cross zero with FLIP to see the next card.':
+        'STEER across zero from ±6 or farther to add 3 to the pot.'}
         {' '}{hero.limit===1?'Once':'Twice'} per gate.</p>
       <em>{({warden:'“I promised Linn I’d bring the fire home.”',oracle:'“I’ve seen the valley burn. I’ve seen it bloom.”',reaper:'“I know what waits for us in the ash.”'})[focus]}</em>
     </section>

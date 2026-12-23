@@ -5,6 +5,7 @@ import {Conquer,reduced} from './Effects.jsx';
 import {countFrame} from './lesson.js';
 import {HEROES} from '../external/overswingEncounters.js';
 import {campaignLevel} from '../external/overswingCampaign.js';
+import {heroCost} from '../external/campaignBalance.js';
 import {journeyEarnedGold} from '../external/overswingJourney.js';
 import {EnemyPortrait} from '../external/OverswingEnemy.jsx';
 import {opponentForLevel} from '../external/overswingEnemies.js';
@@ -84,6 +85,7 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
       <p className="victoryBeat">{victoryLine(run.levelNumber)}</p>
       {next?<Hoard tier={resultFacts(run).tier} chapterEnd={chapterEnd}/>:<FreedClock/>}
       <Honors run={run}/>
+      {!!run.bossGold&&<small>BOSS +{run.bossGold.toLocaleString('en-US')} GOLD</small>}
       <Winnings total={journeyEarnedGold(run)} sound={sound}/>
       {chapterEnd?<button className="nextRival toChapter" onClick={()=>setStoryOpen(true)}>
         <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>
@@ -91,7 +93,7 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
         <b aria-hidden="true">›</b>
       </button>:next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
         <EnemyPortrait level={next.number} alt=""/>
-        <span><small>NEXT · LEVEL {next.number}</small>{opponentForLevel(next.number).name}</span>
+        <span><small>NEXT · LEVEL {next.number}{run.balance71&&heroCost[run.heroId]>0?' · '+heroCost[run.heroId]+'G':''}</small>{opponentForLevel(next.number).name}</span>
         <b aria-hidden="true">›</b>
       </button>}
       <div className="prizeLinks">

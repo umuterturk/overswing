@@ -1,3 +1,4 @@
+import {bosses} from '../external/campaignBalance.js';
 import {curseView,rangeLabel} from '../external/overswingCurses.js';
 import React, {useEffect, useRef, useState} from 'react';
 import {familyFactor} from '../external/overswingCombos.js';
@@ -36,14 +37,15 @@ function LoadoutSheet({run,rules,selected,hero,boss,close,mirror,help}){
       <div className="loadout-body">
         {canFinishGate(run)&&<p><b>SECURED</b>Your goal is locked. Extra swings can only add to your winnings.</p>}
         {hero&&<p><b>{hero.name} <em>{tracker?.heroCount||0}/{hero.limit}</em></b>{encounterDescription(hero,rules.factor)}</p>}
-        {boss&&<p className="loadout-curse"><b>{boss.name} <em>{tracker?.bossCount||0}/{boss.limit}</em></b>
+        {boss&&run.balance71&&<p className="loadout-curse">{boss[1]}</p>}
+        {boss&&!run.balance71&&<p className="loadout-curse"><b>{boss.name} <em>{tracker?.bossCount||0}/{boss.limit}</em></b>
           {encounterDescription(boss,rules.factor)} {!canFinishGate(run)&&<>A SNAP also raises the target by {Math.round(bossPenalty(run.levelNumber)*(rules.factor||1))}.</>}
         </p>}
         <small className="loadout-rules">LIMIT {rangeLabel(curseView(deal,rules))}
           {rules.bankTax>0&&' · BANK TAX '+rules.bankTax+'%'}
           {rules.maxFlips&&' · FLIPS '+deal.flips+'/'+rules.maxFlips}
         </small>
-        {rules.comboLevel>=12&&<p><b>◆ ◆ ◆</b>Every third BANK of 60 Gold or more adds points. The seals last one gate.</p>}
+        {!run.balance71&&rules.comboLevel>=12&&<p><b>◆ ◆ ◆</b>Every third BANK of 60 Gold or more adds points. The seals last one gate.</p>}
         {deal.pot.length>0&&<p><b>CARDS IN POT</b>{deal.pot.map(id=>label(id)).join(" · ")}</p>}
         {phoenix&&<p>Recovery is capped at 60% of the lost Pot or 24 points, whichever is smaller.</p>}
         {relics.map(id=>{
@@ -53,7 +55,7 @@ function LoadoutSheet({run,rules,selected,hero,boss,close,mirror,help}){
             <div>
               <b>{r.title}{state&&<em>{state}</em>}</b>
               {r.description}
-              {!!rules.comboLevel&&<small className="familyDetail">✦ ×{Number(familyFactor(rules.comboLevel,r.archetype).toFixed(3))} · {triggers[r.archetype]}</small>}
+              {!run.balance71&&!!rules.comboLevel&&<small className="familyDetail">✦ ×{Number(familyFactor(rules.comboLevel,r.archetype).toFixed(3))} · {triggers[r.archetype]}</small>}
               {id==='mirror_shard'&&journeyCanMirror(run)&&
                 <button className="loadout-mirror" type="button" onClick={()=>{close();mirror();}}>REVERSE A CARD ›</button>}
             </div>
@@ -71,7 +73,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
   const {lastAction:last,deal}=engineState;
   const {relicIds:ids}=run;
   const hero=heroFor(run.heroId);
-  const boss=run.encounterIndex===2?bossFor(run.levelNumber):null;
+  const boss=run.encounterIndex===2?(run.balance71?bosses[run.levelNumber]:bossFor(run.levelNumber)):null;
   const triggered=last?.modifiersApplied||[];
   const canMirror=journeyCanMirror(run);
   const notices=triggered.filter(id=>ids.includes(id));
@@ -91,7 +93,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
         const state=id==='mirror_shard'&&canMirror?'USE':relicStatus(id,deal,relicUses);
         const active=triggered.includes(id);
         const primed=quote?.hits?.includes(meta.archetype);
-        const partial=rules.comboLevel&&!primed&&(
+        const partial=!run.balance71&&rules.comboLevel&&!primed&&(
           (meta.archetype==='berserker'&&deal.chain?.flips===1)||
           (meta.archetype==='duelist'&&deal.chain?.swings===1)||
           (meta.archetype==='treasurer'&&deal.solids>0)||
@@ -113,7 +115,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
     </button>
     {boss&&<button className="loadout-details" type="button" onClick={()=>setSelected('boss')}
       data-boss aria-label="Boss ability and build">
-      <span>BOSS ›</span><small>{canFinishGate(run)?'CLEAR':'SNAP +'+Math.round(bossPenalty(run.levelNumber)*(rules.factor||1))}</small>
+      <span>BOSS ›</span><small>{canFinishGate(run)?'CLEAR':run.balance71?'RULE':'SNAP +'+Math.round(bossPenalty(run.levelNumber)*(rules.factor||1))}</small>
     </button>}
     <button type="button" className="loadout-guide" onClick={help} aria-label="How to play">?</button>
     {notice&&<output key={step} className="loadout-change">{notice}</output>}

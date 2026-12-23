@@ -28,7 +28,7 @@ export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}
   return <AbilityDialog title={title} onClose={onClose} pending={pending}
     crest={<div className="tactic-crest" data-kind={id}><AbilityIcon kind={id}/></div>}>
     <div className="tactic-copy">{description}</div>
-    {id==='shield'&&run.encounterIndex===2&&<div className="tactic-note">Boss penalties still apply.</div>}
+    {id==='shield'&&!run.balance71&&run.encounterIndex===2&&<div className="tactic-note">Boss penalties still apply.</div>}
     {picking&&<div className="os8-wild-polarity-cards tactic-cards">
       {deal.hand.map((card,i)=>{
         if(card>=40&&(mirror||!['J','K'].includes(royalRank(card))))return null;
@@ -44,7 +44,7 @@ export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}
     </div>}
     {offer&&<div className="tactic-note">{offer.item?
       <>Buy {offer.item.toLocaleString('en-US')} + use {offer.fee}</>:
-      offer.stock===1?'Uses your last charge':<>Uses 1 of {offer.stock} charges</>}</div>}
+      offer.price===0?'Challenge reward':offer.stock===1?'Uses your last charge':<>Uses 1 of {offer.stock} charges</>}</div>}
     <button className="os8-reveal-all tactic-confirm" type="button"
       disabled={disabled} onClick={e=>onConfirm(id,index,e.currentTarget)}>
       {verb}{offer&&<GoldAmount value={offer.price}/>}

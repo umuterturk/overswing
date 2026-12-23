@@ -69,7 +69,7 @@ export function newOverswing({seed,mode='short',deckOverride,royals=[],initialHa
       'You have 8 cards. Red moves right (+), black moves left (−). FLIP or play a card.'};
 }
 export function overswingMultiplier(d){
-  return (d.W+1)*d.flipFactor*d.jackpotFactor;
+  return Math.min(d.multiplierCap??Infinity,(d.W+1)*d.flipFactor*d.jackpotFactor);
 }
 // Journey applies these short-lived modifiers at resolution time. Ordinary modes
 // retain the exact v13 defaults; never mutate rules or the hidden deck.
@@ -255,6 +255,7 @@ export function stepOverswing(s,a,rules={}){
       }
     }else d.crownBonus=0;
     const reversed=a.type==='steer'&&royalRank(c)!=='Q'&&effective.polarityReverse;
+    if(d.curse?.id==='bell'&&a.type==='flip'&&++d.bellCount>=3){d.flipFactor=1;d.flipStreak=0;d.jackpotFactor=1;d.bellCount=0;}
     const movement=royalRank(c)==='Q'?a.direction*12:signed(c)*(reversed?-1:1);
     if(reversed&&effective.mirrorShard)triggered.push('mirror_shard');
     let outcome=applySwing(d.S,d.W,movement,effective.snapLimit);
@@ -315,7 +316,7 @@ export function stepOverswing(s,a,rules={}){
           d.pot.push(c);destination='pot';
         }else{d.discard.push(c);destination='discard';}
       }
-      if(zeroBreak)resetMultipliers(d);
+      if(zeroBreak||(effective.breakFour&&Math.abs(d.S)===4))resetMultipliers(d);
       if(royalRank(c)==='J'&&d.pos<d.deck.length)d.scoutNext=d.deck[d.pos];
       const addedToPot=destination==='pot'?rank(c):0;
       const relicGain=ids.length?safeRelicMove(d,s.deal,ids,{

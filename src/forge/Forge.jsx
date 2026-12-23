@@ -192,7 +192,7 @@ export function ForgeBoard({
     if (last?.modifiersApplied?.includes('vault_seal')) return 'HAND SLOT SAVED';
     if (last?.modifiersApplied?.includes('swing_coil')) return 'COIL · +1 SWING';
     if (last?.modifiersApplied?.includes('steady_hand')) return 'SWING SAVED';
-    if (level === 6 && run.encounterIndex === 0 && run.equippedRoyals.includes('J')) {
+    if (level === (run.balance71?7:6) && run.encounterIndex === 0 && run.equippedRoyals.includes('J')) {
       if (last?.scouted != null) return 'NEXT FLIP REVEALED';
       if (last?.type === 'summon' && royalRank(last.card) === 'J') return 'JACK · PLAY SAFELY';
       if (legal.some(a => a.type === 'summon') && !last?.snap && royalRank(d.royalQueue[0]) === 'J') return 'SUMMON THE SCOUT';
@@ -266,7 +266,7 @@ export function ForgeBoard({
       <div className="goal" ref={refs.gold}>
         <i style={{ width: Math.min(100, (100 * d.T) / goal) + '%' }} />
         <span>
-          {!!rules.comboLevel&&'✦ '}<Score value={d.T} delay={335} emphasis={level === 1} gold={!rules.comboLevel} format /> / <Score value={goal} countdown format/>
+          {(rules.balance71||!!rules.comboLevel)&&'✦ '}<Score value={d.T} delay={335} emphasis={level === 1} gold={!rules.comboLevel&&!rules.balance71} format /> / <Score value={goal} countdown format/>
         </span>
       </div>
       {!run.opening && <Loadout quote={quote} run={run} rules={rules} mirror={mirror} help={help}/>}
@@ -309,8 +309,8 @@ export function ForgeBoard({
           <small>MULTIPLIER</small>
         </Score>
         {rules.comboLevel?'›':'='}
-        <Score value={rules.comboLevel?(quote.plain??0):pot * multiplier} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
-          <small>{rules.comboLevel?<><Coin/> GOLD</>:'PAYOUT'}</small>
+        <Score value={rules.balance71?payout:rules.comboLevel?(quote.plain??0):pot * multiplier} emphasis={level === 1} delay={swingIntro ? 845 : level === 1 ? 220 : 100}>
+          <small>{rules.balance71?'POINTS':rules.comboLevel?<><Coin/> GOLD</>:'PAYOUT'}</small>
         </Score>
       </div>
       <div className="tiers">

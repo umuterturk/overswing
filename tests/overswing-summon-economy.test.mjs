@@ -23,7 +23,7 @@ function qualify(run){
 }
 
 test('Royal purchases respect exact balances and never recharge an owned card',()=>{
-  for(const [id,price] of Object.entries({J:0,Q:7000,K:13000})){
+  for(const [id,price] of Object.entries({J:0,Q:4500,K:9000})){
     const p={...EMPTY_JOURNEY_PROGRESS,lifetimeGold:price};
     if(price)assert.equal(buyRoyal({...p,lifetimeGold:price-1},id).ownedRoyalIds.length,0);
     const paid=buyRoyal(p,id);

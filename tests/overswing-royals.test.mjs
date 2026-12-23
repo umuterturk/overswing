@@ -23,7 +23,7 @@ const totalCards=d=>d.deck.length-d.pos+d.hand.length+d.pot.length+
   d.discard.length+royalReserve(d).length;
 
 test('Royal cards are permanent purchases, never wealth-based auto-unlocks or difficulty scaling',()=>{
-  assert.deepEqual(ROYAL_PRICES,{J:0,Q:7000,K:13000});
+  assert.deepEqual(ROYAL_PRICES,{J:0,Q:4500,K:9000});
   for(const balance of [0,39999,40000,100000,180000,999999]){
     assert.equal(startJourney(7,balance).encounter.effectiveTarget,800);
     assert.equal(startJourney(7,balance).encounter.engineState.deal.hand.filter(id=>id>=40).length,0,

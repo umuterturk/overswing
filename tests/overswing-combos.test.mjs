@@ -136,7 +136,7 @@ test('settle taxed gold once, pay the fee from ordinary gold and retain the sepa
 test('scaled descriptions retain card thresholds and match the signed adjustments',()=>{
   const factor=goalFactor(30,2);
   assert.match(encounterDescription(bossFor(30),factor),/−137 each.*\+92/);
-  assert.match(encounterDescription(heroFor('warden'),factor),/366\+.*110/);
+  assert.match(encounterDescription(heroFor('warden'),factor),/366\+/);
   assert.match(encounterDescription(bossFor(22),1.625),/260 at 400\+.*98 below/);
 });
 

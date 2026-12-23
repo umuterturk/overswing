@@ -12,7 +12,7 @@ test('explicit jumps seed a restorable campaign, leaving unrelated URLs alone',(
     assert.equal(campaignNextLevel(profile.clearedChapterIds),n);
     assert.equal(profile.wins,n-1);
     assert.equal(profile.lifetimeGold>0,n>1);
-    assert.deepEqual(profile.ownedRoyalIds,['J','Q','K'].filter((_,i)=>n>[5,8,11][i]));
+    assert.deepEqual(profile.ownedRoyalIds,n>6?['J']:[]);
   }
   assert.equal(debugSession('?opening=1').temporary,true);
   for(const url of ['','?level=31','?level=0','?gold=10000','?level=2x'])assert.equal(debugSession(url),null);
@@ -24,12 +24,12 @@ test('market purchases survive restore and carry into the selected fight',()=>{
   const bought=buyMarketWild(buyRoyal(session.progress,'Q'),'shield');
   const profile=restoreJourneyProgress(JSON.parse(JSON.stringify(bought)));
   const {run}=resetJourneyAtLevel(profile,null,7,123);
-  assert.equal(profile.lifetimeGold,session.progress.lifetimeGold-7900);
+  assert.equal(profile.lifetimeGold,session.progress.lifetimeGold-4650);
   assert.deepEqual(run.equippedRoyals,['J','Q']);
   assert.equal(run.wildInventoryStart.shield,1);
   const custom=debugSession('?level=12&royals=none&gold=50000').progress;
   assert.deepEqual(custom.ownedRoyalIds,[]);
-  assert.equal(buyRoyal(custom,'K').lifetimeGold,37000);
+  assert.equal(buyRoyal(custom,'K').lifetimeGold,41000);
 });
 
 test('exiting credits a secured gate just once and discards an unfinished gate',()=>{
@@ -55,7 +55,7 @@ test('a Level 7 purchase stays equipped and summonable in the opening hand of ea
   assert.equal(seven.phase,'won');
   const saved=restoreJourneyProgress(JSON.parse(JSON.stringify(recordJourneyProgress(profile,seven))));
   let eight=resetJourneyAtLevel(saved,seven,8,818).run;
-  eight=stepJourney(eight,{type:"EQUIP_TRIAL"});
+  eight=stepJourney(eight,{type:'CHOOSE_WILD',wildId:'shield'});
   const play=action=>{eight=stepJourney(eight,{type:'PLAY',action});};
   const ready=()=>journeyActions(eight).some(action=>action.type==='summon');
   for(let i=0;i<3;i++){

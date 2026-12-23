@@ -2,6 +2,7 @@ import {campaignNextLevel} from '../external/overswingCampaign.js';
 import React,{useState} from 'react';
 import GoldAmount from '../external/GoldCoin.jsx';
 import {rites} from '../premium/recruitment.js';
+import {heroCost} from '../external/campaignBalance.js';
 import './heroRite.css';
 
 export default function HeroRite({scene,profile,hire,done,ready,sound,inspect}){
@@ -30,8 +31,8 @@ export default function HeroRite({scene,profile,hire,done,ready,sound,inspect}){
       <h1>{title.toUpperCase()}</h1>
       {first&&<div className="heroLesson">Your hero acts automatically.</div>}
       <div className="ritePower">◆　{power}　◆</div>
-      <p>{trigger}</p>
-      <div className="riteBenefit">{id==='oracle'&&campaignNextLevel(profile?.clearedChapterIds)>5?'Lower target':benefit}　·　{first?'Once':'Twice'} per gate</div>
+      <p>{trigger}{!first&&' '+heroCost[id]+' gold per run.'}</p>
+      <div className="riteBenefit">{benefit}　·　{first?'Once':'Twice'} per gate</div>
     </div>
     {!inspect&&ready&&<div className="riteControls">
       {!first&&!claimed&&!owned&&<div className="riteGold">

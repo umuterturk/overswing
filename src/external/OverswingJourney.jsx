@@ -11,7 +11,8 @@ import Hall,{TrialResult} from '../premium/Hall.jsx';
 import {bossFor,encounterDescription} from './overswingEncounters.js';
 import {gameSession} from '../premium/showcase.js';
 import {builds,chronicle} from '../premium/codex.js';
-import {startChallenge,journeyGateGoal,journeyRerollPrice} from './overswingJourney.js';
+import {missionFor,bosses,stageRules} from './campaignBalance.js';
+import {startChallenge,journeyRelicPrice,journeyGateGoal,journeyRerollPrice} from './overswingJourney.js';
 import {recoveryTier} from '../forge/deals.js';
 import {GatePassage} from '../forge/Gates.jsx';
 import Discovery from '../forge/Discovery.jsx';
@@ -103,6 +104,7 @@ function Recap({run,onMenu,onReplay}){
     </div>
     {run.goldSpent>0&&<small>REVEALS {run.revealGoldSpent||0} · RETRIES {run.retryGoldSpent} · REROLLS {run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}</small>}
     <small>NET GOLD · AFTER FEES AND PURCHASES</small>
+    {run.bossGold>0&&<small>BOSS REWARD +{run.bossGold} GOLD</small>}
     <h2><GoldAmount value={journeyRunScore(run)} size="lg"/></h2>
     <div className="hallLoadout">{run.relicIds.map(id=><GameIcon key={id} kind={id}/>)}</div>
     <button className="hallAction" onClick={onReplay}>REPLAY LEVEL {run.levelNumber}</button>
@@ -134,9 +136,9 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
       <div><span>RETRIES LEFT</span><strong>{remaining} / {RETRY_PRICE_RATES.length}</strong></div>
     </div>
     <small style={{visibility:reigniting?"hidden":"visible"}}>{!remaining?'NO RETRIES LEFT':!available?'NOT ENOUGH GOLD TO RETRY':
-      tier?'BALANCED HAND · KEEP YOUR BUILD':'SAME DECK · KEEP YOUR BUILD'}</small>
+      run.balance71?'NEXT TARGET ✦ '+journeyGateGoal(run,run.encounterIndex):tier?'BALANCED HAND · KEEP YOUR BUILD':'SAME DECK · KEEP YOUR BUILD'}</small>
     {remaining>0&&<button className="hallAction" type="button" onClick={e=>onRetry(e.currentTarget)} disabled={!available||!!pendingPurchase}>
-      RETRY GATE · <GoldAmount value={price}/>
+      {price?<>RETRY GATE · <GoldAmount value={price}/></>:'RETRY GATE · FREE'}
     </button>}
     <button className="hallBack" type="button" onClick={onDecline} disabled={!!pendingPurchase}>END RUN</button>
   </main>;
@@ -304,7 +306,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const enterLevel=(level,hero)=>{
     if(level===1){
-      sound.unlock();setRun(startOpening());setPassing(true);setView('journey');return;
+      sound.unlock();setRun(startOpening(Date.now(),progress));setPassing(true);setView('journey');return;
     }
     if(!begin(level,hero||progress.heroId))return;
     sound.unlock();
@@ -363,6 +365,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const buy=relicId=>{
     if(purchaseLock.current||run?.phase!=='choosing_relic'||!run.offeredRelicIds.includes(relicId))return;
+    if(journeyRelicPrice(run,relicId)>journeyGoldBalance(run))return;
     const earned=builds.find(b=>b.ids.includes(relicId)&&!progress.codex?.found?.includes(b.name)&&
       b.ids.every(id=>id===relicId||run.relicIds.includes(id)));
     const sealId=earned&&access.sets&&'seal'+builds.indexOf(earned);
@@ -374,6 +377,7 @@ function Campaign({fullView,debug,simulation,reset}){
     setRun(current=>current?stepJourney(current,{type:'BUY_RELIC',relicId}):current);
   };
   const reroll=target=>{
+    if(run.refresh&&journeyRerollPrice(run))return setRun(current=>stepJourney(current,{type:'REROLL_RELICS'}));
     const price=journeyRerollPrice(run);
     if(!price||journeyGoldBalance(run)<price)return;
     launchPurchase(target,price,'NEW RELICS','reroll',
@@ -388,6 +392,7 @@ function Campaign({fullView,debug,simulation,reset}){
   const buyRetry=target=>{
     if(!journeyCanRetry(run))return;
     sound.play({type:'forgeHit'});
+    if(!journeyRetryPrice(run))return setRun(current=>stepJourney(current,{type:'BUY_RETRY'}));
     launchPurchase(target,journeyRetryPrice(run),'GATE REPLAY','retry',
       ()=>setRun(current=>current?stepJourney(current,{type:'BUY_RETRY'}):current));
   };
@@ -437,7 +442,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   useEffect(()=>{
     if(view!=='map'||activeJourney||scene||preview?.showcase||(!debug&&preview&&preview.level===frontier))return;
-    const id=frontier>=12?'styles':frontier>=9?'sets':frontier>=6?'market':
+    const id=frontier>=12?'styles':frontier>=9?'sets':frontier>=7?'market':
       access.codex&&progress.discoveredRelicIds.length?'codex':null;
     if(id&&!progress.seenScenes?.includes(id)&&catalog[id].level>=frontier-1)
       show(id,()=>highlight(id==='market'?'market':'codex'));
@@ -454,8 +459,8 @@ function Campaign({fullView,debug,simulation,reset}){
   const pause=()=>{setIntroVisible(false);setBriefingReady(true);setView('map');setExitTo(null);};
   const starting=view==='journey'&&run?.phase==='choosing_relic'&&run.shopForGate===0;
   const gate=run?(run.shopForGate??run.encounterIndex+1)+1:1;
-  const direct=run?.phase==='choosing_relic'&&!run.offeredRelicIds.length;
-  const boss=gate===3&&bossFor(run?.levelNumber);
+  const direct=run?.phase==='choosing_relic'&&!run.offeredRelicIds.length&&!missionFor(run)&&!run.wonTask;
+  const boss=gate===3&&!run?.balance71&&bossFor(run?.levelNumber);
   const trial=starting&&run.trialRelic;
   const starter=starting&&run.wildRewardAvailable&&starterOptions(run.levelNumber,run.mastered).length>0;
   const newRoyal=!challenge&&starting&&!starter&&!trial&&run.equippedRoyals.find(id=>
@@ -468,7 +473,7 @@ function Campaign({fullView,debug,simulation,reset}){
     sound.unlock();sound.play({type:'gateRumble',gate:1});
     remember('ignition');
     setEntering(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    setRun(startOpening());
+    setRun(startOpening(Date.now(),progress));
   };
   const screen=(()=>{
   if(scene)return null;
@@ -569,11 +574,11 @@ function Campaign({fullView,debug,simulation,reset}){
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}
         direct={direct&&<span className="directRules">{boss?<strong>{boss.name} · {encounterDescription(boss,goalFactor(comboLevel(run),2))}</strong>:run.relicIds.length>0&&<>{run.relicIds.length===1?LAST_FLAME_RELICS[run.relicIds[0]].title:run.relicIds.length+" RELICS"} EQUIPPED<br/></>}
-          {campaignRuleLabels(campaignLevel(run.levelNumber),bossConfig(run,gate-1)).join(' · ')} · TARGET {comboLevel(run)?'✦ '+journeyGateGoal(run,gate-1):<GoldAmount value={journeyGateGoal(run,gate-1)}/>}</span>}
+          {run.balance71&&gate===3&&bosses[run.levelNumber]?bosses[run.levelNumber][1]:campaignRuleLabels(run.balance71?{rules:stageRules[run.levelNumber]}:campaignLevel(run.levelNumber),bossConfig(run,gate-1)).join(' · ')} · TARGET {run.balance71||comboLevel(run)?'✦ '+journeyGateGoal(run,gate-1):<GoldAmount value={journeyGateGoal(run,gate-1)}/>}</span>}
         onContinue={()=>{sound.unlock();if(direct){skip();return;}sound.setAtmosphere('menu');setBriefingReady(true);}}
         onBack={()=>askExit()}>
         {!direct&&<OverswingGateBriefing run={run} embedded ready={!introVisible||briefingReady}
-          pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip} onReroll={reroll}
+          onMission={()=>setRun(current=>stepJourney(current,{type:'TOGGLE_MISSION'}))} pendingPurchase={pendingPurchase} onBuy={buy} onSkip={skip} onReroll={reroll}
           onBack={()=>askExit()}/>}
       </OverswingEnemyIntro>,document.body)}</>;
 }

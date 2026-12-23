@@ -52,14 +52,14 @@ export function settleBank(d,base,crown,rules,triggered){
       triggered?.push(id);
     }
   }
-  boost('devils_bargain',25);
+  boost('devils_bargain',rules.balance71?30:25);
   boost('compound_interest',Math.min(d.bankCount*5,20));
-  boost('golden_idol',d.bankCount%3===2?50:0);
+  if(!rules.balance71)boost('golden_idol',d.bankCount%3===2?50:0);
   boost('royal_bloodline',(d.relicState?.lineage?.length||0)*10);
   let gross=Math.floor(base*(100+bonus)/100);
   const tax=Math.ceil(gross*rules.bankTax/100);
   if(base>0&&gross-tax<150&&ids?.includes('merchants_coin')){
-    gross+=20;
+    gross+=rules.balance71?55:20;
     triggered?.push('merchants_coin');
   }
   return {gross,gain:gross-tax};
@@ -81,7 +81,7 @@ export function safeRelicMove(d,before,ids,move,triggered){
   if(flip){
     r.flips=(r.flips||0)+1;
     if(has('bloodlust')&&r.flips%3===0){
-      points+=4;
+      points+=d.multiplierCap?9:4;
       triggered.push('bloodlust');
     }
     if(has('heart_of_the_furnace')&&r.flips===5&&!r.furnaceUsed){
@@ -98,7 +98,7 @@ export function safeRelicMove(d,before,ids,move,triggered){
     r.crosses=crossed?(r.crosses||0)+1:0;
     if(crossed){
       if(has('twin_blades')&&r.crosses%2===0){
-        points+=5;
+        points+=d.multiplierCap?8:5;
         triggered.push('twin_blades');
       }
       if(has('sharpened_edge')&&Math.abs(before.S)>=7){
@@ -111,8 +111,8 @@ export function safeRelicMove(d,before,ids,move,triggered){
         triggered.push('executioners_rhythm');
       }
       if(has('queens_gambit')&&rank==='Q'){
-        d.W++;
-        points+=4;
+        d.W+=d.multiplierCap?2:1;
+        if(!d.multiplierCap)points+=4;
         triggered.push('queens_gambit');
       }
     }
@@ -127,7 +127,7 @@ export function safeRelicMove(d,before,ids,move,triggered){
   }
   if(zero){
     if(has('hollow_bell')){
-      points+=6;
+      points+=d.multiplierCap?15:6;
       triggered.push('hollow_bell');
     }
     if(has('philosophers_stone')&&!r.stoneUsed){
@@ -183,7 +183,7 @@ export function finishRelicPot(d,before,ids,action,lostPot,triggered){
   }
   if(ids.includes('phoenix_heart')&&!r.phoenixUsed){
     recovered+=Math.min(20,Math.floor(lostPot/2));
-    d.W=Math.min(1,before.W);
+    if(!d.multiplierCap)d.W=Math.min(1,before.W);
     r.phoenixUsed=true;
     triggered.push('phoenix_heart');
   }

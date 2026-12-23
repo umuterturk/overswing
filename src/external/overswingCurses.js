@@ -1,3 +1,4 @@
+import {bosses} from './campaignBalance.js';
 import plan from './curse-plan.json' with {type:'json'};
 
 // Snapshot the schedule when a level starts. Older in-flight saves keep their rules.
@@ -23,6 +24,7 @@ export const CURSES = Object.freeze([
 ]);
 
 export function bossConfig(run, index) {
+  if(run.balance71)return index===2&&bosses[run.levelNumber]?{id:bosses[run.levelNumber][0],fixed:true}:null;
   if (run.mode !== 'campaign' || !run.campaign || run.levelNumber < 16 || index !== 2) return null;
   const config = run.bossConfig;
   if (!config || !CURSES.includes(config.id)) return null;
@@ -32,19 +34,24 @@ export function bossConfig(run, index) {
 }
 
 export function curseDeal(state, config) {
+  if(state.deal.multiplierCap===12&&config?.id==='hunger')state={...state,deal:{...state.deal,royalQueue:[]}};
   if (!config?.id) return state;
   const d = state.deal;
   const locked = config.id === 'chains' ? 2 : 0;
   // Keep the physical order. Locked cards remain on top of the draw pile.
   const hand = d.hand.slice(0, d.hand.length - locked);
   return {...state, deal:{...d, hand, pos:d.pos-locked, handCap:d.handCap-locked,
-    curse:{id:config.id, moves:0, heat:0, scars:0, locked}}};
+    curse:{id:config.id,fixed:config.fixed, moves:0, heat:0, scars:0, locked}}};
 }
 
 // Read-only hints for the dial, card forecast, slot, coin or candle animation.
 export function curseView(d, rules) {
   const {id, moves, heat, locked, scars} = d.curse || {};
   const range = rules.snapLimit ?? 10;
+  if(id==='press'){
+    const r=Math.max(6,10-Math.floor(moves/3));
+    return {id,left:-r,right:r,zero:0,minSwing:1,decay:10,extraTax:0,moves};
+  }
   const loss = id==='walls' ? Math.min(4,Math.floor(moves/6)) : id==='heat' ? heat : 0;
   const radius = Math.max(6,range-loss);
   return {
@@ -72,7 +79,7 @@ export function curseAfter(d, a) {
   if (!c || !['flip','steer'].includes(a.type)) return;
   c.moves++;
   if (c.id==='heat') c.heat=a.type==='flip' ? Math.min(2,c.heat+1) : 0;
-  if (c.locked && a.swung) {
+  if (c.locked && !c.fixed && a.swung) {
     c.locked--;
     d.handCap=Math.min(d.startingCapacity,d.handCap+1);
   }

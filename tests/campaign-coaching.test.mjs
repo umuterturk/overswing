@@ -24,7 +24,7 @@ test('second lesson previews a real crossing before BANK unlocks and stops when 
   assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
   assert.equal(coaching(r),null);
 });
-test('market perks follow paid, equipped Royals and survive reloads without changing free rewards',()=>{
+test('rank-based fees survive campaign reloads and daily fees are unchanged',()=>{
   const p=J.levelPreview('?level=9',123).progress;
   const base={...p,ownedRoyalIds:['J'],equippedRoyalIds:['J'],lifetimeGold:30000};
   const paid=J.buyRoyal(J.buyRoyal(base,'Q'),'K');
@@ -32,12 +32,12 @@ test('market perks follow paid, equipped Royals and survive reloads without chan
   assert.deepEqual(J.summonFees(start(p)),[0,75,125]);
   assert.deepEqual(J.summonFees(start(J.toggleRoyalEquipped(paid,'Q'))),[0,75,50]);
   let r=J.stepJourney(start(JSON.parse(JSON.stringify(paid))),{type:'SKIP_RELIC'});
-  for(const amount of [0,25,50]){
+  for(let i=0;i<3;i++){
     r=play(r,'steer',0);
-    assert.equal(J.journeySummonPrice(r),amount);
+    assert.equal(J.journeySummonPrice(r),[90,210,420][Math.floor((r.encounter.engineState.deal.royalQueue[0]-40)/4)]);
     r=J.restoreJourneyRun(JSON.parse(JSON.stringify(play(r,'summon'))));
   }
-  assert.equal(r.encounter.summonFee,75);
-  assert.equal(J.journeyGoldBalance(r),10000);
+  assert.equal(r.encounter.summonFee,undefined);
+  assert.equal(J.journeyGoldBalance(r),15780);
   assert.deepEqual(J.summonFees(J.startChallenge('daily','warden',123)),[0,75,125]);
 });

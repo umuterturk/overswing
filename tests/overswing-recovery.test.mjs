@@ -46,11 +46,11 @@ test('assistance never weakens a baseline hand or opening, including narrow limi
 test('losses stay on the failed gate across restarts and clear on success',()=>{
   const {progress,run}=levelPreview('?level=2',55);
   const loss=finish(skip(run));
-  assert.ok(journeyGoldBalance(loss)<journeyRetryPrice(loss));
-  assert.equal(retry(loss),loss);
+  assert.equal(journeyRetryPrice(loss),0);
+  assert.equal(retry(loss).phase,'playing');
   const restarted=resetJourneyAtLevel(progress,loss,2,56);
   const first=skip(restarted.run);
-  assert.equal(first.encounter.recoveryTier,1);
+  assert.equal(first.encounter.recoveryTier,0);
   const second=skip(finish(first,true));
   assert.equal(second.encounter.recoveryTier,0);
   const loss2=finish(second);
@@ -59,7 +59,7 @@ test('losses stay on the failed gate across restarts and clear on success',()=>{
   assert.deepEqual(again.run.gateLosses,[0,1,0]);
   assert.equal(skip(again.run).encounter.recoveryTier,0);
   const replay=skip(finish(skip(again.run),true));
-  assert.equal(replay.encounter.recoveryTier,1);
+  assert.equal(replay.encounter.recoveryTier,0);
   assert.deepEqual(finish(replay,true).gateLosses,[0,0,0]);
   assert.deepEqual(resetJourneyAtLevel(again.progress,null,1,58).run.gateLosses,[0,0,0]);
 });

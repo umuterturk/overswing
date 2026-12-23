@@ -6,10 +6,11 @@ import { builds } from '../premium/codex.js';
 
 export const thresholds = {
   codex: 3,
-  heroes: 5,
-  market: 6,
+
+  market: 7,
   chapters: 7,
   sets: 9,
+  heroes: 11,
   styles: 12,
   daily: 13,
   endless: 19,
@@ -19,8 +20,8 @@ export const available = (level) =>
   Object.fromEntries(Object.entries(thresholds).map(([id, n]) => [id, level >= n]));
 export const victories = {
   1: 'warden',
-  4: 'oracle',
-  7: 'reaper',
+  10: 'oracle',
+  20: 'reaper',
   12: 'daily',
   18: 'endless',
   24: 'crown',
@@ -60,7 +61,7 @@ add(
   'Your first two crossing flips each reveal the next card.',
   'oracle',
   4,
-  5,
+  11,
   ice,
   'foresight',
 );
@@ -71,7 +72,7 @@ add(
   'Steer across zero from ±6 or farther to feed the pot.',
   'reaper',
   4,
-  8,
+  21,
   red,
   'harvest',
 );
@@ -86,7 +87,7 @@ add(
   gold,
   'dealCard',
 );
-add('market', 'Collection', 'The Market', 'Equip Royals and spend your gold.', 'chest', 3.8, 6);
+add('market', 'Collection', 'The Market', 'Equip Royals and spend your gold.', 'chest', 3.8, 7);
 add(
   'sets',
   'Collection',
@@ -172,11 +173,11 @@ for (const [i, id] of ['J', 'Q', 'K'].entries())
     ROYAL_RULES[id].description,
     id,
     [4.2, 3.5, 3.8][i],
-    6 + i * 3,
+    [7,14,23][i],
     [gold, red, gold][i],
     'summon',
   );
-for (const [id, n] of Object.entries({ shield: 7, shuffle: 10, polarity: 11 }))
+for (const [id, n] of Object.entries({ shield: 8, shuffle: 12, polarity: 17 }))
   add(id, 'Tactics', WILD_RULES[id].name, WILD_RULES[id].description, id, 3.6, n, ice);
 for (const r of LAST_FLAME.relics)
   add(

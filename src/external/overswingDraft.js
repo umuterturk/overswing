@@ -14,7 +14,7 @@ export function draftPool(run){
   const endless=run.mode==='endless';
   const gate=run.shopForGate??run.encounterIndex+1;
   const weights=rarityWeights[gate];
-  if(!weights||run.opening||run.relicIds.length>=(endless?6:3))return [];
+  if(!weights||run.opening||run.relicIds.length>=(endless?6:run.balance71&&run.levelNumber<6?1:run.balance71&&run.levelNumber<13?2:3))return [];
   const epics=run.relicIds.filter(id=>LAST_FLAME_RELICS[id]?.rarity==='epic').length;
   return LAST_FLAME.relics.filter(r=>{
     if(run.relicIds.includes(r.id)||r.id===run.discardedRelic||!weights[r.rarity])return false;
@@ -57,7 +57,9 @@ export function draftOffers(run,random){
     const fresh=pool.filter(r=>!run.previousOffer?.includes(r.id));
     const alternatives=fresh.length?fresh:pool.filter(r=>
       !run.previousOffer?.slice(0,LAST_FLAME.rewards.offerCount).includes(r.id));
-    const candidates=alternatives.length?alternatives:pool;
+    const legal=alternatives.length?alternatives:pool;
+    const peers=run.balance71?legal.filter(r=>r.rarity===drafted[0]?.rarity):[];
+    const candidates=peers.length?peers:legal;
     const wantMatch=!drafted.some(matches);
     const preferred=candidates.filter(r=>matches(r)===wantMatch);
     const finish=drafted.length?[]:candidates.filter(r=>finishers.has(r.id));

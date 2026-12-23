@@ -356,14 +356,14 @@ test('legacy lifetime Gold becomes the sole balance; owned Royals are grandfathe
 test('purchased Royals can be equipped independently and summoned deliberately',()=>{
   let progress={...EMPTY_JOURNEY_PROGRESS,lifetimeGold:350000};
   progress=buyRoyal(progress,'K');
-  assert.equal(progress.lifetimeGold,337000);
+  assert.equal(progress.lifetimeGold,341000);
   assert.deepEqual(progress.ownedRoyalIds,['K']);
   assert.deepEqual(progress.equippedRoyalIds,['K']);
   assert.strictEqual(buyRoyal(progress,'K'),progress);
   progress=buyRoyal(progress,'J');
-  assert.equal(progress.lifetimeGold,337000);
+  assert.equal(progress.lifetimeGold,341000);
   progress=buyRoyal(progress,'Q');
-  assert.equal(progress.lifetimeGold,330000);
+  assert.equal(progress.lifetimeGold,336500);
   assert.deepEqual(progress.ownedRoyalIds,['K','J','Q']);
   assert.deepEqual(progress.equippedRoyalIds,['K','J','Q']);
   progress=toggleRoyalEquipped(progress,'Q');

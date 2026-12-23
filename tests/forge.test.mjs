@@ -129,9 +129,9 @@ test('level links isolate a fresh campaign and unlock only the intended levels',
     assert.equal(run.levelNumber, level);
     assert.equal(run.encounterIndex, 0);
     assert.equal(run.phase, 'choosing_relic');
-    assert.equal(run.wildRewardAvailable, [7,10,11].includes(level));
+    assert.equal(run.wildRewardAvailable, [8,12,17].includes(level));
     assert.equal(progress.wins, level - 1);
-    assert.equal(progress.ownedRoyalIds.length, Number(level > 5) + Number(level > 8) + Number(level > 11));
+    assert.equal(progress.ownedRoyalIds.length, Number(level > 6));
     assert.equal(progress.lifetimeGold, run.goldStart);
     assert.ok(progress.lifetimeGold > 0);
     assert.ok(!progress.clearedChapterIds.includes(campaignLevel(level).id));
@@ -181,7 +181,7 @@ test('score counters use exact monotonic integers from a delayed start through i
 });
 
 test('a single new Wild is taught at each start, claims survive reloads and restarts',()=>{
-  for(const [level,expected] of [[7,'shield'],[10,'shuffle'],[11,'polarity']]){
+  for(const [level,expected] of [[8,'shield'],[12,'shuffle'],[17,'polarity']]){
     const {run,progress}=levelPreview('?level='+level,80);
     assert.deepEqual(starterOptions(level),[expected]);
     assert.equal(next(run),run);
@@ -199,17 +199,17 @@ test('a single new Wild is taught at each start, claims survive reloads and rest
   }
 });
 
-test('campaign reveals one mechanic at a time and reserves level 5 for practice',()=>{
+test('campaign reveals one mechanic at a time and introduces the first Royal after level 6',()=>{
   for(let level=2;level<=12;level++){
     const {run,progress}=levelPreview('?level='+level,22);
-    const trial=({3:'vault_seal',4:'swing_coil',8:'steady_hand'})[level];
+    const trial=({3:'vault_seal'})[level];
     assert.equal(run.trialRelic,trial||null);
     assert.equal(run.offeredRelicIds.length,level<3?0:level===3?1:3);
     const royal=progress.ownedRoyalIds.filter(id=>!progress.seenRoyalIds.includes(id));
     assert.ok(Number(!!trial)+Number(run.wildRewardAvailable)+royal.length<=1);
-    assert.equal(unlockedWilds(level).length,[7,10,11].filter(n=>level>=n).length);
+    assert.equal(unlockedWilds(level).length,[8,12,17].filter(n=>level>=n).length);
     if(level===5)assert.equal(run.wildRewardAvailable,false);
-    if(level===6)assert.deepEqual(royal,['J']);
+    if(level===7)assert.deepEqual(royal,['J']);
     if(level===2){
       const buy={type:'BUY_RELIC',relicId:'vault_seal'};
       assert.equal(stepJourney(run,buy),run);

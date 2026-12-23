@@ -39,7 +39,7 @@ test('a free slot, the hand floor or a departing King prevents an extra break',(
   }
 });
 
-test('only banked Gold qualifies, and the player can collect a bonus or leave a Pot behind',()=>{
+test('only banked Gold qualifies, and the player can continue or leave a Pot behind for the same payout',()=>{
   let run=startOpening(19);
   for(let i=0;i<4;i++)run=play(run,'flip');
   assert.equal(claim(run),run);
@@ -50,14 +50,14 @@ test('only banked Gold qualifies, and the player can collect a bonus or leave a 
   const extra=play(saved,'flip');
   assert.equal(extra.encounter.engineState.deal.pot.length,1);
   const done=claim(extra);
-  assert.equal(journeyGoldBalance(done),70);
+  assert.equal(journeyGoldBalance(done),60);
   assert.equal(claim(done),done);
   assert.equal(done.treasuryEvents.length,1);
   const d=extra.encounter.engineState.deal;
   d.deck[d.pos]=1;
   const bonus=play(play(extra,'flip'),'bank');
   assert.equal(canFinishGate(bonus),true);
-  assert.ok(journeyEarnedGold(claim(bonus))>70);
+  assert.equal(journeyEarnedGold(claim(bonus)),60);
   assert.equal(canFinishGate(skip(claim(bonus))),false);
 });
 

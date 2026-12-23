@@ -1,3 +1,4 @@
+import {heroCost,stageRules,bosses} from './campaignBalance.js';
 import Atmosphere from '../premium/Atmosphere.jsx';
 import Insignia from '../forge/Insignia.jsx';
 import React, {useEffect, useRef, useState} from 'react';
@@ -78,7 +79,7 @@ export default function OverswingCampaignMap({progress,selected,onSelect,onStart
       <div className="rivalName" aria-live="polite">
         <small>{activeRun?'PAUSED':replay?'DEFEATED':'LEVEL '+level.number} · {level.title}</small>
         <h2>{enemy.name}</h2>
-        <p>{level.number===1?'Learn the swing':campaignRuleLabels(level).join(' · ')}</p>
+        <p>{level.number===1?'Learn the swing':bosses[level.number]?'BOSS · '+bosses[level.number][1]:campaignRuleLabels({rules:stageRules[level.number]}).join(' · ')}</p>
       </div>
     </div>
     {challengeName?<div className="challengePause">RUN PAUSED</div>:
@@ -95,7 +96,7 @@ export default function OverswingCampaignMap({progress,selected,onSelect,onStart
       </div>}
     <div className="trailActions">
       <button className="trailPlay" type="button" onClick={activeRun||onStart}>
-        {challengeName?'RESUME RUN':(activeRun?'RESUME':replay?'REPLAY':'PLAY')+' LEVEL '+level.number} ›
+        {challengeName?'RESUME RUN':(activeRun?'RESUME':replay?'REPLAY':'PLAY')+' LEVEL '+level.number}{!activeRun&&level.number>1&&heroCost[progress.heroId]>0?(progress.lifetimeGold>=heroCost[progress.heroId]?' · '+heroCost[progress.heroId]+'G':' · WARDEN'):''} ›
       </button>
       {activeRun&&<button type="button" className="endPaused" onClick={onExit}>EXIT</button>}
     </div>

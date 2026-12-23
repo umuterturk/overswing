@@ -23,9 +23,9 @@ test('menu and secondary unlocks are monotonic at every frontier', () => {
     const shown = Object.keys(available(level)).filter((key) => available(level)[key]);
     assert.deepEqual(
       shown,
-      ['codex', 'heroes', 'market', 'chapters', 'sets', 'styles', 'daily', 'endless', 'crown'].slice(
+      ['codex', 'market', 'chapters', 'sets', 'heroes', 'styles', 'daily', 'endless', 'crown'].slice(
         0,
-        [3, 5, 6, 7, 9, 12, 13, 19, 25].filter((n) => level >= n).length,
+        [3, 7, 7, 9, 11, 12, 13, 19, 25].filter((n) => level >= n).length,
       ),
     );
   }

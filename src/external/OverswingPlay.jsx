@@ -15,7 +15,7 @@ import {royalRank,mirrorAutoDirection} from './overswingRoyals.js';
 import './overswing.css';
 import './overswingVisualFix.css';
 import {OVERSWING_TUTORIAL_STEPS,OVERSWING_TUTORIAL_INTRO} from './overswingTutorial.js';
-import {journeyRules,journeyActions,journeySummonPrice,summonFees,SUMMON_PROTECTION} from './overswingJourney.js';
+import {journeyRules,journeyActions,journeySummonPrice,journeyGoldBalance} from './overswingJourney.js';
 import {WILD_IDS,WILD_RULES} from './overswingWilds.js';
 import {journeyCanMirror,unlockedWilds,canPreviewTactic,tacticOffer,journeyCanUseWild} from './overswingJourney.js';
 import {swingImpactForAction} from './overswingImpact.js';
@@ -432,8 +432,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const summonPrice=canSummon?journeySummonPrice(journey):0;
   const royalName={J:'JACK',Q:'QUEEN',K:'KING'}[nextRoyal];
   const summonHint=!royalRemaining?'NONE LEFT':
-    d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
-  const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===6&&journey.encounterIndex===0&&
+    journey?.balance71&&journeySummonPrice(journey)>journeyGoldBalance(journey)?'NEED '+journeySummonPrice(journey)+'G':d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
+  const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===7&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
   const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const shieldActive=!!journey?.wildShieldArmed;
@@ -547,8 +547,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </button>
       {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
         disabled={!canSummon}
-        aria-label={canSummon?'Summon '+royalName+', '+(summonPrice?summonPrice+' Gold on victory':'free')+', '+royalRemaining+' left':undefined}
-        title={canSummon?royalRemaining+' left · '+(summonPrice?summonPrice+' Gold on victory':'Free'):summonHint}
+        aria-label={canSummon?'Summon '+royalName+', '+(summonPrice?summonPrice+(journey.balance71?' Gold':' Gold on victory'):'free')+', '+royalRemaining+' left':undefined}
+        title={canSummon?royalRemaining+' left · '+(summonPrice?summonPrice+(journey.balance71?' Gold':' Gold on victory'):'Free'):summonHint}
         onClick={()=>dispatch({type:'summon'})}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="herald"/></span>
         <b>SUMMON</b>
@@ -563,15 +563,15 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         data-charged={canBank&&!!quote.hits?.length||undefined}
-        aria-label={rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
+        aria-label={rules.balance71?'Bank +'+payout+' points':rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
           (canBank&&rules.wardenGuard?', slot saved':canBank&&nextCap<d.handCap?(bankBreakCard(s,rules)!=null?', breaks one card':', loses one hand slot'):''):undefined}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK{isJourney&&canBank&&multiplier>1&&
           journey.mode==='campaign'&&d.T+payout<journey.encounter.effectiveTarget&&
           (journey.levelNumber<=5||d.bankCount>=2)&&
           <span className="bankReset" aria-label=" resets multiplier to one"> <i className="coachArrow" aria-hidden="true"/> ×1</span>}</b>
-        <small>{rules.comboLevel?<span className="scoreQuote">✦ +{payout.toLocaleString('en-US')}</span>:<GoldAmount value={payout} prefix="+"/>}</small>
-        {rules.comboLevel>=12&&<span className="bankSeals" aria-hidden="true">
+        <small>{rules.balance71||rules.comboLevel?<span className="scoreQuote">✦ +{payout.toLocaleString('en-US')}</span>:<GoldAmount value={payout} prefix="+"/>}</small>
+        {!rules.balance71&&rules.comboLevel>=12&&<span className="bankSeals" aria-hidden="true">
           {[0,1,2].map(i=><i key={i} data-filled={i<(d.solids||0)%3||undefined}
             data-next={i===(d.solids||0)%3&&quote.plain>=qualifyingBank||undefined}/>)}
         </span>}
@@ -632,7 +632,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     <div className="os8-help-heading"><h2>HOW TO PLAY</h2>
       <button type="button" onClick={()=>setHelpOpen(false)}>CLOSE ×</button></div>
     <div className="rulebook">
-      {rules.comboLevel?<p>BANK to fill the ✦ goal. The coin amount is your Gold before summon fees. Relics and Royals can multiply points. Finish the gate to collect your Gold.</p>:
+      {rules.balance71?<p>BANK points to reach the goal. Your multiplier caps at ×12. Each gate pays fixed gold once. Replays return up to 25% toward gold spent on this level.</p>:rules.comboLevel?<p>BANK to fill the ✦ goal. The coin amount is your Gold before summon fees. Relics and Royals can multiply points. Finish the gate to collect your Gold.</p>:
         <p>Bank enough Gold to clear each gate. After reaching the goal, finish the gate or stay to earn more.</p>}
       <details open>
         <summary>FLIP · STEER · BANK</summary>
@@ -653,22 +653,22 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>
       <details>
         <summary>HEROES &amp; BOSSES</summary>
-        <p>Tap the hero or boss above the pendulum to check their powers. Watch for changes to the target. At a boss gate, a SNAP raises the target {wilds.length?'even if you use a Shield.':'.'}</p>
+        <p>Tap the hero or boss above the pendulum to check their powers. Your first retry at each campaign gate is free. Later retries cost 250 gold.</p>
       </details>
       {journey?.levelNumber>=3&&<details>
         <summary>RELICS</summary>
-        <p>Pick a relic for free and keep it through the run. Spend Gold to reroll up to twice per gate. Tap a relic above the pendulum to check its effect {journey.relicIds.includes('mirror_shard')?'or use Mirror Shard.':'.'}</p>
+        <p>Relics last one run. Level 3 is free. Check the gold price before equipping. Spend Gold to reroll up to twice per gate. Tap a relic above the pendulum to check its effect {journey.relicIds.includes('mirror_shard')?'or use Mirror Shard.':'.'}</p>
         {journey.levelNumber>=9&&<p>Collect all three pieces of a set in one run to earn its seal in the Codex.</p>}
       </details>}
       {showSummon&&<details>
         <summary>SUMMON ROYALS</summary>
-        <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. The first summon per gate is free. The next two cost {summonFees(journey)[1]} and {summonFees(journey)[2]} Gold from gate winnings. Below {SUMMON_PROTECTION.toLocaleString('en-US')} Gold, summons are free.</p>
+        <p>Play a hand card, then <b>SUMMON</b> a Royal into its slot. Campaign summons cost 90 gold for Jack, 210 for Queen and 420 for King.</p>
         <p><b>Jack</b> reveals the next FLIP if you play him safely. {journey.equippedRoyals.includes('Q')&&<> <b>Queen</b> moves 12 in either direction.</>}{journey.equippedRoyals.includes('K')&&<> Hold the <b>King</b> for a BANK bonus that shrinks each move.</>}</p>
       </details>}
       {wilds.length>0&&<details><summary>WILD CARDS</summary>
         {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
         <p>Each use costs gold. Without a charge, the price includes buying one.</p>
-        <p>{wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
+        <p>{journey.balance71?'Each tactic can be used once per attempt.':wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
       <details><summary>REMAINING DECK</summary>
         <p>Spend Gold to inspect the remaining cards, sorted by rank and suit. Their draw order stays hidden. The fewer cards remain, the more a peek costs.</p>
       </details>

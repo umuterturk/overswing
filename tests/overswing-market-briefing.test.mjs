@@ -89,16 +89,16 @@ test('home audio is a distinct longer 74 BPM horror loop and crossfades to game'
 test('each tactic has a saved price independent of rewards and remaining charges',()=>{
   let p={...EMPTY_JOURNEY_PROGRESS,lifetimeGold:5000,wildInventory:{shield:3,polarity:0,shuffle:0}};
   delete p.wildPurchases; // existing profile
-  for(const price of [900,1080,1260]){
+  for(const price of [150,150,150]){
     assert.equal(marketWildPrice(p,'shield'),price);
     const before=p.lifetimeGold;
     p=restoreJourneyProgress(JSON.parse(JSON.stringify(buyMarketWild(p,'shield'))));
     assert.equal(p.lifetimeGold,before-price);
-    assert.equal(marketWildPrice(p,'shuffle'),400);
-    assert.equal(marketWildPrice(p,'polarity'),650);
+    assert.equal(marketWildPrice(p,'shuffle'),75);
+    assert.equal(marketWildPrice(p,'polarity'),100);
   }
-  const poor={...p,lifetimeGold:1439,wildInventory:{...p.wildInventory,shield:0}};
-  assert.equal(marketWildPrice(poor,'shield'),1440);
+  const poor={...p,lifetimeGold:149,wildInventory:{...p.wildInventory,shield:0}};
+  assert.equal(marketWildPrice(poor,'shield'),150);
   assert.strictEqual(buyMarketWild(poor,'shield'),poor);
 });
 

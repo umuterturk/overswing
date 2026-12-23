@@ -8,7 +8,7 @@ const at=n=>levelPreview('?level='+n,42).progress;
 test('the first hero is free and later heroes require their milestone and price',()=>{
   const start=at(2);
   assert.equal(recruit(start,'warden').lifetimeGold,start.lifetimeGold);
-  for(const [id,level,price] of [['oracle',5,2500],['reaper',8,6000]]){
+  for(const [id,level,price] of [['oracle',11,6000],['reaper',21,12000]]){
     const early={...at(level-1),lifetimeGold:100000};
     assert.equal(recruit(early,id),early);
     const short={...at(level),lifetimeGold:price-1};
@@ -20,7 +20,8 @@ test('the first hero is free and later heroes require their milestone and price'
     const resumed=restoreJourneyProgress(JSON.parse(JSON.stringify(owned)));
     assert.deepEqual(recruit(recruit(resumed,'warden'),id),owned);
     const next=resetJourneyAtLevel(resumed,null,level,45,resumed.heroId);
-    assert.equal(next.run.heroId,id);
+    assert.equal(next.run.heroId,'warden');
+    assert.equal(resetJourneyAtLevel({...resumed,lifetimeGold:600},null,level,46,id).run.heroId,id);
     assert.equal(next.run.goldStart,0);
     assert.equal(gameSession('?showcase='+level+'&hero='+id).temporary,true);
   }

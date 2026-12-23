@@ -59,6 +59,10 @@ export function advanceCombo(before, deal, action) {
 }
 
 export function comboQuote(deal, rules, crown, plain) {
+  if(rules.balance71){
+    const extra=deal.bankCount%3===2&&rules.relicIds.includes('golden_idol')?400:0;
+    return {plain,amp:1,extra,hits:extra?['golden_idol']:[],gain:plain+extra};
+  }
   const {comboLevel: level, gate, relicIds: ids} = rules;
   const p = deal.chain || {};
   const count = deal.solids || 0;

@@ -2,9 +2,9 @@ import {HEROES} from '../external/overswingEncounters.js';
 import {campaignNextLevel} from '../external/overswingCampaign.js';
 
 export const rites={
-  warden:{price:0,power:'Guardian',trigger:'BANK usually costs a hand slot. At 200+, the Warden saves it.',benefit:'Target −60',sound:'forgeHit'},
-  oracle:{price:2500,power:'Foresight',trigger:'Cross zero with FLIP to see the next card.',benefit:'Target −35',sound:'foresight'},
-  reaper:{price:6000,power:'Harvest',trigger:'STEER across zero from +6 or higher, or −6 or lower.',benefit:'Pot +3 · Lower target',sound:'harvest'}
+  warden:{price:0,power:'Guardian',trigger:'BANK usually costs a hand slot. At 200+, the Warden saves it.',benefit:'Save one slot',sound:'forgeHit'},
+  oracle:{price:6000,power:'Foresight',trigger:'Cross zero with FLIP to see the next card.',benefit:'Reveal the next card',sound:'foresight'},
+  reaper:{price:12000,power:'Harvest',trigger:'STEER across zero from +6 or higher, or −6 or lower.',benefit:'Pot +3',sound:'harvest'}
 };
 
 // Before recruitment, every hero at the frontier was already playable.
@@ -12,7 +12,7 @@ export const rites={
 export function restoreHeroes(profile){
   if(Array.isArray(profile.ownedHeroIds))return profile;
   const level=campaignNextLevel(profile.clearedChapterIds);
-  return {...profile,ownedHeroIds:HEROES.filter(h=>h.unlockLevel<=level||h.id==='warden').map(h=>h.id)};
+  return {...profile,ownedHeroIds:HEROES.filter(h=>({warden:1,oracle:5,reaper:8})[h.id]<=level).map(h=>h.id)};
 }
 
 export function recruit(profile,id){

@@ -38,7 +38,7 @@ export function simulate(
     level === 1
       ? startOpening()
       : startJourney(Date.now(), progress.lifetimeGold, level, royals, {
-          campaign: true, scoringVersion: 1,
+          campaign: true, scoringVersion: 1, balance71:true,
           heroId,
           wildInventory: { shield: 3, shuffle: 3, polarity: 3 },
         });
@@ -80,10 +80,10 @@ export function sceneFixture(scene) {
     return base;
   }
   if (group !== 'Seals' && group !== 'Relics') return simulate({ level }, 'start');
-  if (['vault_seal', 'steady_hand', 'swing_coil'].includes(id)) return simulate({ level }, 'start');
+  if (['vault_seal'].includes(id)) return simulate({ level }, 'start');
   const parts = group === 'Seals' ? builds[+id.slice(4)].ids : [id];
   const base = simulate(
-    { level: 13, gate: 3, royals: ['J', 'Q', 'K'], relics: parts.slice(0, -1) },
+    { level: 30, gate: 3, royals: ['J', 'Q', 'K'], relics: parts.slice(0, -1) },
     'gate',
   );
   base.passing = false;

@@ -28,7 +28,7 @@ test('campaign bindings cover 90 gates including an unmodified scripted opening'
     assert.ok(bossPenalty(number)>0);
   }
   assert.equal(named.size,29);
-  assert.deepEqual(HEROES.map(h=>h.unlockLevel),[2,5,8]);
+  assert.deepEqual(HEROES.map(h=>h.unlockLevel),[2,11,21]);
   assert.equal(heroFor('legacy').id,'warden');
 });
 

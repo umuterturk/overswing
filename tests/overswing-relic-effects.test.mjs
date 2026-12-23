@@ -25,10 +25,10 @@ test('relic catalogue has six complete schools and a gradual path to 30',()=>{
   assert.equal(schools.size,6);
   for(const school of schools){
     assert.deepEqual(relics.filter(r=>r.archetype===school).map(r=>r.rarity).sort(),
-      ['common','common','epic','rare','rare']);
+      school==='treasurer'?['common','common','common','rare','rare']:['common','common','epic','rare','rare']);
   }
   assert.deepEqual(Array.from({length:12},(_,i)=>relics.filter(r=>r.level<=i+1).length),
-    [0,0,1,3,6,10,14,18,22,25,27,30]);
+    [0,0,1,3,4,5,7,9,11,12,14,15]);
   assert.ok(relics.every(r=>r.description&&r.title&&r.id));
 });
 

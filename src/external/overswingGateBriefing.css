@@ -255,3 +255,11 @@
   .draft-pick:only-child .draft-line {align-items:start}
   .draft-pick:only-child .draft-line strong {font-size:5cqw}
 }
+.forge-draft .bonusTask {
+  display:block;margin:4px auto 0;min-height:34px;padding:4px 10px;
+  background:#241913;color:#f3ce85;border:1px solid #94612f;
+  font:inherit;font-size:12px;font-weight:700;line-height:1.2;border-radius:9px;cursor:pointer
+}
+.forge-draft .bonusTask[aria-pressed=true]{background:#224039;color:#d1f9de;border-color:#86c6a1}
+.forge-draft .draft-brief>small{display:block;color:#f4cb82;font-size:11px}
+.forge-draft .draft-pick:disabled{opacity:.65}

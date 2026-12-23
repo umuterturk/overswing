@@ -4,13 +4,13 @@ import {overswingPayout} from './engines.js';
 // Goal changes alter qualification, never the player's existing gold balance.
 export const HEROES=Object.freeze([
   {id:'warden',name:'Warden',unlockLevel:2,limit:1,amount:60,
-    description:'Once per gate, a BANK worth 200+ that would shrink your hand keeps its size and cuts the goal by 60.',
+    description:'Once per gate, a BANK worth 200+ that would shrink your hand keeps its size.',
     matches:(a,rules)=>a.type==='bank'&&rules.wardenGuard},
-  {id:'oracle',name:'Oracle',unlockLevel:5,limit:2,amount:35,
-    description:'Each gate, your first 2 FLIP crossings reveal the next card and cut the goal by 35 each.',
+  {id:'oracle',name:'Oracle',unlockLevel:11,limit:2,amount:35,
+    description:'Each gate, your first 2 FLIP crossings reveal the next card.',
     matches:a=>a.type==='flip'&&a.swung},
-  {id:'reaper',name:'Reaper',unlockLevel:8,limit:2,amount:25,
-    description:'Each gate, your first 2 STEER crossings from ±6 or farther each add 3 to the pot and cut the goal by 25.',
+  {id:'reaper',name:'Reaper',unlockLevel:21,limit:2,amount:25,
+    description:'Each gate, your first 2 STEER crossings from ±6 or farther each add 3 to the pot.',
     matches:a=>a.type==='steer'&&a.swung&&Math.abs(a.from)>=6}
 ].map(Object.freeze));
 export const heroFor=id=>HEROES.find(h=>h.id===id)||HEROES[0];
@@ -132,14 +132,14 @@ export function resolveEncounter(run,engine,effectiveTarget,rules={}){
   if(!a||before.T>=run.encounter.effectiveTarget)
     return {effectiveTarget,challenge:{...old,feedback:''}};
   const hero=heroFor(run.heroId);
-  const boss=run.encounterIndex===2?bossFor(run.levelNumber):null;
+  const boss=!run.balance71&&run.encounterIndex===2?bossFor(run.levelNumber):null;
   const s=streaks(old,a);
   let heroCount=old.heroCount||0,bossCount=old.bossCount||0;
   const fired=heroCount<hero.limit&&hero.matches(a,rules);
   let delta=0;
   if(fired){
     heroCount++;
-    delta-=hero.amount;
+    if(!run.balance71)delta-=hero.amount;
     if(hero.id==='reaper'){
       engine={...engine,deal:{...engine.deal,relicPoints:(engine.deal.relicPoints||0)+3},
         lastAction:{...a,relicGain:(a.relicGain||0)+3}};
@@ -157,7 +157,7 @@ export function resolveEncounter(run,engine,effectiveTarget,rules={}){
   delta=Math.round(delta*(rules.factor||1));
   const source=[fired&&hero.name,price&&boss.name].filter(Boolean).join(' + ');
   const benefit=fired&&!price&&({warden:'Slot saved',oracle:engine.deal.scoutNext!=null?'Next card':'',reaper:'Pot +3'})[hero.id];
-  const feedback=source?[source,benefit,'Target '+(delta>0?'+':'')+delta].filter(Boolean).join(' · '):'';
+  const feedback=source?[source,benefit,!!delta&&'Target '+(delta>0?'+':'')+delta].filter(Boolean).join(' · '):'';
   const challenge={...s,previous:a.type,lastCross:a.swung?a.type:s.lastCross,heroCount,bossCount,feedback};
   return {engineState:engine,effectiveTarget:Math.max(1,effectiveTarget+delta),challenge};
 }

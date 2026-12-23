@@ -232,7 +232,7 @@ test('gameplay UI has no STEER button, supports Wild picker and idle/reduced mot
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('Royal awards follow clears 5, 8 and 11 and respect a manual unequip on replay',()=>{
+test('Royal awards follow legacy clears 6, 13 and 22 and respect a manual unequip on replay',()=>{
   let progress=EMPTY_JOURNEY_PROGRESS;
   for(let level=1;level<=12;level++){
     let run=startJourney(920+level,0,level);
@@ -242,7 +242,7 @@ test('Royal awards follow clears 5, 8 and 11 and respect a manual unequip on rep
     }
     assert.equal(run.phase,'won');
     progress=recordJourneyProgress(progress,run);
-    const expected=['J','Q','K'].slice(0,[5,8,11].filter(x=>level>=x).length);
+    const expected=['J','Q','K'].slice(0,[6,13,22].filter(x=>level>=x).length);
     assert.deepEqual(progress.ownedRoyalIds,expected);
     assert.deepEqual(progress.equippedRoyalIds,expected);
     const replay=recordJourneyProgress({...progress,equippedRoyalIds:[]},{...run,runId:'replay-'+level});
@@ -263,12 +263,12 @@ test('Shield can protect a hand card even after the FLIP budget is spent',()=>{
 });
 
 test('Tactics quote and debit once, including the Market price only without a charge',()=>{
-  for(const [id,fee,base] of [['shuffle',100,400],['polarity',150,650],['shield',200,900]]){
+  for(const [id,fee,base] of [['shuffle',75,75],['polarity',125,100],['shield',150,150]]){
     for(const stock of [0,1]){
       const wildInventory=inventory(id,stock),wildPurchases={[id]:1};
-      const run=startJourney(111,5000,12,[],{campaign:true,wildInventory,wildPurchases});
+      const run=startJourney(111,5000,18,[],{campaign:true,wildInventory,wildPurchases});
       const command={type:'USE_WILD',wildId:id,index:0};
-      const item=stock?0:base*1.2,price=item+fee;
+      const item=stock?0:base,price=item+fee;
       assert.deepEqual(tacticOffer(run,id),{stock,fee,item,price});
       const short={...run,goldStart:price-1};
       assert.strictEqual(stepJourney(short,command),short);

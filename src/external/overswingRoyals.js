@@ -1,10 +1,10 @@
 // Hand-only Royal Cards. IDs 40..51 never enter the random FLIP deck.
 export const ROYAL_THRESHOLDS=Object.freeze([40000,100000,180000]);
 export const ROYAL_NAMES=Object.freeze(['J','Q','K']);
-export const ROYAL_PRICES=Object.freeze({J:0,Q:7000,K:13000});
-// The Scout is the first reward. Later Royals can be bought before their free clear.
-export const ROYAL_MARKET_LEVEL=Object.freeze({J:6,Q:6,K:9});
-export const ROYAL_REWARD_LEVEL=Object.freeze({J:5,Q:8,K:11});
+export const ROYAL_PRICES=Object.freeze({J:0,Q:4500,K:9000});
+// The Scout is the first reward. Later Royals get one trial level before permanent purchase.
+export const ROYAL_MARKET_LEVEL=Object.freeze({J:7,Q:14,K:23});
+export const ROYAL_REWARD_LEVEL=Object.freeze({J:6,Q:13,K:22});
 // The campaign location alone determines difficulty; owning cards never raises targets.
 
 export const KING_INITIAL_BANK_BONUS=100;

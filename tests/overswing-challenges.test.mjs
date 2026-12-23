@@ -123,7 +123,7 @@ test('endless waves carry score and wallet, allow a six-slot sacrifice and resta
 });
 
 test('draft offers enforce progression, loadout, Epic limits, synergy and no duplicates',()=>{
-  const full=startJourney(591,1800,12,['J','Q','K'],{campaign:true,shopBeforeFirstGate:true});
+  const full=startJourney(591,1800,30,['J','Q','K'],{campaign:true,shopBeforeFirstGate:true});
   const first=draftPool(full);
   assert.ok(first.every(r=>r.rarity!=='epic'));
   assert.equal(draftPool({...full,shopForGate:2}).length,30);
@@ -132,7 +132,7 @@ test('draft offers enforce progression, loadout, Epic limits, synergy and no dup
   const onlyJack=draftPool({...full,shopForGate:2,equippedRoyals:['J']});
   assert.ok(onlyJack.some(r=>r.id==='jacks_lantern'));
   assert.ok(!onlyJack.some(r=>['herald','queens_gambit','eternal_crown'].includes(r.id)));
-  const epic=draftPool({...full,shopForGate:2,relicIds:['golden_idol']});
+  const epic=draftPool({...full,shopForGate:2,relicIds:['heart_of_the_furnace']});
   assert.ok(epic.every(r=>r.rarity!=='epic'));
   for(let level=2;level<=12;level++){
     const {run}=levelPreview('?level='+level,8);

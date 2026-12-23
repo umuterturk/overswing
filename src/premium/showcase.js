@@ -9,7 +9,7 @@ export function gameSession(search){
   if(!preview)return null;
   const {level,progress}=preview;
   const scene=params.get('hero');
-  if(({warden:2,oracle:5,reaper:8})[scene]===level)
+  if(({warden:2,oracle:11,reaper:21})[scene]===level)
     return {level,progress,scene,run:null,view:'map',temporary:true,showcase:true};
   const result=params.get('result');
   const outcome=['won','retry','lost'].includes(result);

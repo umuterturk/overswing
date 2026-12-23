@@ -27,8 +27,8 @@ export default function RevealedCards({deal,run,onPurchase,onClose,pending=false
     <section className="os8-history-dialog os8-revealed-dialog"
       role="dialog" aria-modal="true" aria-labelledby="os8-history-title">
       <div className="os8-history-head">
-        <h3 id="os8-history-title">REVEALED DECK</h3>
-        <button type="button" onClick={onClose} disabled={pending} aria-label="Close revealed deck">✕</button>
+        <h3 id="os8-history-title">REMAINING DECK</h3>
+        <button type="button" onClick={onClose} disabled={pending} aria-label="Close remaining deck">✕</button>
       </div>
       <div className="os8-history-stats" aria-label="Unseen deck intelligence">
         <span><strong>{remaining.length}</strong> IN DECK</span>
@@ -53,12 +53,12 @@ export default function RevealedCards({deal,run,onPurchase,onClose,pending=false
       <section className="os8-revealed-section os8-revealed-section-deck"
         aria-label="Purchased cards remaining in the deck">
         <div className="os8-revealed-section-title">
-          <h4>REVEALED DECK CARDS <span>({cards.length})</span></h4>
+          <h4>KNOWN CARDS <span>({cards.length})</span></h4>
           <small>SORTED BY RANK · THEN SUIT</small>
         </div>
         {cards.length?<div className="os8-revealed-gallery">
           {cards.map(id=><RevealedMiniCard key={id} id={id}/>)}
-        </div>:<p className="os8-revealed-empty">Buy a reveal to see future deck cards.</p>}
+        </div>:<p className="os8-revealed-empty">{remaining.length?'Reveal the deck to see the remaining cards.':'No cards remain.'}</p>}
       </section>
       <p className="os8-history-note">Drawn cards disappear from this preview.
         The paid peek reveals identities, not their draw sequence or the next FLIP.</p>

@@ -91,10 +91,10 @@ test('gameplay has exactly two primary actions and progressively unlocked abilit
   assert.ok(controls.indexOf('os8-actions-primary')<controls.indexOf('os8-abilities'));
   assert.match(jsx,/import RevealedCards from '\.\/RevealedCards\.jsx'/);
   assert.match(jsx,/<RevealedCards deal=\{d\}/);
-  assert.match(jsx,/Reveal remaining deck for Gold/);
-  assert.match(jsx,/<span>REVEALED<\/span>/);
+  assert.match(jsx,/Preview remaining deck, reveal for/);
+  assert.match(jsx,/wilds\.length\?'DECK':'REMAINING DECK'/);
   const gallery=source('RevealedCards.jsx');
-  assert.match(gallery,/REVEALED DECK/);
+  assert.match(gallery,/REMAINING DECK/);
   assert.match(gallery,/revealOffer\(run\)/);
   assert.match(gallery,/className="os8-revealed-gallery"/);
   assert.doesNotMatch(gallery,/RoyalPortrait|CARD_RANKS|os8-history-suits/);

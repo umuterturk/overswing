@@ -41,7 +41,7 @@ test('only one paid REVEAL ALL button shows sorted still-undrawn cards as mini p
   const gallery=source('RevealedCards.jsx');
   const play=source('OverswingPlay.jsx');
   assert.match(gallery,/function RevealedMiniCard/);
-  assert.match(gallery,/REVEALED DECK/);
+  assert.match(gallery,/REMAINING DECK/);
   assert.match(gallery,/remaining\.filter\(id=>paid\.has\(id\)\)\.sort\(sortDeckCards\)/);
   assert.match(gallery,/REVEAL ALL \{offer\.count\} CARDS/);
   assert.match(gallery,/revealOffer\(run\)/);
@@ -49,7 +49,7 @@ test('only one paid REVEAL ALL button shows sorted still-undrawn cards as mini p
   assert.doesNotMatch(gallery,/RoyalPortrait|CARD_RANKS|history\.groups|REVEAL 3|REVEAL 8/);
   assert.match(gallery,/os8-revealed-pip/);
   assert.match(gallery,/os8-revealed-corner/);
-  assert.match(play,/aria-label="Reveal remaining deck for Gold"/);
+  assert.match(play,/aria-label=.*Preview remaining deck, reveal for.*deckOffer\.price/);
   assert.match(play,/revealOffer\(journey\)/);
   const css=source('revealedCards.css');
   assert.match(css,/grid-template-columns:repeat\(6,minmax\(0,1fr\)\)/);

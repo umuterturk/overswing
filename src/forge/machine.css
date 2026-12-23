@@ -11,6 +11,9 @@
 .machine .emptySocket,
 .machine footer button.metal,
 .machine .os8-actions button,
+.machine .flipPlate::before,
+.machine .flipPlate i,
+.machine .flipPlate::after,
 .machine .os8-abilities button.os8-ability,
 .machine[data-level='30'] .furnace,
 .machine .pile .backs,
@@ -550,7 +553,6 @@
 .machine.board .os8-actions button.os8-summon small .os-gold-amount {
   font: inherit;
 }
-.machine.board .os8-actions button.os8-bank > em,
 .machine.board footer button.bank small {
   position: absolute;
   inset: 2% 9% auto;
@@ -562,9 +564,60 @@
   padding: 0.3cqw 0;
   transform: none;
 }
+/* Keep the cards at their native aspect ratio. Only the enamel and
+   frame on either side expand when Summon is absent. */
+.machine.board .os8-actions button.os8-flip:has(.flipPlate) {
+  background: none;
+}
+.machine.board .flipPlate {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  z-index: -1;
+}
+.machine.board .flipPlate::before,
+.machine.board .flipPlate i,
+.machine.board .flipPlate::after {
+  content: '';
+  background: var(--plate);
+  flex: 1;
+  --x: 7;
+  --y: 1359;
+  --h: 209;
+  --w: 77;
+}
+.machine.board .flipPlate i {
+  flex: none;
+  height: 100%;
+  aspect-ratio: 134 / 209;
+  --x: 84;
+  --w: 134;
+}
+.machine.board .flipPlate::after {
+  --x: 218;
+}
+.machine.board .os8-actions button.os8-bank > em {
+  position: absolute;
+  inset: 7% 11% auto;
+  height: 33%;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  transform: none;
+  background: linear-gradient(#641d15, #290b08);
+  border: .38cqw solid #f3bc68;
+  border-radius: 1.5cqw;
+  box-shadow: inset 0 0 0 .35cqw #210f08, 0 .4cqw .65cqw #210b06;
+  color: #fff1cf;
+  font: 2.9cqw/1 var(--slab);
+  white-space: nowrap;
+  text-shadow: 0 .25cqw .25cqw black;
+}
 .machine.board .os8-actions button.os8-bank > em.wardenReady {
-  background: #0c463c;
-  color: #aeffef;
+  background: linear-gradient(#254537, #0a1917);
+  color: #ffe5a0;
 }
 .machine.board .os8-actions button.os8-flip:has(.os8-next-flip-card) {
   background: radial-gradient(#8e1d16, #310405);
@@ -584,77 +637,65 @@
 .machine.board footer button.metal > b {
   font-size: 6.4cqw;
 }
+/* Reuse the brass socket around the multiplier for the deck and tactics. */
 .machine.board .os8-abilities button.os8-ability {
-  --x: 11;
-  --y: 1594;
-  --w: 222;
-  --h: 135;
+  --x: 320;
+  --y: 783;
+  --w: 245;
+  --h: 180;
   background: var(--plate);
   border: 0;
   box-shadow: none;
-  font: 3cqw/1 var(--slab);
-  padding: 0 0 0 11cqw;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: 1cqw;
+  align-items: center;
+  padding: 0;
+  gap: .35cqw;
   position: relative;
 }
-.machine.board .os8-abilities button.os8-ability-polarity {
-  --x: 234;
-  --w: 224;
-}
-.machine.board .os8-abilities button.os8-ability-shield {
-  --x: 459;
-  --w: 204;
-}
-.machine.board .os8-abilities button.os8-history-button {
-  --x: 665;
-  --w: 220;
-}
-.machine.board .os8-abilities button.os8-ability > .os8-ability-pixel-icon {
+.machine.board .os8-abilities button.os8-ability::before {
   display: none;
 }
-.machine.board .os8-abilities button.os8-ability > span,
+.machine.board .os8-abilities button.os8-ability > .os8-ability-pixel-icon {
+  width: 5.2cqw;
+  height: 5.2cqw;
+}
+.machine.board .os8-abilities button.os8-ability > span:not(.os-gold-amount),
 .machine.board .os8-abilities button.os8-ability > b,
 .machine.board .os8-abilities button.os8-ability .os-gold-amount {
-  font: 2.7cqw/1 var(--slab);
-  color: #ffe7b2;
+  font: 2.8cqw/1 var(--slab);
+  color: #fff0ca;
   letter-spacing: 0;
-  transform: scaleX(0.92);
+  white-space: nowrap;
+  text-shadow: 0 .3cqw .4cqw black;
 }
 .machine.board .os8-abilities button.os8-ability > b {
-  font-size: 3.3cqw;
+  color: #ffd17a;
+  font-size: 3cqw;
 }
 .machine.board .os8-abilities button.os8-ability[data-armed] {
   filter: brightness(1.35);
   box-shadow: inset 0 0 2cqw #ffa600;
 }
-.machine.board .os8-abilities button.os8-history-button b {
-  background: #0b0c13;
-  padding: 1cqw 1.3cqw 2.4cqw;
-  border-radius: 0.7cqw;
-  z-index: 1;
-}
-.machine.board .os8-abilities:not(:has(:nth-child(4))) button.os8-ability {
-  --plate: linear-gradient(145deg, #231929, #0c0708);
-  border: 0.48cqw ridge #cb8844;
-  display: flex;
-  flex-flow: row;
+.machine.board .os8-abilities button.os8-history-button:only-child {
+  flex-direction: row;
   gap: 2cqw;
-  padding: 0;
+  width: 78%;
+  height: 82%;
+  place-self: center;
 }
-.machine.board
-  .os8-abilities:not(:has(:nth-child(4)))
-  button.os8-ability
-  > .os8-ability-pixel-icon {
-  display: block;
+.machine.board .os8-abilities button.os8-history-button:only-child > svg {
   width: 8cqw;
   height: 8cqw;
 }
-.machine.board .os8-abilities:not(:has(:nth-child(4))) button.os8-ability > span {
-  font-size: 3.2cqw;
+.machine.board .os8-abilities button.os8-history-button:only-child > span:not(.os-gold-amount),
+.machine.board .os8-abilities button.os8-history-button:only-child .os-gold-amount {
+  font: 3.65cqw/1 var(--slab);
+}
+.machine.board .os8-abilities button.os8-history-button:only-child > b {
+  border-left: 1px solid #b38a51;
+  padding-left: 2cqw;
 }
 .machine .gateGem {
   width: 1.7cqw;
@@ -684,24 +725,6 @@
 .machine.board .os8-actions button.os8-bank:has(em) b {
   font: 5.5cqw/1 var(--slab);
   transform: scaleX(0.95);
-}
-.machine.board .os8-abilities button.os8-ability-polarity:after {
-  content: '+ −';
-  position: absolute;
-  left: 8%;
-  width: 37%;
-  font: 3.6cqw/1 var(--slab);
-  text-shadow: 0 1px 2px black;
-  white-space: nowrap;
-}
-.machine.board .os8-abilities:not(:has(:nth-child(4))) button:after {
-  display: none;
-}
-.machine.board .os8-abilities button.os8-history-button > span {
-  transform: scaleX(0.78);
-}
-.machine.board .os8-abilities button.os8-ability > span {
-  letter-spacing: -0.06cqw;
 }
 .machine.board footer .metal.flip .openingCount {
   font: 3.8cqw/1 var(--slab);

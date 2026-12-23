@@ -520,6 +520,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     secondFlip!=null?'then '+name(secondFlip)+' '+val(signed(secondFlip)):null,
     flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
+  const deckOffer=revealOffer(journey);
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
       <button type="button" ref={flipButtonRef} disabled={!canFlip}
@@ -530,6 +531,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
           <span className={'os8-next-flip-card '+(suit(scoutedFlip)<2?'os8-next-red':'os8-next-black')}>
             <strong>{name(scoutedFlip)}</strong><span>{val(signed(scoutedFlip))}</span>
           </span>:<b>FLIP</b>}
+        {scoutedFlip==null&&<span className="flipPlate" aria-hidden="true"><i/></span>}
         {secondFlip!=null&&<span className={'second-scout '+(suit(secondFlip)<2?'os8-next-red':'os8-next-black')}>
           <strong>{name(secondFlip)}</strong><span>{val(signed(secondFlip))}</span>
         </span>}
@@ -556,7 +558,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         data-charged={canBank&&!!quote.hits?.length||undefined}
         aria-label={rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
-          (canBank&&nextCap<d.handCap?(bankBreakCard(s,rules)!=null?', breaks one card':', loses one hand slot'):''):undefined}
+          (canBank&&rules.wardenGuard?', slot saved':canBank&&nextCap<d.handCap?(bankBreakCard(s,rules)!=null?', breaks one card':', loses one hand slot'):''):undefined}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK{isJourney&&canBank&&multiplier>1&&
           journey.mode==='campaign'&&d.T+payout<journey.encounter.effectiveTarget&&
@@ -585,13 +587,13 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':'×'+wildCounts[id]}</b>
       </button>)}
       {isJourney&&<button type="button" ref={discardTargetRef} className="os8-ability os8-history-button"
-        onClick={()=>setHistoryOpen(true)} aria-label="Reveal remaining deck for Gold"
-        disabled={!revealOffer(journey)&&!journey.revealPurchaseCount}>
+        onClick={()=>setHistoryOpen(true)} aria-label={deckOffer?'Preview remaining deck, reveal for '+deckOffer.price+' Gold':'Remaining deck, '+deckRemaining+' cards'}
+        disabled={!deckOffer&&!journey.revealPurchaseCount}>
         <AbilityIcon kind="revealed"/>
-        <span>REVEALED</span>
-        <b>{revealOffer(journey)?
-          <GoldAmount value={revealOffer(journey).price}/>:
-          journey.revealPurchaseCount?'OWNED':'EMPTY'}</b>
+        <span>{wilds.length?'DECK':'REMAINING DECK'}</span>
+        <b>{deckOffer?
+          <GoldAmount value={deckOffer.price}/>:
+          journey.revealPurchaseCount&&deckRemaining?'VIEW':'EMPTY'}</b>
       </button>}
     </div>}
   </div>;
@@ -658,7 +660,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       {wilds.length>0&&<details><summary>WILD CARDS</summary>
         {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
         <p>{wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
-      <details><summary>REVEALED DECK</summary>
+      <details><summary>REMAINING DECK</summary>
         <p>Spend Gold to inspect the remaining cards, sorted by rank and suit. Their draw order stays hidden. The fewer cards remain, the more a peek costs.</p>
       </details>
     </div>

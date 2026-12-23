@@ -1,0 +1,21 @@
+name: Balance mobile verification
+on:
+  push:
+    branches: [test/balance71-mobile-227b5a6]
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build && npm run verify
+      - run: google-chrome --version
+      - run: if test -f scripts/verify-balance-mobile.mjs; then CHROME_PATH=$(which google-chrome) node scripts/verify-balance-mobile.mjs; fi
+      - run: npm test

@@ -213,3 +213,45 @@
 [data-rarity="common"]{--ink:#ffdc91;--aura:#a86531;--glint:#743419}
 [data-rarity="rare"]{--ink:#e4c3ff;--aura:#aa74e1;--glint:#5b3383}
 [data-rarity="epic"]{--ink:#ffb36c;--aura:#ff8644;--glint:#ad220d}
+
+/* Budget the single reward against the space left after the rival and
+   the device's bottom inset. The action keeps its full touch target. */
+.oe-intro-prepared .oe-intro-preparation:has(.forge-draft) {
+  container:draft / size;
+  overscroll-behavior:none;
+  scrollbar-width:none;
+}
+/* Mobile browsers may hide native scrollbars. Paint a small brass thumb
+   in the existing gutter only when the preparation really overflows. */
+.oe-intro-preparation[data-rail] {
+  background:
+    linear-gradient(#ffe3a2,#c47829 15%,#fff0b8 48%,#b16424 85%,#ffda83)
+      right 1px top var(--rail-top) / 3px var(--rail-size) no-repeat,
+    linear-gradient(transparent,#a97138 6% 94%,transparent)
+      right 2px top / 1px 100% no-repeat;
+}
+.oe-intro-preparation[data-rail]::-webkit-scrollbar {display:none}
+@media (min-aspect-ratio:11/20) and (orientation:portrait) {
+  .oe-intro-prepared .oe-stage:has(.draft-cards[data-count="1"]) {--split:32%}
+}
+@container draft (min-aspect-ratio: 4/5) {
+  .oe-stage .forge-draft:has([data-count="1"]) {gap:1cqw;padding-bottom:0}
+  .oe-stage:has(.forge-draft) .draft-cards[data-count="1"] .draft-pick {
+    gap:1.2cqw;padding-bottom:7cqw;
+  }
+  .draft-pick:only-child .draft-info {gap:1.25cqw}
+  .draft-pick:only-child .draft-medallion {width:clamp(16cqw,calc(100cqh - 91cqw),26cqw)}
+  .forge-draft:has([data-count="1"]) .draft-actions {padding:.5cqw 0}
+}
+@container draft (min-aspect-ratio: 1/1) {
+  .oe-stage .forge-draft.og-panel {gap:.7cqw;padding-bottom:0}
+  .draft-actions {padding:0}
+  .oe-stage:has(.forge-draft) .draft-cards[data-count="1"] .draft-pick {
+    display:grid;grid-template-columns:23% 1fr;gap:2cqw;text-align:left;
+    padding:4cqw 7cqw;
+  }
+  .draft-pick:only-child .draft-medallion {width:100%}
+  .draft-pick:only-child .draft-info {justify-items:start;gap:1cqw}
+  .draft-pick:only-child .draft-line {align-items:start}
+  .draft-pick:only-child .draft-line strong {font-size:5cqw}
+}

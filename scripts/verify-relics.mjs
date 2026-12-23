@@ -7,7 +7,7 @@ import {preview} from 'vite';
 const server=await preview({preview:{host:'127.0.0.1',port:0,open:false}});
 const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/usr/bin/chromium',args:process.env.CHROME_NO_SANDBOX?['--no-sandbox']:[]});
 try{
- for(const [width,height,count,level] of [[390,844,2,4],[320,568,3,17],[430,932,3,17],[375,667,1,3],[844,390,2,4],[360,640,3,4]]){
+ for(const [width,height,count,level] of [[461,768,1,4],[320,520,1,4],[390,844,2,4],[320,568,3,17],[430,932,3,17],[375,667,1,3],[844,390,2,4],[360,640,3,4]]){
   const page=await browser.newPage();
   page.setDefaultTimeout(10000);
   const errors=[];
@@ -21,6 +21,7 @@ try{
     ? {...simulate({level,gate:2,gold:9000},'gate').run,phase:'choosing_relic',shopForGate:2,
        relicIds:['jacks_lantern','bloodlust'],offeredRelicIds:['heart_of_the_furnace','burning_fuse','merchants_coin']}
     : startJourney(123,9000,level,[],{campaign:true,shopBeforeFirstGate:true,scoringVersion:1});
+  if(count===1&&level===4)Object.assign(run,{shopForGate:2,relicIds:['swing_coil','vault_seal'],offeredRelicIds:['merchants_coin']});
   if(count===2)Object.assign(run,{shopForGate:1,relicIds:['swing_coil'],offeredRelicIds:['merchants_coin','vault_seal']});
   assert.equal(run.offeredRelicIds.length,count);
   const key='card-game-lab.overswing.journey.v1';
@@ -46,6 +47,7 @@ try{
     const el=document.querySelector('.oe-intro-preparation');
     const cards=[...el.querySelectorAll('.draft-pick')];
     return {
+      vertical:el.scrollHeight-el.clientHeight,
       overflow:el.scrollWidth-el.clientWidth,
       bottom:el.querySelector('.og-fight').getBoundingClientRect().bottom,
       icons:cards.map(b=>b.querySelector('.draft-medallion svg').dataset.icon),
@@ -56,6 +58,17 @@ try{
       })
     };
   });
+  assert.equal(layout.vertical,0,JSON.stringify(layout));
+  if(width===461){
+    const panel='.oe-intro-preparation';
+    // Force a space constraint, then restore normal layout.
+    await page.$eval(panel,el=>el.style.height='160px');
+    await page.waitForSelector(panel+'[data-rail]');
+    await page.$eval(panel,el=>el.scrollTop=el.scrollHeight);
+    await page.waitForFunction(sel=>parseFloat(document.querySelector(sel).style.getPropertyValue('--rail-top'))>0,{},panel);
+    await page.$eval(panel,el=>el.style.removeProperty('height'));
+    await page.waitForSelector(panel+'[data-rail]',{hidden:true});
+  }
   assert.equal(layout.overflow,0);
   assert.ok(layout.bottom<=height,JSON.stringify(layout));
   assert.deepEqual(layout.icons,run.offeredRelicIds);

@@ -42,6 +42,32 @@ export default function OverswingEnemyIntro({level,gate=1,mode,wave,onContinue,o
   const enemy=opponentForLevel(level);
   const panel=React.useRef(null);
   const chapter=storyChapter(level);
+  React.useLayoutEffect(()=>{
+    const viewport=panel.current;
+    const content=viewport?.querySelector('.forge-draft');
+    if(!prepared||!content)return;
+    // Keep the native swipe and keyboard scrolling. Only the indicator is custom.
+    const sync=()=>{
+      const height=viewport.clientHeight;
+      const overflow=viewport.scrollHeight-height;
+      viewport.toggleAttribute('data-rail',overflow>0);
+      if(overflow<=0)return;
+      const size=Math.max(24,height*height/viewport.scrollHeight);
+      const fraction=Math.max(0,Math.min(1,viewport.scrollTop/overflow));
+      viewport.style.setProperty('--rail-size',size+'px');
+      viewport.style.setProperty('--rail-top',(height-size)*fraction+'px');
+    };
+    const observer=new ResizeObserver(sync);
+    observer.observe(viewport);
+    observer.observe(content);
+    viewport.addEventListener('scroll',sync,{passive:true});
+    sync();
+    return ()=>{
+      observer.disconnect();
+      viewport.removeEventListener('scroll',sync);
+      viewport.removeAttribute('data-rail');
+    };
+  },[prepared,gate,level]);
   React.useEffect(()=>{
     if(prepared)panel.current?.focus({preventScroll:true});
   },[prepared]);

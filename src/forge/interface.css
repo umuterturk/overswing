@@ -491,47 +491,6 @@
     font: 500 4.25cqw/1.24 var(--hall-text);
   }
 }
-.forge-draft .draft-brief .og-rules strong,
-.forge-draft .draft-brief .og-rules > span,
-.draft-heading small,
-.draft-actions strong {
-  font: 3.7cqw/1.1 var(--hall-type);
-}
-.draft-heading h3 {
-  font: 5cqw/1.1 var(--hall-type);
-}
-.draft-brief p,
-.forge-draft .draft-info,
-.forge-draft .draft-link {
-  font: 500 3.65cqw/1.19 var(--hall-text);
-}
-.forge-draft .draft-info .draft-line strong {
-  font: 4.35cqw/1.12 var(--hall-type);
-}
-.forge-draft .draft-line small {
-  font: 3.25cqw/1.1 var(--hall-type);
-}
-.forge-draft .draft-pick:only-child .draft-info {
-  font: 500 4.15cqw/1.26 var(--hall-text);
-}
-.forge-draft .draft-pick:only-child .draft-line strong {
-  font-size: 5.6cqw;
-}
-.oe-stage .forge-draft .draft-actions button:is(.og-fight, .og-buy),
-.draft-claim {
-  font: 4.4cqw/1 var(--hall-type);
-}
-/* A long relic effect or set hint may need another line. Let the existing
-   briefing scroller take the extra height without overlapping the next pick. */
-.forge-draft .draft-cards {
-  grid-auto-rows: auto;
-}
-.forge-draft .draft-pick {
-  min-height: 19cqw;
-}
-.forge-draft .draft-link i {
-  flex: none;
-}
 .forge.marketHall .stall:not(.equipped) button:disabled {
   opacity: 1;
   filter: none;

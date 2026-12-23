@@ -12,6 +12,11 @@ import RelicArt from '../premium/RelicArt.jsx';
 import {linkedRelic} from './relicLinks.js';
 import './overswingGateBriefing.css';
 
+function RelicEffect({description}){
+  return <span className="draft-effect">{description.split(/([+−×]?\d+(?:[.,]\d+)?%?)/g)
+    .map((part,i)=>i%2?<strong key={i}>{part}</strong>:part)}</span>;
+}
+
 export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onReroll,onBack,pendingPurchase=null,embedded=false}){
   const level=campaignLevel(run.levelNumber),enemy=opponentForLevel(run.levelNumber);
   const gateIndex=run.shopForGate??run.encounterIndex+1;
@@ -22,7 +27,7 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onRer
     <div className="draft-brief">
       <div className="og-rules">
         <strong>TARGET {comboLevel(run)?'✦ '+journeyGateGoal(run,gateIndex):<GoldAmount value={journeyGateGoal(run,gateIndex)}/>}</strong>
-        {campaignRuleLabels(level,bossConfig(run,gateIndex)).map(label=><span key={label}>{label}</span>)}
+        <div className="draft-limits">{campaignRuleLabels(level,bossConfig(run,gateIndex)).map(label=><span key={label}>{label}</span>)}</div>
       </div>
       {boss&&<p><b>{boss.name}</b> · {encounterDescription(boss,goalFactor(comboLevel(run),gateIndex))}</p>}
     </div>
@@ -35,18 +40,18 @@ export default function OverswingGateBriefing({run,ready=true,onBuy,onSkip,onRer
           </span>)}
         </div>:<small>FREE · LASTS THIS RUN</small>}
       </div>
-      <div className="draft-cards" aria-live="polite" key={run.rerollCount||0}>
+      <div className="draft-cards" data-count={run.offeredRelicIds.length} aria-live="polite" key={run.rerollCount||0}>
         {run.offeredRelicIds.map((id,index)=>{
           const relic=LAST_FLAME_RELICS[id], pair=linkedRelic(id,run.relicIds);
           return <button type="button" key={id} className="draft-pick" data-rarity={relic.rarity}
             data-set={comboLevel(run)&&pair?.complete||undefined}
-            style={{'--order':index}} disabled={!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
+            data-long={relic.title.length>18||undefined} style={{'--order':index}} disabled={!!pendingPurchase} onClick={e=>onBuy(id,e.currentTarget)}
             aria-label={'Equip '+relic.title+'. '+relic.rarity+'. '+relic.description+
               (pair?' Pairs with '+LAST_FLAME_RELICS[pair.link].title+'.':'')+' Enter gate '+(gateIndex+1)}>
             <span className="draft-medallion"><RelicArt id={id}/></span>
             <span className="draft-info">
               <span className="draft-line"><strong>{relic.title}</strong><small>{relic.rarity}</small></span>
-              <span>{relic.description}</span>
+              <RelicEffect description={relic.description}/>
               {pair&&<span className="draft-link" data-complete={pair.complete||undefined}><i><RelicArt id={pair.link}/></i>
                 {pair.hint}</span>}
               {run.offeredRelicIds.length===1&&<span className="draft-claim">TAKE FOR FREE ›</span>}

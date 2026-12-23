@@ -43,11 +43,11 @@ export default function OverswingEnemyIntro({level,gate=1,mode,wave,onContinue,o
   const panel=React.useRef(null);
   const chapter=storyChapter(level);
   React.useEffect(()=>{
-    if(prepared)panel.current?.querySelector('.draft-pick, .og-fight')?.focus({preventScroll:true});
+    if(prepared)panel.current?.focus({preventScroll:true});
   },[prepared]);
   return <div className={'oe-intro'+(prepared?' oe-intro-prepared':'')}
     role="dialog" aria-modal="true" aria-label={'Level '+level+' opponent: '+enemy.name}>
-    <div className="oe-stage" data-act={chapter?.numeral}>
+    <div className="oe-stage" data-act={chapter?.numeral} data-level={level} data-long-name={enemy.name.length>16||undefined}>
       {chapter&&<ChapterScene chapter={chapter} decorative/>}
       <div className="oe-intro-image-shell">
         <EnemyPortrait level={level} className="oe-intro-art" alt=""/>
@@ -64,7 +64,7 @@ export default function OverswingEnemyIntro({level,gate=1,mode,wave,onContinue,o
         </div>
         <p aria-hidden={prepared}>{direct||enemy.line}</p>
       </div>
-      {children&&<div className="oe-intro-preparation" ref={panel} aria-hidden={!prepared} inert={!prepared}>
+      {children&&<div className="oe-intro-preparation" ref={panel} tabIndex={-1} aria-hidden={!prepared} inert={!prepared}>
         {children}
       </div>}
       <button type="button" className="oe-intro-continue"

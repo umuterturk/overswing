@@ -500,6 +500,7 @@ function Campaign({fullView,debug,simulation,reset}){
     <OverswingPlay key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
       onMirror={index=>setRun(current=>stepJourney(current,{type:'MIRROR',index}))}
       onReveal={purchaseReveal} purchasePending={!!pendingPurchase}
+      abilityIntro={{frontier,seen:progress.seenScenes,remember}}
       journey={run} fullView={fullView} onBack={()=>askExit()}
       sound={sound}/>
   </div>;

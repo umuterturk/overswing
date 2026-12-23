@@ -97,10 +97,6 @@
 .spoils .solo button.oj-wild-reward-option {
   display:block; text-align:center; padding:4cqw; margin:9cqw auto 0; font-size:7cqw;
 }
-.campaign .os8-abilities:has(> button:last-child:nth-child(-n+2)) button.os8-ability {
-  display:flex;flex-direction:row;align-items:center;justify-content:center;gap:2.5cqw;
-}
-.campaign .os8-abilities:has(> button:last-child:nth-child(-n+2)) button.os8-ability span:not(.os-gold-amount) {font-size:4.5cqw}
 @keyframes arrive {from{opacity:0;visibility:hidden;transform:translateY(5cqw)}to{opacity:1;visibility:visible;transform:none}}
 @media(prefers-reduced-motion:reduce){.triumph *, .starter {animation:none!important}}
 

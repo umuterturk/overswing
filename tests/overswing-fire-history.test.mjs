@@ -92,7 +92,8 @@ test('gameplay has exactly two primary actions and progressively unlocked abilit
   assert.match(jsx,/import RevealedCards from '\.\/RevealedCards\.jsx'/);
   assert.match(jsx,/<RevealedCards deal=\{d\}/);
   assert.match(jsx,/Preview remaining deck, reveal for/);
-  assert.match(jsx,/wilds\.length\?'DECK':'REMAINING DECK'/);
+  assert.match(controls,/<span>DECK<\/span>/);
+  assert.doesNotMatch(controls,/REMAINING DECK|gridTemplateColumns/);
   const gallery=source('RevealedCards.jsx');
   assert.match(gallery,/REMAINING DECK/);
   assert.match(gallery,/revealOffer\(run\)/);

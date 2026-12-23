@@ -103,6 +103,7 @@ export function ForgeBoard({
   impact,
 
   campaignControls,
+  abilityStage,
   rules,
   carry,
   help,
@@ -236,7 +237,7 @@ export function ForgeBoard({
         gate +
         (run.opening ? '' : ' campaign') +
         ' ' +
-        arrival +
+        (arrival || (abilityStage==='zoom'||abilityStage==='land' ? abilityStage : '')) +
         (beforeHand ? ' beforeHand' : '') +
         (dealing ? ' dealing' : '') +
         (swingIntro ? ' firstSwing' : '') +
@@ -454,6 +455,7 @@ export function ForgeBoard({
         </footer>
       )}
       {arrival === 'land' && <Weld swing={swingIntro} />}
+      {abilityStage === 'land' && <Weld ability />}
       {children}
     </main>
   );

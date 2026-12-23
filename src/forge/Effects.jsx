@@ -49,19 +49,29 @@ export function Finger() {
 }
 
 // Ballistic streaks in board coordinates. Each spark bounces off the lower rim.
-export function Weld({ boss = false, swing = false }) {
+export function Weld({ boss = false, swing = false, ability = false }) {
   const ref = useRef(null);
   useEffect(() => {
     if (reduced()) return;
     const c = ref.current,
       ctx = c.getContext('2d');
     if (!ctx) return;
-    const x = boss ? 390 : swing ? 265 : 580,
-      y = boss ? 655 : swing ? 932 : 1440;
+    let x = boss ? 390 : swing ? 265 : 580;
+    let y = boss ? 655 : swing ? 932 : 1440;
+    let spread = boss ? 30 : 150;
+    if (ability) {
+      const button = c.parentElement.querySelector('.os8-ability[data-arriving]');
+      if (!button) return;
+      const bounds = c.getBoundingClientRect();
+      const rect = button.getBoundingClientRect();
+      x = (rect.left + rect.width / 2 - bounds.left) * c.width / bounds.width;
+      y = (rect.top + rect.height * .25 - bounds.top) * c.height / bounds.height;
+      spread = rect.width * .43 * c.width / bounds.width;
+    }
     const particles = Array.from({ length: boss ? 145 : 90 }, (_, i) => {
       const side = i % 2 ? 1 : -1;
       return {
-        x: x + side * (boss ? 30 : 150) * Math.random(),
+        x: x + side * spread * Math.random(),
         y,
         vx: side * (100 + Math.random() * 890),
         vy: -200 - Math.random() * (boss ? 1580 : 1190),
@@ -103,7 +113,7 @@ export function Weld({ boss = false, swing = false }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [boss, swing]);
+  }, [boss, swing, ability]);
   return <canvas aria-hidden="true" className="weld" width="780" height="1680" ref={ref} />;
 }
 

@@ -1,6 +1,7 @@
 import {CardFace} from '../forge/CardFace.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
+import {useAbilityArrival} from '../forge/useAbilityArrival.js';
 import {Finger} from '../forge/Effects.jsx';
 import {Score} from '../forge/Scoring.jsx';
 import {ForgeBoard} from '../forge/Forge.jsx';
@@ -278,7 +279,7 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
-export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,journey=null,onBack=null,fullView=false,sound=null}){
+export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,abilityIntro=null,journey=null,onBack=null,fullView=false,sound=null}){
   const [openFactor,setOpenFactor]=useState(null);
   const [polarityPick,setPolarityPick]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -521,6 +522,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
   const deckOffer=revealOffer(journey);
+  const ability=useAbilityArrival(journey,abilityIntro,sound,deckOffer,
+    !!(flight||summonFlight||historyOpen||polarityPick||queenPick!==null||helpOpen||purchasePending));
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
       <button type="button" ref={flipButtonRef} disabled={!canFlip}
@@ -573,24 +576,26 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAVED</em>}
       </button>
     </div>
-    {isJourney&&<div className={'os8-abilities '+(isJourney?'os8-abilities-journey':'os8-abilities-quick')}
-      style={{gridTemplateColumns:'repeat('+(wilds.length+1)+',1fr)'}} aria-label="Deck tools" >
-      {isJourney&&wilds.map(id=><button type="button" key={id}
+    {isJourney&&<div className="os8-abilities os8-abilities-journey" role="group" aria-label="Deck tools">
+      {wilds.map(id=>ability.visible(id)&&<button type="button" key={id}
+        data-arriving={ability.arriving(id)||undefined}
         className={'os8-ability os8-wild-action os8-ability-'+id}
         data-armed={id==='shield'&&shieldActive||undefined}
         title={WILD_RULES[id].description}
         aria-label={id==='shield'&&shieldActive?'Ember Shield active until the next SNAP':WILD_RULES[id].name+', '+wildCounts[id]+' remaining'}
-        disabled={!journeyCanUseWild(journey,id)}
-        onClick={()=>id==='polarity'?setPolarityPick(true):triggerWild(id)}>
+        disabled={ability.arriving(id)||!journeyCanUseWild(journey,id)}
+        onClick={()=>{ability.dismiss(id);if(id==='polarity')setPolarityPick(true);else triggerWild(id);}}>
+        {ability.cue===id&&<Finger/>}
         <AbilityIcon kind={id}/>
         <span>{id==='shuffle'?'SHUFFLE':id==='polarity'?'POLARITY':'SHIELD'}</span>
         <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':'×'+wildCounts[id]}</b>
       </button>)}
-      {isJourney&&<button type="button" ref={discardTargetRef} className="os8-ability os8-history-button"
-        onClick={()=>setHistoryOpen(true)} aria-label={deckOffer?'Preview remaining deck, reveal for '+deckOffer.price+' Gold':'Remaining deck, '+deckRemaining+' cards'}
-        disabled={!deckOffer&&!journey.revealPurchaseCount}>
+      {ability.visible('deck')&&<button type="button" key="deck" data-arriving={ability.arriving('deck')||undefined} ref={discardTargetRef} className="os8-ability os8-history-button"
+        onClick={()=>{ability.dismiss('deck');setHistoryOpen(true);}} aria-label={deckOffer?'Preview remaining deck, reveal for '+deckOffer.price+' Gold':'Remaining deck, '+deckRemaining+' cards'}
+        disabled={ability.arriving('deck')||(!deckOffer&&!journey.revealPurchaseCount)}>
         <AbilityIcon kind="revealed"/>
-        <span>{wilds.length?'DECK':'REMAINING DECK'}</span>
+        {ability.cue==='deck'&&<Finger/>}
+        <span>DECK</span>
         <b>{deckOffer?
           <GoldAmount value={deckOffer.price}/>:
           journey.revealPurchaseCount&&deckRemaining?'VIEW':'EMPTY'}</b>
@@ -715,6 +720,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   </>;
   if(isJourney)return <>
     <ForgeBoard
+    abilityStage={ability.stage}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}

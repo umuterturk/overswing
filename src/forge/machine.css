@@ -14,7 +14,6 @@
 .machine .flipPlate::before,
 .machine .flipPlate i,
 .machine .flipPlate::after,
-.machine .os8-abilities button.os8-ability,
 .machine[data-level='30'] .furnace,
 .machine .pile .backs,
 .machine.dealing .paper:after {
@@ -637,67 +636,126 @@
 .machine.board footer button.metal > b {
   font-size: 6.4cqw;
 }
-/* Reuse the brass socket around the multiplier for the deck and tactics. */
-.machine.board .os8-abilities button.os8-ability {
-  --x: 320;
-  --y: 783;
-  --w: 245;
-  --h: 180;
-  /* Cover the socket’s original horizontal divider beneath live labels. */
-  background: linear-gradient(transparent, #0c0d13 30% 70%, transparent)
-    center 36% / 74% 30% no-repeat, var(--plate);
-  border: 0;
-  box-shadow: none;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: 0;
-  gap: .35cqw;
-  position: relative;
+/* One quarter of the tool row per action. The gutters are in the artwork. */
+.machine.board .os8-abilities {
+  padding:0;
+  display:flex;
+  justify-content:center;
+  gap:0;
+  align-items:center;
+  overflow:visible;
 }
+.machine.board .os8-abilities button.os8-ability {
+  flex:0 0 25%;
+  position:relative;
+  display:block;
+  height:100%;
+  max-height:18.5cqw;
+  overflow:visible;
+  padding:0;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  background:none;
+  isolation:isolate;
+  text-shadow:0 .3cqw .45cqw #100509;
+}
+.os8-ability-shuffle {--panel:0 0}
+.os8-ability-polarity {--panel:100% 0}
+.os8-ability-shield {--panel:0 100%}
+.os8-history-button {--panel:100% 100%}
 .machine.board .os8-abilities button.os8-ability::before {
-  display: none;
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:0;
+  height:100%;
+  background:url(./ability-frames.webp) var(--panel) / 200% 200% no-repeat;
+  clip-path:polygon(10% 1%,90% 1%,99% 13%,99% 79%,90% 98%,10% 98%,1% 79%,1% 13%);
+}
+.machine.board .os8-abilities:has(> button:only-child)::before,
+.machine.board .os8-abilities:has(> button:only-child)::after {
+  content:'';
+  width:22%;
+  height:1.5cqw;
+  margin-inline:4%;
+  background:linear-gradient(90deg,transparent,#d59548,#ffde8d,#d59548,transparent);
+  clip-path:polygon(0 44%,45% 44%,50% 0,55% 44%,100% 44%,100% 56%,55% 56%,50% 100%,45% 56%,0 56%);
+}
+.machine.board.zoom .os8-abilities {
+  background:radial-gradient(ellipse at 50% 82%,#ffae304d,transparent 62%);
+  background-position:center;
+  background-repeat:no-repeat;
+  animation:abilityGlow .72s both;
+}
+@keyframes abilityGlow {
+  from {background-size:0% 100%}
+  to {background-size:100% 100%}
 }
 .machine.board .os8-abilities button.os8-ability > .os8-ability-pixel-icon {
-  width: 5.2cqw;
-  height: 5.2cqw;
+  position:absolute;
+  width:48%;
+  height:41%;
+  left:26%;
+  top:6%;
+  filter:drop-shadow(0 .4cqw .3cqw #000);
 }
 .machine.board .os8-abilities button.os8-ability > span:not(.os-gold-amount),
-.machine.board .os8-abilities button.os8-ability > b,
-.machine.board .os8-abilities button.os8-ability .os-gold-amount {
-  font: 2.8cqw/1 var(--slab);
-  color: #fff0ca;
-  letter-spacing: 0;
-  white-space: nowrap;
-  text-shadow: 0 .3cqw .4cqw black;
+.machine.board .os8-abilities button.os8-ability > b {
+  position:absolute;
+  inset:47% 0 auto;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:19%;
+  font:3.26cqw/1 var(--slab);
+  color:#fff0ca;
+  letter-spacing:0;
+  white-space:nowrap;
 }
 .machine.board .os8-abilities button.os8-ability > b {
-  color: #ffd17a;
-  font-size: 3cqw;
+  top:67%;
+  height:21%;
+  font-size:3.45cqw;
 }
+.machine.board .os8-abilities button.os8-ability .os-gold-amount {
+  font:3.08cqw/1 var(--slab);
+  gap:.48cqw;
+}
+.machine.board .os8-abilities button.os8-ability .os-gold-coin {font-size:3cqw}
 .machine.board .os8-abilities button.os8-ability[data-armed] {
-  filter: brightness(1.35);
-  box-shadow: inset 0 0 2cqw #ffa600;
+  filter:brightness(1.15) drop-shadow(0 0 .7cqw #f95);
 }
-.machine.board .os8-abilities button.os8-history-button:only-child {
-  flex-direction: row;
-  gap: 2cqw;
-  width: 78%;
-  height: 82%;
-  place-self: center;
+.machine.board .os8-abilities button.os8-ability[data-armed] b {font-size:3cqw}
+.machine.board .os8-abilities .finger {
+  left:73%;
+  top:23%;
+  width:9cqw;
+  rotate:18deg;
 }
-.machine.board .os8-abilities button.os8-history-button:only-child > svg {
-  width: 8cqw;
-  height: 8cqw;
+.machine.board .os8-history-button .finger {left:64%}
+
+/* Same shade, slam, quake, heat and weld as the first Bank. Slide existing
+   controls out of the way by half a slot before impact. */
+.machine.board:is(.zoom,.land) .os8-abilities {z-index:7}
+.machine.board .os8-abilities button[data-arriving] {
+  z-index:2;
+  opacity:1;
+  filter:none;
 }
-.machine.board .os8-abilities button.os8-history-button:only-child > span:not(.os-gold-amount),
-.machine.board .os8-abilities button.os8-history-button:only-child .os-gold-amount {
-  font: 3.65cqw/1 var(--slab);
+.machine.board.zoom .os8-abilities button[data-arriving] {animation:slam .72s both}
+.machine.board.land .os8-abilities button[data-arriving] {animation:heat .43s}
+.machine.board.zoom .os8-abilities button:has(~ [data-arriving]) {
+  --offset:50%;
+  animation:makeAbilitySpace .5s both;
 }
-.machine.board .os8-abilities button.os8-history-button:only-child > b {
-  border-left: 1px solid #b38a51;
-  padding-left: 2cqw;
+.machine.board.zoom .os8-abilities button[data-arriving] ~ button {
+  --offset:-50%;
+  animation:makeAbilitySpace .5s both;
+}
+@keyframes makeAbilitySpace {
+  0%,30% {translate:var(--offset) 0}
+  100% {translate:0 0}
 }
 .machine .gateGem {
   width: 1.7cqw;

@@ -1,3 +1,4 @@
+import {useBossRite} from './BossRite.jsx';
 import Atmosphere from '../premium/Atmosphere.jsx';
 import {storyChapter} from '../premium/story.js';
 import Insignia from '../forge/Insignia.jsx';
@@ -61,7 +62,7 @@ function Coin() {
 
 export function Furnace({position, limit=10, guide=false, preview, reaction, level, view={left:-limit,right:limit}}) {
   return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
-    role="img" aria-label={'Pendulum '+sign(position)+' of '+rangeLabel(view)+(view.id==="four" ? ". Landing on minus four or plus four clears multipliers." : "")}>
+    role="img" aria-label={'Pendulum '+sign(position)+' of '+rangeLabel(view)+". Landing on zero resets multipliers."+(view.id==="four" ? ". Landing on minus four or plus four clears multipliers." : "")}>
     <Dial {...{position,limit,guide,preview,reaction,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
@@ -122,6 +123,7 @@ export function ForgeBoard({
   const extent = dialExtent(view,limit);
   const sealed = (view.locked || 0) + (view.scars || 0);
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
+  useBossRite(board,run,sound);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.'],
     ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],

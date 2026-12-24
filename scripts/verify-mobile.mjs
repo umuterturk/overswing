@@ -96,6 +96,8 @@ async function check(browser,width,height){
     await tap('.hallNav button:first-child');
     await tap('.hallCompany button:nth-child(2)');
     await tap('.heroes .hallAction');
+    await tap('.riteBuy'); await tap('.rite[data-claimed] .riteBuy');
+    await tap('.heroes .hallAction');
     await tap('.hallNav button:nth-child(3)');
     await tap('.hallTabs button:last-child');
     await capture('styles');
@@ -128,7 +130,7 @@ async function check(browser,width,height){
     await visible('.board');
     assert.deepEqual(await save(RUN),run);
     await page.setOfflineMode(false);
-    for(const [level,icons] of [[3,['codex']],[6,['heroes','codex','market']],[30,['heroes','trials','codex','market']]]){
+    for(const [level,icons] of [[3,['codex']],[6,['codex']],[30,['heroes','trials','codex','market']]]){
       await page.goto(base+'?showcase='+level);
       await visible('.hallNav');
       assert.deepEqual(await page.$$eval('.hallNav .insignia',nodes=>nodes.map(el=>{
@@ -183,7 +185,7 @@ async function check(browser,width,height){
     const failed=fixture('campaign','retry_offer');
     await load(failed);
     await tap('.retry .hallAction');
-    await visible('.outcomeArt[data-ignite]');
+    if(journeyRetryPrice(failed)>0)await visible('.outcomeArt[data-ignite]');
     await sleep(620);
     await capture('reignite');
     await visible('.board');
@@ -227,11 +229,12 @@ async function check(browser,width,height){
     await visible('.hallNav');
     assert.ok((await save(PROFILE)).clearedChapterIds.includes('the_last_flame'));
     await studioTouch(page,base,width);
-    await page.goto(base+'?level=4');
+    await page.goto(base+'?level=10');
     await visible('.trailPlay');
-    await load(simulate({level:4},'won').run);
+    await load(simulate({level:10},'won').run);
     await tap('.nextRival');
-    await tap('[data-cinema=oracle] .cineButtons button:last-child');
+    await tap('[data-cinema=oracle] .riteBuy');
+    await tap('.rite[data-claimed] .riteBuy');
     await visible('.oe-intro');
     assert.equal((await save(RUN)).heroId,'oracle');
     assert.equal((await save(PROFILE)).heroId,'oracle');

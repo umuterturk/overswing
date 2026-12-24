@@ -1,7 +1,8 @@
+import {BossRite} from './BossRite.jsx';
 import {nearEdge,fourReset} from '../external/overswingCurses.js';
 import React, { useRef } from 'react';
 import {Engraving,Weight} from './CurseArt.jsx';
-import { RubyTick } from './RubyTick.jsx';
+import { ResetTick } from './ResetTick.jsx';
 import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import { ChapterScene } from '../premium/StoryInterlude.jsx';
@@ -18,7 +19,7 @@ const point = (angle, r) => [
 export function Dial({ level, position, limit, preview, guide, reaction, view={left:-limit,right:limit} }) {
   const angle = (n) => (n * 78) / limit;
   const cursed = view.id === 'four';
-  const onRuby = cursed && fourReset(position);
+  const onReset = position === 0 || (cursed && fourReset(position));
   const rotation = angle(position);
   const needle = useRef(null);
   const king = level === 30;
@@ -120,12 +121,12 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               edge = n<0 ? view.left : view.right,
               major = n===edge || (n%2===0 && (!view.id || Math.abs(edge-n)>1 || n===0));
             if(n<view.left || n>view.right)return null;
-            const reset = view.id==='four' && fourReset(n);
+            const reset = n===0 || view.id==='four' && fourReset(n);
             const [x, y] = point(a, 391);
             return (
               <g key={n}>
                 <g transform={'rotate(' + a + ')'}>
-                  <path d="M0 -341V-65" stroke="#f6b563" opacity=".14" strokeWidth="2" />
+                  {!reset && <path d="M0 -341V-65" stroke="#f6b563" opacity=".14" strokeWidth="2" />}
                   {!reset && <rect
                     x={major ? -6 : -3}
                     y="-344"
@@ -141,7 +142,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
                     y="16"
                     fontSize={limit > 8 ? 44 : 49}
                     textAnchor="middle"
-                    className={reset ? "rubyNumber" : undefined} fill="#fff0bc"
+                    fill="#fff0bc"
                   >
                     {signed(n)}
                   </text>
@@ -149,6 +150,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               </g>
             );
           })}
+          {(cursed ? [-4,0,4] : [0]).map(n => <ResetTick key={n} value={n} angle={angle(n)} near={preview===n || Math.abs(position-n)===1}/>)}
           {preview != null && (
             <path
               className="route"
@@ -166,13 +168,14 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               fill="none"
             />
           )}
+          <BossRite id={view.id} step={angle(1)}/>
           <g ref={needle} className="needle" style={{ transform: 'rotate(' + rotation + 'deg)' }}>
             <path d="M-19 0L-7 -320H7L19 0Z" fill="url(#brass)" stroke="#ffe688" strokeWidth="3" />
             <path d="M0 -34V-317" stroke="#fff8ba" strokeWidth="4" />
             <ellipse className="shaftGlint" rx="22" ry="50" opacity="0" fill="url(#brassGlint)" />
-            <Flame radius={onRuby ? 237 : undefined} />
+            <Flame radius={onReset ? 274 : undefined} />
             {view.id==="heavy" && <Weight/>}
-            <g transform={'translate(0 '+(onRuby ? -166 : -212)+') rotate(' + -rotation + ') scale(1 1.22)'}>
+            <g transform={'translate(0 -212) rotate(' + -rotation + ') scale(1 1.22)'}>
               <path
                 d="M-48 -12L-35 -24H35L48 -12V12L35 24H-35L-48 12Z"
                 fill="#350802"
@@ -184,7 +187,6 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
               </text>
             </g>
           </g>
-          {cursed && [-4,4].map(n => <RubyTick key={n} value={n} angle={angle(n)}/>)}
           <g transform="scale(1 1.25)">
             {[55, 47, 37, 27].map((r, i) => (
               <circle

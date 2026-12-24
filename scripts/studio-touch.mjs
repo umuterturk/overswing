@@ -112,7 +112,8 @@ export async function studioTouch(page, base, width) {
       .click(),
   );
   await tap('.nextRival');
-  await tap('[data-cinema="oracle"] .cineButtons button:last-child');
+  await tap('[data-cinema="oracle"] .riteBuy');
+  await tap('.rite[data-claimed] .riteBuy');
   await visible('.oe-intro');
   assert.equal(await storage(), saved);
   for (const n of [2, 3, 5, 6, 7, 9, 12, 13, 19, 25, 30]) {

@@ -2,7 +2,7 @@
 // Severity: jackpot > crossing > FLIP streak. Pot cracks only on actual loss.
 export function multiplierFeedbackForAction(action){
   if(!action||(action.type!=='flip'&&action.type!=='steer')||
-     action.snap||action.zeroBreak)return null;
+     action.snap||action.zeroBreak||action.resetFour)return null;
   if(action.type==='flip'&&action.jackpotTierGained===true)
     return {kind:'jackpot',factor:action.jackpotFactor,gain:action.gain||0};
   if(action.swingTierGained===true)

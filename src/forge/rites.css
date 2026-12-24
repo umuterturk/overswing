@@ -1,0 +1,134 @@
+.bossRite {
+  display: none;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .casting .bossRite {
+    display: inline;
+    animation: conjure var(--rite) both;
+  }
+  .bossRite .ironLink {
+    animation: forgeLink calc(var(--rite) * 0.09) calc(var(--rite) * var(--lag)) both;
+  }
+  .bossRite .lashCore {
+    stroke-dasharray: 1;
+    animation: castLine calc(var(--rite) * 0.33) linear calc(var(--rite) * 0.14) both;
+  }
+  .bossRite .tollWave {
+    animation: resonate calc(var(--rite) * 0.58) calc(var(--rite) * var(--lag)) both;
+  }
+  .bossRite .lastHand {
+    animation: windClock calc(var(--rite) * 0.8) steps(12) both;
+  }
+  .bossRite .feast {
+    animation: devour calc(var(--rite) * 0.73) both;
+  }
+  .bossRite .cursedEye {
+    animation: malice calc(var(--rite) * 0.3) alternate infinite;
+  }
+  .bossRite .turnKey {
+    animation: turnLock calc(var(--rite) * 0.68) both;
+  }
+  .bossRite .crusher {
+    animation: closeFist calc(var(--rite) * 0.8) both;
+  }
+}
+@keyframes conjure {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  14%,
+  65% {
+    opacity: 1;
+  }
+}
+@keyframes castLine {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes forgeLink {
+  from {
+    opacity: 0;
+    scale: 0.3;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+@keyframes resonate {
+  from {
+    scale: 0.38;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    scale: 5;
+    opacity: 0;
+  }
+}
+@keyframes windClock {
+  from {
+    rotate: -360deg;
+  }
+  to {
+    rotate: 0deg;
+  }
+}
+@keyframes devour {
+  0% {
+    translate: 0 157px;
+    opacity: 0;
+  }
+  45% {
+    translate: 0 73px;
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+  100% {
+    translate: 0 0;
+    scale: 0.06;
+    rotate: 150deg;
+    opacity: 0;
+  }
+}
+@keyframes turnLock {
+  0%,
+  20% {
+    rotate: 0deg;
+  }
+  67%,
+  100% {
+    rotate: 92deg;
+  }
+}
+@keyframes closeFist {
+  0% {
+    translate: 160px -80px;
+  }
+  60% {
+    translate: -47px 32px;
+  }
+  75%,
+  100% {
+    translate: -35px 23px;
+  }
+}
+
+@keyframes malice {
+  from {
+    opacity: 0.6;
+  }
+  to {
+    opacity: 1;
+    scale: 1.32;
+  }
+}

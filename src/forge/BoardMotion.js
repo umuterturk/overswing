@@ -197,6 +197,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       [
         { transform: rot(a.from) },
         { transform: rot(peak), offset: 0.46 },
+        ...(a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
         { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
         { transform: rot(end - rebound * 0.22), offset: 0.87 },
         { transform: rot(end) },
@@ -217,33 +218,23 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       const slot = at('.sealedSlot.scar:last-child');
       if (slot) sparks(slot, ember, 335, 22, .2);
     }
-    if (a.resetFour) {
-      const socket = '[data-ruby="' + end + '"]';
-      const ruby = at(socket);
-      if (ruby && multiplier) {
-        animate(find(socket+' + .rubyStrike'), [
-          {opacity:0}, {opacity:1,offset:.14}, {opacity:0}
-        ], 450, settle);
-        sparks(ruby, ember, settle, 14, .17);
-        // Grow one stable fissure toward the multiplier, clear of the needle readout.
-        const offsets = [0,.023,.014,.046,.037,.054,.035,.044,.018,.025,0];
-        const fissure = offsets.map((offset,i) => {
-          const t = i/(offsets.length-1);
-          return [ruby[0]+(multiplier[0]-ruby[0])*t+Math.sign(end)*w*offset,
-            ruby[1]+(multiplier[1]-ruby[1])*t];
-        });
-        add(settle, 540, t => {
-          const head = Math.min(1,t*2.2)*(fissure.length-1);
-          const i = Math.min(Math.floor(head),fissure.length-2);
-          const tip = fissure[i].map((v,k)=>v+(fissure[i+1][k]-v)*(head-i));
-          const trail = [...fissure.slice(0,i+1),tip];
-          ctx.globalAlpha = Math.min(1,(1-t)*2);
-          line(trail,'#e5200c88',w*.012);
-          line(trail,'#ffdd89',w*.003);
-          glow(tip,ember,w*.036);
-        });
-        pulse(find('.math > span:nth-child(2)'),settle+215);
+    if (a.resetFour || a.zeroBreak) {
+      const mark = '[data-reset="' + end + '"]';
+      animate(find(mark+' .bone'),[
+        {scale:'1'}, {scale:'1.29',filter:'brightness(2)',offset:.16},
+        {scale:'.88',offset:.36}, {scale:'1'}
+      ],480,settle);
+      animate(find(mark+' .biteTrace'),[
+        {opacity:1,strokeDasharray:'0 100'}, {opacity:1,strokeDasharray:'100 100',offset:.56},
+        {opacity:0,strokeDasharray:'100 100'}
+      ],530,settle);
+      // Stop at the hub. The dial itself paints the rest under the pin.
+      for(const [i,el] of [...board.querySelectorAll('.tiers button')].entries()){
+        const from=center(el.getBoundingClientRect());
+        stream(from,hub,'#cb1427',settle+i*40,(from[0]-hub[0])*.22,320);
+        animate(el,[{filter:'none'},{filter:'sepia(1) saturate(6) hue-rotate(315deg)',offset:.28},{filter:'none'}],440,settle+i*40);
       }
+      pulse(find('.math > span:nth-child(2)'),settle+180);
     }
     if (deal.curse?.id==='abyss' && a.zeroBreak) {
       stream(multiplier,hub,violet,170,-20,300);

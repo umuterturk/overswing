@@ -32,7 +32,7 @@ export function audioCueForAction(action){
   if(action.type==='summon')return 'summon';
   if(action.type!=='flip'&&action.type!=='steer')return null;
   if(action.snap)return 'snap';
-  if(action.zeroBreak)return 'zero';
+  if(action.zeroBreak||action.resetFour)return 'zero';
   return action.type;
 }
 const effectIds=new Set(['foresight','harvest','shield','discovery','forgeHit','dealCard','victory','gateRumble',
@@ -646,6 +646,11 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function play(action){
     if(backgrounded||!action)return;
+    if(action.type==='curse'){
+      if(!sfxOn||!foley)return false;
+      foley.curse(action.id,action.short);
+      return true;
+    }
     score?.cue(action);
     const cue=effectForAction(action);
     if(!sfxOn||!cue||!context||context.state==='closed')return;

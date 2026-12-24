@@ -113,15 +113,32 @@ export function createFoley(ctx, bus, cache) {
     fade(gain.gain, level(), ctx.currentTime, 0.9);
     room = { src, gain, chapter };
   }
+  // A single mono sprite for the six campaign gates. Skip stale decodes.
+  const curses = ['four','press','bell','hunger','chains','clock'];
+  function curse(id, short) {
+    const index = curses.indexOf(id);
+    if (index < 0 || disposed) return;
+    const start = ctx.currentTime;
+    cache.get('curses').then(buffer => {
+      const elapsed = ctx.currentTime - start;
+      if (disposed || elapsed > .45) return;
+      const length = (short ? .8 : 2.3) - elapsed;
+      const offset = index * 2.4 + elapsed + leadIn(buffer,14.4);
+      playClip(buffer, ctx.currentTime, offset, length, short ? .65 : .92, short);
+    }).catch(() => {});
+  }
   function hit(id, at, volume = 1) {
     if (disposed || !bank) return false;
     if (id === 'flip') id += '' + (nextFlip++ % 3);
     const clip = clips[id];
     if (!Array.isArray(clip)) return false;
     const [offset, length] = clip;
-    const src = ctx.createBufferSource(),
-      gain = ctx.createGain();
-    src.buffer = bank;
+    return playClip(bank, at, leadIn(bank, clips.seconds) + offset, length, volume);
+  }
+  function playClip(buffer, at, offset, length, volume, short=false) {
+    const src = ctx.createBufferSource(), gain = ctx.createGain();
+    src.buffer = buffer;
+    if (short) fade(gain.gain, 0, at + length - .18, .16);
     gain.gain.value = volume;
     src.connect(gain);
     gain.connect(bus);
@@ -138,12 +155,13 @@ export function createFoley(ctx, bus, cache) {
       shots.delete(oldest);
     }
     shots.add(voice);
-    src.start(at, leadIn(bank, clips.seconds) + offset, length);
+    src.start(at, offset, length);
     return true;
   }
   return {
     change,
     hit,
+    curse,
     setRisk(value) {
       risk = value;
       if (room) fade(room.gain.gain, level(), Math.max(ctx.currentTime, duckUntil), 0.45);

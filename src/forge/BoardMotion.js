@@ -219,6 +219,14 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       if (slot) sparks(slot, ember, 335, 22, .2);
     }
     if (a.resetFour || a.zeroBreak) {
+      // Kick in the direction of travel as the needle seats, lighter than a SNAP.
+      const kick = Math.sign(end - a.from) * (a.resetFour ? 4 : 3);
+      animate(
+        find('.instrument'),
+        [0, 1, -.78, .5, -.26, 0].map((x) => ({ translate: x * kick + 'px 0' })),
+        210,
+        settle,
+      );
       const mark = '[data-reset="' + end + '"]';
       animate(find(mark+' .bone'),[
         {scale:'1'}, {scale:'1.29',filter:'brightness(2)',offset:.16},

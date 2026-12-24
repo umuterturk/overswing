@@ -16,6 +16,13 @@ try {
   p.on('pageerror', (e) => errors.push(e.message));
   await p.evaluateOnNewDocument(() => {
     window.shots = [];
+    window.shakes = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (frames, options) {
+      if (this.matches('.instrument') && frames[0]?.translate)
+        window.shakes.push(frames.map(frame => parseFloat(frame.translate)));
+      return animate.call(this, frames, options);
+    };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
       if (Math.abs(this.buffer?.duration - 14.4) < 0.1) window.shots.push(args[1]);
@@ -163,6 +170,12 @@ try {
     assert.equal(await p.$('.casting'), null);
     await wait(620);
     assert.deepEqual(await p.evaluate(() => window.shots), []);
+    const shakes = await p.evaluate(() => window.shakes);
+    assert.equal(shakes.length, to === 1 ? 0 : 1);
+    if (shakes.length) {
+      assert.equal(Math.sign(shakes[0][1]), Math.sign(to - position));
+      assert.equal(shakes[0].at(-1), 0);
+    }
     await shot('land' + to);
   }
   await load(5, { gate: 2 });
@@ -173,6 +186,14 @@ try {
     await p.$$eval('.scarTick', (els) => els.flatMap((el) => el.getAnimations({ subtree: true })).length),
     0,
   );
+  await p.tap('.os8-flip');
+  await p.waitForFunction(
+    (key) => JSON.parse(localStorage.getItem(key)).encounter.engineState.lastAction?.resetFour,
+    {},
+    key,
+  );
+  await wait(450);
+  assert.deepEqual(await p.evaluate(() => window.shakes), []);
   assert.deepEqual(errors, []);
   console.log(
     'All six casts, audio offsets, touch, resets, crossing, mute, gate isolation and reduced motion passed.',

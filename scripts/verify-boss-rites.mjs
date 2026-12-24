@@ -87,7 +87,49 @@ try {
     assert.equal(cues.length, 1);
     assert.equal(Math.floor(cues[0] / 2.4), i);
     await p.waitForSelector('.casting', { hidden: true });
-    if (i === 0) await shot('ready');
+    if (i === 0) {
+      await shot('ready');
+      const vein = '[data-reset="0"] .scarVeins';
+      const initial = await p.$eval(vein, (el) => el.firstChild.getAttribute('d'));
+      await p.waitForFunction(
+        (sel) => Number(getComputedStyle(document.querySelector(sel)).opacity) > 0.35,
+        {},
+        vein,
+      );
+      await shot('bloom');
+      await p.waitForFunction(
+        (sel, initial) => {
+          const node = document.querySelector(sel);
+          return node.firstChild.getAttribute('d') !== initial && getComputedStyle(node).opacity === '0';
+        },
+        {},
+        vein,
+        initial,
+      );
+      for (const [w, h] of [...sizes, sizes[0]]) {
+        await p.setViewport({ width: w, height: h, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+        await p.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+        );
+        await p.$$eval('.skullFace', (faces) => {
+          const ref = faces[1].getScreenCTM();
+          for (const face of faces) {
+            const m = face.getScreenCTM(),
+              origin = face.parentNode.getScreenCTM();
+            const dx = origin.e - m.e,
+              dy = origin.f - m.f;
+            if (Math.abs(dx * m.d - dy * m.c) > 0.01 || dx * m.c + dy * m.d <= 0) throw Error('jaw off axis');
+            if (
+              Math.abs(Math.hypot(m.a, m.b) - ref.a) > 0.001 ||
+              Math.abs(Math.hypot(m.c, m.d) - ref.d) > 0.001
+            )
+              throw Error('skull dimensions changed');
+            if (face.querySelector('image').href.baseVal !== faces[1].querySelector('image').href.baseVal)
+              throw Error('mismatched skull artwork');
+          }
+        });
+      }
+    }
     await p.tap('.os8-flip');
     await p.waitForFunction(
       (key) => JSON.parse(localStorage.getItem(key)).encounter.engineState.deal.curse.moves === 1,

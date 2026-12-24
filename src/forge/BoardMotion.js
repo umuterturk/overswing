@@ -219,14 +219,23 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       if (slot) sparks(slot, ember, 335, 22, .2);
     }
     if (a.resetFour || a.zeroBreak) {
-      // Kick in the direction of travel as the needle seats, lighter than a SNAP.
-      const kick = Math.sign(end - a.from) * (a.resetFour ? 4 : 3);
-      animate(
-        find('.instrument'),
-        [0, 1, -.78, .5, -.26, 0].map((x) => ({ translate: x * kick + 'px 0' })),
-        210,
-        settle,
-      );
+      // The eased needle hits its 46% keyframe about 145 ms into the move.
+      // Hold the first kick across a frame even on a 30 Hz display.
+      const kick = Math.sign(end - a.from) * (a.resetFour ? 3 : 2.5);
+      const recoil = [
+        [0, 0, 0], [.08, 1, .95], [.20, 1, .95],
+        [.32, -.82, -.68], [.42, -.82, -.68],
+        [.54, .62, .42], [.66, -.43, -.3], [.78, .26, .2], [.89, -.13, -.1], [1, 0, 0],
+      ];
+      animations.push(find('.furnace').animate(
+        recoil.map(([offset, x, y]) => ({
+          offset,
+          translate: x * kick + '% ' + y * 1.45 + '%',
+          // Overscan keeps the moving artwork inside the fixed instrument frame.
+          scale: String(1 + Math.abs(x * kick) / 50),
+        })),
+        { duration: 340, delay: 145, easing: 'linear' },
+      ));
       const mark = '[data-reset="' + end + '"]';
       animate(find(mark+' .bone'),[
         {scale:'1'}, {scale:'1.29',filter:'brightness(2)',offset:.16},

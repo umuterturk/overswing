@@ -19,9 +19,20 @@ try {
     window.shakes = [];
     const animate = Element.prototype.animate;
     Element.prototype.animate = function (frames, options) {
-      if (this.matches('.instrument') && frames[0]?.translate)
-        window.shakes.push(frames.map(frame => parseFloat(frame.translate)));
-      return animate.call(this, frames, options);
+      const result = animate.call(this, frames, options);
+      if (this.matches('.furnace') && frames[0]?.translate) {
+        const box = this.getBoundingClientRect();
+        // Seek to both impacts so a busy headless renderer cannot skip a peak.
+        const samples = [0.14, 0.37, 1].map(progress => {
+          result.currentTime = options.delay + progress * options.duration;
+          const current = this.getBoundingClientRect();
+          return current.x - box.x + (current.width - box.width) / 2;
+        });
+        window.shakes.push(samples);
+        result.currentTime = 0;
+        result.play();
+      }
+      return result;
     };
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...args) {
@@ -152,6 +163,8 @@ try {
     [-2, 1, 0],
     [-2, 2, 1],
   ]) {
+    const [width, height] = sizes[to === 4 ? 0 : to === -4 ? 1 : 2];
+    await p.setViewport({ width, height, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
     await load(5, { position, card, retry: true, mute: true });
     assert.equal(await p.$eval('.machine', (el) => el.style.getPropertyValue('--rite')), '800ms');
     await p.tap('.os8-flip');
@@ -173,8 +186,10 @@ try {
     const shakes = await p.evaluate(() => window.shakes);
     assert.equal(shakes.length, to === 1 ? 0 : 1);
     if (shakes.length) {
-      assert.equal(Math.sign(shakes[0][1]), Math.sign(to - position));
-      assert.equal(shakes[0].at(-1), 0);
+      const travel = shakes[0].map(x => x * Math.sign(to - position));
+      console.log('Reset', to, 'horizontal range (CSS px)', Math.min(...travel), Math.max(...travel));
+      assert.ok(Math.max(...travel) > 7 && Math.min(...travel) < -4);
+      assert.ok(Math.abs(travel.at(-1)) < 0.1);
     }
     await shot('land' + to);
   }

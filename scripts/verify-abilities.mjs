@@ -27,6 +27,16 @@ try {
     const observer=new MutationObserver(()=>{
       const row=document.querySelector('.machine .os8-abilities');
       if(!row)return;
+      trace.initialSummon??=!!document.querySelector('.os8-summon');
+      const summon=document.querySelector('.os8-summon[data-arriving]');
+      if(summon){
+        trace.summonAnimation??=getComputedStyle(summon).animationName;
+        if(summon.closest('.land')&&document.querySelector('.land .weld')){
+          trace.summonImpact=getComputedStyle(summon).animationName;
+          trace.solo=summon.disabled&&!row.querySelector('[data-arriving]');
+        }
+        return;
+      }
       trace.initial??=Array.from(row.querySelectorAll('button > span'),el=>el.textContent);
       const arriving=row.querySelector('[data-arriving]');
       if(arriving&&row.closest('.zoom'))trace.animation=getComputedStyle(arriving).animationName;
@@ -42,9 +52,9 @@ try {
   assert.deepEqual(await controls(),[]);
   for (const [level,id,labels] of [
     [2,'deck',['DECK']],
-    [7,'shield',['SHIELD','DECK']],
-    [10,'shuffle',['SHUFFLE','SHIELD','DECK']],
-    [11,'polarity',['SHUFFLE','POLARITY','SHIELD','DECK']],
+    [8,'shield',['SHIELD','DECK']],
+    [12,'shuffle',['SHUFFLE','SHIELD','DECK']],
+    [17,'polarity',['SHUFFLE','POLARITY','SHIELD','DECK']],
   ]) {
     const fixture=simulate({level,gate:1,gold:9000},'gate');
     await page.evaluate((f,p,r)=>{
@@ -91,11 +101,34 @@ try {
     assert.deepEqual(await page.evaluate(()=>window.revealTrace.initial),labels);
     console.log(level,id,'entrance, layout and saved state OK');
   }
+  for(const level of [7,8]){
+    const fixture=simulate({level,gate:1,gold:9000,royals:['J']},'gate');
+    await page.evaluate((f,p,r)=>{
+      localStorage.setItem(p,JSON.stringify(f.progress));
+      localStorage.setItem(r,JSON.stringify(f.run));
+    },fixture,profile,run);
+    await page.goto(base,{waitUntil:'domcontentloaded'});
+    await page.waitForFunction((p,l)=>{
+      const seen=JSON.parse(localStorage.getItem(p)).seenScenes;
+      return seen.includes('button:summon')&&(l!==8||seen.includes('button:shield'));
+    },{},profile,level);
+    const trace=await page.evaluate(()=>window.revealTrace);
+    assert.equal(trace.initialSummon,false);
+    assert.equal(trace.summonAnimation,'slam');
+    assert.equal(trace.summonImpact,'heat');
+    assert.equal(trace.solo,true);
+    if(level===8)assert.equal(trace.impact,true);
+    await page.reload();
+    await page.waitForSelector('.os8-summon');
+    assert.equal(await page.evaluate(()=>window.revealTrace.initialSummon),true);
+    assert.equal(await page.$('[data-arriving]'),null);
+    console.log(level,'Summon landing and persistence OK');
+  }
   // Reduced motion skips the entire flight and still records the milestone.
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.setViewport({width:320,height:568,isMobile:true,hasTouch:true});
-  for(const level of [2,7,10,11]){
-    const fixture=simulate({level,gate:1,gold:0},'gate');
+  for(const level of [2,8,12,17]){
+    const fixture=simulate({level,gate:1,gold:0,royals:level===8?['J']:[]},'gate');
     fixture.run.wildInventoryStart={shield:0,shuffle:0,polarity:0};
     await page.evaluate((f,p,r)=>{
       localStorage.setItem(p,JSON.stringify(f.progress));
@@ -105,6 +138,10 @@ try {
     await page.waitForSelector('.os8-history-button');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).seenScenes.some(s=>s.startsWith('button:')),{},profile);
     assert.equal(await page.$('.os8-abilities .finger,.weld,[data-arriving]'),null);
+    if(level===8){
+      assert.ok(await page.$('.os8-summon'));
+      assert.ok(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).seenScenes.includes('button:summon'),profile));
+    }
     if(level>2){
       await page.tap(".os8-wild-action:enabled");
       await page.waitForSelector(".tactic-confirm:disabled");

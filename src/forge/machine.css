@@ -737,14 +737,21 @@
 
 /* Same shade, slam, quake, heat and weld as the first Bank. Slide existing
    controls out of the way by half a slot before impact. */
-.machine.board:is(.zoom,.land) .os8-abilities {z-index:7}
-.machine.board .os8-abilities button[data-arriving] {
+.machine.board:is(.zoom,.land) :is(.os8-abilities,.os8-actions):has([data-arriving]) {z-index:7}
+.machine.board.zoom .os8-actions:has(.os8-summon[data-arriving]) {
+  animation:makeSummonSpace .5s both;
+}
+@keyframes makeSummonSpace {
+  0%,30% {grid-template-columns:minmax(0,1fr) minmax(0,0fr) minmax(0,1fr)}
+  100% {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)}
+}
+.machine.board .os8-controls button[data-arriving] {
   z-index:2;
   opacity:1;
   filter:none;
 }
-.machine.board.zoom .os8-abilities button[data-arriving] {animation:slam .72s both}
-.machine.board.land .os8-abilities button[data-arriving] {animation:heat .43s}
+.machine.board.zoom .os8-controls button[data-arriving] {animation:slam .72s both}
+.machine.board.land .os8-controls button[data-arriving] {animation:heat .43s}
 .machine.board.zoom .os8-abilities button:has(~ [data-arriving]) {
   --offset:50%;
   animation:makeAbilitySpace .5s both;

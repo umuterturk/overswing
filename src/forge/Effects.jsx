@@ -60,7 +60,7 @@ export function Weld({ boss = false, swing = false, ability = false }) {
     let y = boss ? 655 : swing ? 932 : 1440;
     let spread = boss ? 30 : 150;
     if (ability) {
-      const button = c.parentElement.querySelector('.os8-ability[data-arriving]');
+      const button = c.parentElement.querySelector('.os8-controls button[data-arriving]');
       if (!button) return;
       const bounds = c.getBoundingClientRect();
       const rect = button.getBoundingClientRect();

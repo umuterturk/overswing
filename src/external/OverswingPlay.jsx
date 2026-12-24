@@ -435,7 +435,6 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     journey?.balance71&&journeySummonPrice(journey)>journeyGoldBalance(journey)?'NEED '+journeySummonPrice(journey)+'G':d.hand.length>=d.handCap?'PLAY HAND CARD':'PLAY OR FLIP';
   const guideScout=nextRoyal==='J'&&isJourney&&journey.levelNumber===7&&journey.encounterIndex===0&&
     canSummon&&!d.summonedRoyals?.length;
-  const showSummon=isJourney&&journey.equippedRoyals?.length>0;
   const shieldActive=!!journey?.wildShieldArmed;
   const wilds=isJourney?(['daily','endless'].includes(journey.mode)?WILD_IDS:unlockedWilds(journey.levelNumber)):[];
 
@@ -527,6 +526,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const deckOffer=revealOffer(journey);
   const ability=useAbilityArrival(journey,abilityIntro,sound,deckOffer,
     !!(flight||summonFlight||historyOpen||polarityPick||queenPick!==null||helpOpen||purchasePending));
+  const showSummon=isJourney&&journey.equippedRoyals?.length>0&&ability.showSummon;
+  const scoutCue=guideScout&&!ability.summonArriving;
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
       <button type="button" ref={flipButtonRef} disabled={!canFlip}
@@ -546,8 +547,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
           bounds.id==='bell' && scoutedFlip==null?<small>{bounds.flipsUntilBell===1?'BELL NOW':'BELL IN '+bounds.flipsUntilBell}</small>:
           scoutedFlip==null&&<small>RANDOM CARD</small>}
       </button>
-      {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={guideScout||undefined}
-        disabled={!canSummon}
+      {showSummon&&<button type="button" ref={summonButtonRef} className="os8-summon" data-guide={scoutCue||undefined}
+        data-arriving={ability.summonArriving||undefined} disabled={!canSummon||ability.summonArriving}
         aria-label={canSummon?'Summon '+royalName+', '+(summonPrice?summonPrice+(journey.balance71?' Gold':' Gold on victory'):'free')+', '+royalRemaining+' left':undefined}
         title={canSummon?royalRemaining+' left · '+(summonPrice?summonPrice+(journey.balance71?' Gold':' Gold on victory'):'Free'):summonHint}
         onClick={()=>dispatch({type:'summon'})}>
@@ -559,7 +560,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
             return <i key={id}>{!i?nextRoyal:known||'·'}</i>;
           })}
         </span>}
-        {guideScout&&<Finger/>}
+        {scoutCue&&<Finger/>}
         <small>{canSummon?<>{royalName} · {summonPrice?<GoldAmount value={summonPrice}/>:'FREE'}</>:summonHint}</small>
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}

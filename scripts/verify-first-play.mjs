@@ -59,6 +59,16 @@ try {
     const first=await save();
     assert.ok(first.opening);
     assert.equal(first.encounter.engineState.deal.flips,0);
+    assert.equal(await page.$('.machine .flip'),null);
+    assert.equal(await page.$$eval('.openingPair button',els=>els.length),2);
+    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/hand'+width+'.jpg'});
+    await page.tap('.openingPair button:'+(width===390?'last':'first')+'-child');
+    if(!reduced){
+      await page.waitForSelector('.flipIntro.zoom .flip:disabled');
+      await page.waitForSelector('.flipIntro.land .weld');
+    }
+    await page.waitForSelector('.machine .flip:enabled');
+    assert.equal((await save()).encounter.engineState.deal.S,width===390?4:3);
     await page.tap('.machine .flip');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===1,{},key);
     const started=await save();
@@ -66,12 +76,21 @@ try {
     await page.waitForSelector('.machine.gate1');
     assert.equal(await page.$('.cover'),null);
     assert.deepEqual(await save(),started);
+    for(const n of [2,3]){
+      await page.waitForSelector('.machine .flip:enabled');
+      await page.tap('.machine .flip');
+      await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===n,{},key,n);
+    }
+    await page.waitForSelector('.machine .bank:enabled');
+    await page.tap('.machine .bank');
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.T>=60,{},key);
+    const banked=await save();
     await page.setOfflineMode(false);
     await page.goto(base+'?opening=1');
     await checkCover();
     await page.tap('.cover .play');
     await page.waitForSelector('.machine.gate1');
-    assert.deepEqual(await save(),started);
+    assert.deepEqual(await save(),banked);
     assert.deepEqual(errors,[]);
     console.log(width,height,'opening, first FLIP, resume and isolated preview OK');
     await context.close();

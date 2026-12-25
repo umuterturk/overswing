@@ -13,21 +13,26 @@ import {
 import { overswingPayout } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
 const flips = (r, n) => Array.from({ length: n }).reduce((run) => play(run, 'flip'), r);
+const openHand = seed => play(startOpening(seed), 'steer', 0);
 const bank = (r) => play(r, 'bank');
 const finish = r => stepJourney(r,{type:'FINISH_GATE'});
 const next = (r) => stepJourney(finish(r), { type: 'SKIP_RELIC' });
 test('opening gates use the full deck, preserve progress and teach the reference decisions', () => {
   let r = startOpening(90);
-  assert.deepEqual(journeyActions(r), [{ type: 'flip' }]);
-  r = flips(r, 3);
+  assert.deepEqual(journeyActions(r), [0,1].map(index => ({type:'steer',index})));
+  assert.equal(play(r,'flip'),r);
+  const alternate = play(r,'steer',1);
+  assert.deepEqual(journeyActions(alternate), [{type:'flip'}]);
+  assert.equal(bank(flips(alternate,3)).encounter.engineState.deal.T,68);
+  r = flips(play(r,'steer',0), 2);
   assert.equal(bank(r), r);
   assert.equal(r.encounter.engineState.deal.T, 0);
-  assert.equal(r.encounter.engineState.deal.hand.length, 0);
+  assert.equal(r.encounter.engineState.deal.hand.length, 1);
   r = bank(flips(restoreJourneyRun(JSON.parse(JSON.stringify(r))), 1));
   assert.equal(r.phase, 'playing');
   r = finish(r);
   assert.equal(r.phase, 'choosing_relic');
-  assert.equal(r.completedEncounters[0].finalScore, 70);
+  assert.equal(r.completedEncounters[0].finalScore, 64);
   r = flips(next(r), 2);
   assert.equal(r.encounter.engineState.deal.S, 7);
   r = play(r, 'steer', 2);
@@ -58,7 +63,7 @@ test('a failed lesson offers the same deal again without a fee', () => {
   assert.deepEqual(retry, start);
 });
 test('a fresh player can claim the win and reload without a card prompt', () => {
-  let r = next(bank(flips(startOpening(74), 4)));
+  let r = next(bank(flips(openHand(74), 3)));
   r = next(bank(play(play(flips(r, 2), 'steer', 2), 'steer', 2)));
   r = bank(play(play(play(flips(r, 2), 'steer', 3), 'steer', 0), 'steer', 3));
   r = finish(r);
@@ -79,15 +84,15 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
 });
 
 function boss(seed) {
-  const second = flips(next(bank(flips(startOpening(seed), 4))), 2);
+  const second = flips(next(bank(flips(openHand(seed), 3))), 2);
   assert.deepEqual(journeyActions(second), [{ type: 'steer', index: 2 }]);
   assert.equal(play(second, 'flip'), second);
   return next(bank(play(play(second, 'steer', 2), 'steer', 2)));
 }
 
-test('first BANK is the only move at 70, and either second crossing wins Gate 2', () => {
-  const first = flips(startOpening(7), 4);
-  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)), 70);
+test('first BANK is the only move at 64, and either second crossing wins Gate 2', () => {
+  const first = flips(openHand(7), 3);
+  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)), 64);
   assert.deepEqual(journeyActions(first), [{ type: 'bank' }]);
   assert.equal(play(first, 'flip'), first);
   const second = flips(next(bank(first)), 2);
@@ -142,7 +147,7 @@ test('level links isolate a fresh campaign and unlock only the intended levels',
 import { countFrame, steeringStep } from '../src/forge/lesson.js';
 
 test('Gate 2 introduces the hand, then Swing, then a second independent crossing', () => {
-  let r = next(bank(flips(startOpening(21), 4)));
+  let r = next(bank(flips(openHand(21), 3)));
   assert.equal(steeringStep(r), 'flip');
   r = flips(r, 1);
   assert.equal(steeringStep(r), 'flip');

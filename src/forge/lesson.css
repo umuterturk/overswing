@@ -188,3 +188,24 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   background: currentColor;
   clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
 }
+
+.machine.gate1 .pile .openingPair {
+  width: 100%;
+  height: 100%;
+  gap: 5cqw;
+  justify-content: center;
+  align-items: center;
+}
+.machine.gate1 .openingPair button.paper {
+  margin: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.machine.flipIntro.zoom footer.solo .flip:disabled {
+  animation: slam .72s both;
+  filter: none;
+}
+.machine.flipIntro.land footer.solo .flip:disabled {
+  animation: heat .43s;
+  filter: none;
+}

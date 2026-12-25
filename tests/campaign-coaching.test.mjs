@@ -13,7 +13,8 @@ function coaching(run){
 }
 test('second lesson previews a real crossing before BANK unlocks and stops when the goal is met',()=>{
   let r=J.startOpening(21);
-  for(let i=0;i<4;i++)r=play(r,'flip');
+  r=play(r,'steer',0);
+  for(let i=0;i<3;i++)r=play(r,'flip');
   r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
   r=J.stepJourney(r,{type:'SKIP_RELIC'});
   r=play(play(play(r,'flip'),'flip'),'steer',2);

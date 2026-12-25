@@ -49,7 +49,7 @@ export function Finger() {
 }
 
 // Ballistic streaks in board coordinates. Each spark bounces off the lower rim.
-export function Weld({ boss = false, swing = false, ability = false }) {
+export function Weld({ boss = false, swing = false, flip = false, ability = false }) {
   const ref = useRef(null);
   useEffect(() => {
     if (reduced()) return;
@@ -59,8 +59,8 @@ export function Weld({ boss = false, swing = false, ability = false }) {
     let x = boss ? 390 : swing ? 265 : 580;
     let y = boss ? 655 : swing ? 932 : 1440;
     let spread = boss ? 30 : 150;
-    if (ability) {
-      const button = c.parentElement.querySelector('.os8-controls button[data-arriving]');
+    if (ability || flip) {
+      const button = c.parentElement.querySelector(flip ? 'footer .flip' : '.os8-controls button[data-arriving]');
       if (!button) return;
       const bounds = c.getBoundingClientRect();
       const rect = button.getBoundingClientRect();

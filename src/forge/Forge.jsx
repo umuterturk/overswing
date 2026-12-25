@@ -137,6 +137,9 @@ export function ForgeBoard({
   const beforeHand = step === 'flip';
   const dealing = useDeal(step === 'hand', sound);
   const swingIntro = step === 'swing';
+  const choosing = guided && gate === 1 && !d.plays && !d.T && !!d.hand.length;
+  const flipArrival = useArrival(guided && gate === 1 && d.plays === 1 && !d.flips && last?.type === 'steer', sound);
+  const revealing = flipArrival === 'zoom' || flipArrival === 'land';
   const arrival = useArrival((gate === 1 && ready) || swingIntro, sound);
   const locked = arrival === 'zoom' || arrival === 'land';
   const tier = run.encounter.recoveryTier || 0;
@@ -216,6 +219,9 @@ export function ForgeBoard({
     if (last?.zeroBreak) return 'ZERO · MULTIPLIERS RESET';
     if (last?.type === 'bank') return '+' + last.points + ' BANKED' +
       (last.multiplier > 1 && level <= 5 && gate > 1 ? ' · ×1' : '');
+    if (choosing) return 'TAP EITHER CARD';
+    if (revealing) return '+' + d.S + ' IN THE POT';
+    if (guided && gate === 1 && !d.flips && d.plays) return 'FLIP TO DRAW';
     if (gate === 1) return !d.plays ? 'TAP FLIP' : d.S === 9 ? 'DON’T PASS +10' : 'STAY INSIDE ±10';
     if (guided && gate === 2 && d.flips < 2) return 'TAP FLIP';
     if (dealing) return 'YOUR HAND';
@@ -246,6 +252,7 @@ export function ForgeBoard({
         (run.opening ? '' : ' campaign') +
         ' ' +
         (arrival || (abilityStage==='zoom'||abilityStage==='land' ? abilityStage : '')) +
+        (revealing ? ' flipIntro ' + flipArrival : '') +
         (beforeHand ? ' beforeHand' : '') +
         (dealing ? ' dealing' : '') +
         (swingIntro ? ' firstSwing' : '') +
@@ -323,7 +330,7 @@ export function ForgeBoard({
       <div className="tiers">
         {factors.map(
           ([title, n, help], i) =>
-            (i === 1 ||
+            ((i === 1 && !choosing) ||
               (i === 0 && gate >= 2 && !beforeHand && step !== 'hand') ||
               (i === 2 && gate === 3)) && (
               <button
@@ -354,7 +361,12 @@ export function ForgeBoard({
               style={{ '--angle': (i - (cards.length - 1) / 2) * 7 + 'deg' }}
             />
           ))}
-          {!cards.length && (gate === 1 || beforeHand) && (
+          {choosing && <div className="fan openingPair" ref={refs.hand}>
+            {d.hand.map((id,index) => <PlayingCard key={id} id={id} data-hand-card={id}
+              aria-label={label(id)+' '+sign(signed(id))} cue={elapsed >= 2000 && index === 1}
+              disabled={!!flight} onClick={e => steer(index,e.currentTarget)} />)}
+          </div>}
+          {!choosing && !cards.length && (gate === 1 || beforeHand) && (
             <div className="backs" aria-label="Face-down deck" />
           )}
         </div>
@@ -437,16 +449,16 @@ export function ForgeBoard({
       )}
       {campaignControls || (
         <footer className={gate === 1 && !canBank && last?.type !== 'bank' ? 'solo' : ''}>
-          <button
+          {!choosing && <button
             className="metal flip"
             aria-label={flipsLeft == null ? "FLIP" : "Flip, " + flipsLeft + " remaining"}
             ref={refs.flip}
-            disabled={!canFlip}
+            disabled={!canFlip || revealing}
             onClick={flip}
           >
             <b>FLIP</b><span className="openingCount">{flipsLeft != null ? flipsLeft+' LEFT' : 'DRAW'}</span>
-            {flipCue && <Finger />}
-          </button>
+            {flipCue && !revealing && <Finger />}
+          </button>}
           {(gate !== 1 || canBank || last?.type === 'bank') && (
             <button
               className="metal bank"
@@ -464,6 +476,7 @@ export function ForgeBoard({
           )}
         </footer>
       )}
+      {flipArrival === 'land' && <Weld flip />}
       {arrival === 'land' && <Weld swing={swingIntro} />}
       {abilityStage === 'land' && <Weld ability />}
       {children}

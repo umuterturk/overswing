@@ -79,7 +79,7 @@ const OVERSWING_BASE_RULES=Object.freeze({
   maxFlips:null,bankTax:0,polarityReverse:false,shieldNextSnap:false,
   maxConsecutiveSummons:1,summonBeforeRefill:false,
   // Opt-in teaching gates; defaults preserve the original Overswing engine.
-  enableSwingFactor:true,enableFlipFactor:true,enableJackpotFactor:true,enableResonance:true
+  enableHandRefill:true,enableSwingFactor:true,enableFlipFactor:true,enableJackpotFactor:true,enableResonance:true
 });
 function overswingEffectiveRules(input={}){
   const rules={...OVERSWING_BASE_RULES,...input};
@@ -88,7 +88,7 @@ function overswingEffectiveRules(input={}){
     bankCapacityLoss:[0,1],steerCrossSwingBonus:[0,1],
     flipNoncrossPenalty:[0,1],snapLimit:[7,8,9,10],
     bankTax:[0,5,10,15],polarityReverse:[false,true],shieldNextSnap:[false,true],
-    summonBeforeRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
+    summonBeforeRefill:[false,true],enableHandRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
     enableJackpotFactor:[false,true],enableResonance:[false,true]
   }))if(!allowed.includes(rules[name]))throw new RangeError('Invalid Overswing rule: '+name);
   if(rules.maxFlips!==null&&(!Number.isInteger(rules.maxFlips)||rules.maxFlips<1||rules.maxFlips>40))
@@ -363,7 +363,7 @@ export function stepOverswing(s,a,rules={}){
   curseAfter(d,n.lastAction);
   const exhausted=(d.curse?.id==='offering' && d.bankCount>=3) ||
     (clockExpired(d) && !d.pot.length);
-  const refill=exhausted?[]:refillEmptyHand(d);
+  const refill=exhausted||!effective.enableHandRefill?[]:refillEmptyHand(d);
   // Refill consumes the top of the ordinary deck. A Scout preview must always
   // point at the next actual FLIP card, never a card moved into the hand.
   if(d.scoutNext!=null&&refill.length){

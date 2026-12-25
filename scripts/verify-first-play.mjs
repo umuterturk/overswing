@@ -59,6 +59,24 @@ try {
     const first=await save();
     assert.ok(first.opening);
     assert.equal(first.encounter.engineState.deal.flips,0);
+    assert.equal(await page.$('.machine .flip'),null);
+    assert.equal(await page.$$eval('.openingHand button',els=>els.length),3);
+    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/hand'+width+'.jpg'});
+    for(const [i,id] of (width===390?[14,25,2]:[2,25,14]).entries()){
+      const card='.openingHand [data-hand-card="'+id+'"]:enabled';
+      await page.waitForSelector(card);
+      assert.equal(await page.$('.machine .flip, .tiers .FLIP'),null);
+      if(i && process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/hand'+width+'-'+i+'.jpg'});
+      await page.tap(card);
+      await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.hand.length===n,{},key,2-i);
+      if(i===0 && width===390) await page.reload();
+    }
+    if(!reduced){
+      await page.waitForSelector('.flipIntro.zoom .flip:disabled');
+      await page.waitForSelector('.flipIntro.land .weld');
+    }
+    await page.waitForSelector('.machine .flip:enabled');
+    assert.equal((await save()).encounter.engineState.deal.S,2);
     await page.tap('.machine .flip');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===1,{},key);
     const started=await save();
@@ -66,14 +84,21 @@ try {
     await page.waitForSelector('.machine.gate1');
     assert.equal(await page.$('.cover'),null);
     assert.deepEqual(await save(),started);
+    await page.waitForSelector('.machine .flip:enabled');
+    await page.tap('.machine .flip');
+    await page.waitForSelector('.machine .bank:enabled');
+    await page.tap('.machine .bank');
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.T>=60,{},key);
+    const banked=await save();
+    assert.equal(banked.encounter.engineState.deal.T,63);
     await page.setOfflineMode(false);
     await page.goto(base+'?opening=1');
     await checkCover();
     await page.tap('.cover .play');
     await page.waitForSelector('.machine.gate1');
-    assert.deepEqual(await save(),started);
+    assert.deepEqual(await save(),banked);
     assert.deepEqual(errors,[]);
-    console.log(width,height,'opening, first FLIP, resume and isolated preview OK');
+    console.log(width,height,'three cards, FLIP reveal, resume, BANK and isolated preview OK');
     await context.close();
   }
 } finally {await browser.close();}

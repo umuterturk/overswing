@@ -11,18 +11,22 @@ function coaching(run){
   const crosses=legal.filter(a=>a.type==='steer'&&applySwing(d.S,d.W,signed(d.hand[a.index]),rules.snapLimit).swung);
   return bankLesson(run,crosses,overswingPayout(s,rules),legal.some(a=>a.type==='bank'),overswingMultiplier(d),rules);
 }
-test('second lesson previews a real crossing before BANK unlocks and stops when the goal is met',()=>{
+test('boss coaching previews a real crossing after Jackpot',()=>{
   let r=J.startOpening(21);
   for(let i=0;i<3;i++)r=play(r,'steer',0);
-  for(let i=0;i<2;i++)r=play(r,'flip');
+
   r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
   r=J.stepJourney(r,{type:'SKIP_RELIC'});
-  r=play(play(play(r,'flip'),'flip'),'steer',2);
+  r=play(play(r,'steer',0),'steer',0);
+  for(let i=0;i<4;i++)r=play(r,'flip');
+  r=J.stepJourney(J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'}),{type:'SKIP_RELIC'});
+  r=play(play(r,'flip'),'flip');
   const before=structuredClone(r),tip=coaching(r);
-  assert.ok(tip.factor>9);
+  assert.ok(tip.factor>8);
   assert.deepEqual(r,before);
   r=play(r,'steer',tip.index);
   assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
+  r=play(play(r,'steer',2),'steer',3);
   assert.equal(coaching(r),null);
 });
 test('rank-based fees survive campaign reloads and daily fees are unchanged',()=>{

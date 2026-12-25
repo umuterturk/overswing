@@ -49,18 +49,18 @@ export function Finger() {
 }
 
 // Ballistic streaks in board coordinates. Each spark bounces off the lower rim.
-export function Weld({ boss = false, swing = false, flip = false, ability = false }) {
+export function Weld({ boss = false, target = null, ability = false }) {
   const ref = useRef(null);
   useEffect(() => {
     if (reduced()) return;
     const c = ref.current,
       ctx = c.getContext('2d');
     if (!ctx) return;
-    let x = boss ? 390 : swing ? 265 : 580;
-    let y = boss ? 655 : swing ? 932 : 1440;
+    let x = boss ? 390 : 580;
+    let y = boss ? 655 : 1440;
     let spread = boss ? 30 : 150;
-    if (ability || flip) {
-      const button = c.parentElement.querySelector(flip ? 'footer .flip' : '.os8-controls button[data-arriving]');
+    if (ability || target) {
+      const button = c.parentElement.querySelector(target || '.os8-controls button[data-arriving]');
       if (!button) return;
       const bounds = c.getBoundingClientRect();
       const rect = button.getBoundingClientRect();
@@ -113,7 +113,7 @@ export function Weld({ boss = false, swing = false, flip = false, ability = fals
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [boss, swing, ability]);
+  }, [boss, target, ability]);
   return <canvas aria-hidden="true" className="weld" width="780" height="1680" ref={ref} />;
 }
 
@@ -190,22 +190,4 @@ export function Conquer({ sound, level }) {
       </strong>
     </div>
   );
-}
-
-// Reopening a saved hand skips the deal and restores the actionable hint.
-export function useDeal(active, sound) {
-  const resumed = useRef(active);
-  const [finished, setFinished] = useState(false);
-  const audio = useRef(sound);
-  audio.current = sound;
-  const dealing = active && !resumed.current && !finished && !reduced();
-  useEffect(() => {
-    if (!dealing) return;
-    const timers = [450, 580, 710, 840].map((ms) =>
-      setTimeout(() => audio.current.play({ type: 'dealCard' }), ms),
-    );
-    timers.push(setTimeout(() => setFinished(true), 1280));
-    return () => timers.forEach(clearTimeout);
-  }, [dealing]);
-  return dealing;
 }

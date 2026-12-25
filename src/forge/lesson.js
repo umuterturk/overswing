@@ -7,15 +7,19 @@ export function countFrame(from, to, t) {
   return from + Math.round((to - from) * t * t * (3 - 2 * t));
 }
 
-// Gate 2 repeats FLIP before introducing the hand. The first successful
-// crossing earns the new tier. On restore derive the lesson from the deal.
+// Derive the reveal from the deal so reloading never replays an impact.
 export function steeringStep(run) {
-  if (!run.opening || !run.encounter.guided || run.encounterIndex !== 1) return null;
-  const d = run.encounter.engineState.deal;
+  if (!run.opening || !run.encounter.guided) return null;
+  const {deal:d,lastAction:last} = run.encounter.engineState;
   if (d.T >= run.encounter.effectiveTarget) return 'banked';
-  if (d.flips < 2) return 'flip';
-  if (!d.W) return 'hand';
-  return d.plays === 3 ? 'swing' : 'practice';
+  if (run.encounterIndex === 0 && d.plays === 2 && d.W > 0) return 'swing';
+  if (run.encounterIndex === 1 && !d.hand.length) {
+    if (!d.flips) return 'draw';
+    if (d.flips === 1) return 'factor';
+  }
+  if (run.encounterIndex === 2 && d.flips === 2 && d.plays === 2 &&
+      last?.type === 'flip' && last.swung) return 'jackpot';
+  return null;
 }
 
 // Compare a visible, legal crossing with banking now. Never project a FLIP.
@@ -23,8 +27,7 @@ export function steeringStep(run) {
 export function bankLesson(run, crosses, payout, canBank, multiplier, rules) {
   const { engineState: state, effectiveTarget } = run.encounter;
   const d = state.deal;
-  const teaching = steeringStep(run) === 'swing';
-  if (run.mode !== 'campaign' || (!canBank && !teaching) || !crosses.length || d.crownBonus ||
+  if (run.mode !== 'campaign' || !canBank || !crosses.length || d.crownBonus ||
       run.wildShieldArmed || d.T + payout >= effectiveTarget || payout >= 360 ||
       (run.levelNumber > 5 && d.bankCount < 2)) return null;
   const action = crosses[0];

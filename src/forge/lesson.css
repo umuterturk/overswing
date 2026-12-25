@@ -19,48 +19,6 @@
 .board .fan .paper:has(.finger) {
   overflow: visible;
 }
-.board.dealing .fan .paper {
-  --wait: calc(450ms + 130ms * var(--card-index));
-  animation: dealReserve 0.42s var(--wait) cubic-bezier(0.19, 0.78, 0.29, 1) backwards;
-  transform-origin: center;
-}
-.board.dealing .paper:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 3px double #ffe8bb;
-  border-radius: 1cqw;
-  background: repeating-conic-gradient(#ac1f1e 0 25%, #6c1012 0 50%) center/1.65cqw 1.65cqw;
-  animation: turnReserve 0.42s var(--wait) both;
-}
-@keyframes dealReserve {
-  from {
-    opacity: 0;
-    transform: translate(calc(66cqw - var(--card-index) * 22cqw), -27cqw) rotate(15deg) scale(0.31);
-  }
-  15% {
-    opacity: 1;
-  }
-  54% {
-    transform: translate(1cqw, -5cqw) perspective(480px) rotateY(90deg) scale(0.95);
-  }
-  86% {
-    transform: translateY(0.7cqw) scale(1.03);
-  }
-  to {
-    transform: none;
-  }
-}
-@keyframes turnReserve {
-  0%,
-  53% {
-    opacity: 1;
-  }
-  54%,
-  100% {
-    opacity: 0;
-  }
-}
 .board.firstSwing:is(.zoom, .land) .tiers,
 .board.firstSwing:is(.zoom, .land) .math,
 .board.firstSwing:is(.zoom, .land) .tray {
@@ -69,9 +27,6 @@
 }
 .board.firstSwing:is(.zoom, .land) footer {
   z-index: auto;
-}
-.board.firstSwing.zoom .FLIP {
-  animation: slideFactor 0.51s both;
 }
 .board.firstSwing.zoom .SWING {
   animation: forgeSwing 0.72s both;
@@ -84,12 +39,6 @@
   box-shadow:
     inset 0 0 2cqw #ff912152,
     0 0 1.4cqw #ff61007a;
-}
-@keyframes slideFactor {
-  0%,
-  52% {
-    transform: translateX(-53%);
-  }
 }
 @keyframes forgeSwing {
   0%,
@@ -105,9 +54,6 @@
     transform: none;
     filter: brightness(2);
   }
-}
-body:has(.gate2.dealing) .os8-flip-flight-pot {
-  animation-duration: 430ms;
 }
 body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   animation-duration: 480ms;
@@ -125,14 +71,6 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   display: inline-flex;
   align-items: center;
 }
-.board.firstSwing .holding > div:first-child {
-  position: relative;
-  z-index: 7;
-  color: #ffd773;
-}
-
-/* The portal's center follows the same path as the normal 82 × 116 flight.
-   Grow once on lift, then glide into the actual slot at full size. */
 .os8-flip-flight.os8-table-flight {
   display: flex;
   align-items: center;
@@ -189,7 +127,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
 }
 
-.machine.gate1 .pile .openingHand {
+.machine:is(.gate1,.beforeHand) .pile .openingHand {
   width: 100%;
   height: 100%;
   display: grid;
@@ -198,10 +136,10 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   justify-content: center;
   align-items: center;
 }
-.machine.gate1 .openingHand button.paper:disabled {
+.machine:is(.gate1,.beforeHand) .openingHand button.paper:disabled {
   filter: brightness(.64);
 }
-.machine.gate1 .openingHand button.paper:enabled {
+.machine:is(.gate1,.beforeHand) .openingHand button.paper:enabled {
   margin: 0;
   pointer-events: auto;
   cursor: pointer;
@@ -214,9 +152,66 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   animation: heat .43s;
   filter: none;
 }
-.machine.gate1 .openingHand .paper .finger {
+.machine:is(.gate1,.beforeHand) .openingHand .paper .finger {
   top: 38%;
   left: 70%;
   width: 10cqw;
   rotate: 0deg;
+}
+.machine.beforeHand .pile .openingHand {
+  grid-template-columns: repeat(2,21cqw);
+}
+.machine.gate1 footer.solo .bank {
+  flex: none;
+  width: 49%;
+}
+.machine:is(.firstFactor,.firstJackpot):is(.zoom,.land) :is(.tiers,.math,.tray) {
+  position: relative;
+  z-index: 7;
+}
+.machine:is(.firstFactor,.firstJackpot,.firstSwing).zoom footer .metal {
+  animation: none;
+}
+.machine.firstFactor.zoom .tiers .FLIP,
+.machine.firstJackpot.zoom .tiers .JACKPOT {
+  animation: forgeSwing .72s both;
+  z-index: 9;
+}
+.machine.firstFactor.land .tiers .FLIP,
+.machine.firstJackpot.land .tiers .JACKPOT {
+  animation: heat .43s;
+}
+.machine.firstJackpot.land .tiers .JACKPOT::after {
+  content: '';
+  position: absolute;
+  inset: -1cqw;
+  border: .5cqw solid #ffb769;
+  border-radius: 50%;
+  box-shadow: 0 0 3cqw #e22212, inset 0 0 2cqw #ff301a;
+  pointer-events: none;
+  animation: jackpotWave .43s ease-out both;
+}
+@keyframes jackpotWave {
+  from { transform: scale(.45); opacity: 1; }
+  to { transform: scale(3.4); opacity: 0; }
+}
+
+/* Keep the pot in the middle of the brass plate until the first crossing. */
+.machine.board .math.potOnly {
+  color: transparent;
+  text-shadow: none;
+  clip-path: inset(0 32% round 2cqw);
+}
+.machine.board .math.potOnly > span:first-child {
+  left: 39.7%;
+  color: #ffefc9;
+}
+.machine.board .math.potOnly > span:not(:first-child) {
+  visibility: hidden;
+}
+.machine.firstJackpot .tiers .JACKPOT {
+  position: relative;
+}
+.machine.firstJackpot.zoom::before {
+  background: radial-gradient(ellipse at 50% 45%, transparent, #110008bf);
 }

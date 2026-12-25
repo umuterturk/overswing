@@ -187,6 +187,25 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   const isMove = a.type === 'flip' || a.type === 'steer';
   if (isMove) {
     const needle = find('.needle');
+    const discovery = board.classList.contains('firstJackpot');
+    if (discovery) {
+      // Hold the pointer at impact, then send a pair of ripples across the dial.
+      add(195, 590, t => {
+        ctx.translate(...hub);
+        ctx.shadowColor = '#ff2414';
+        ctx.shadowBlur = 10;
+        for (const offset of [0, .14]) {
+          const progress = (t - offset) / (1 - offset);
+          if (progress < 0) continue;
+          ctx.globalAlpha = (1 - progress) ** 1.4;
+          ctx.strokeStyle = offset ? '#ffb459' : '#ff3929';
+          ctx.lineWidth = w * .012 * (1 - progress);
+          ctx.beginPath();
+          ctx.arc(0, 0, w * (.04 + .61 * ease(progress)), Math.PI, Math.PI * 2);
+          ctx.stroke();
+        }
+      });
+    }
     const rot = (n) => 'rotate(' + (n * 78) / limit + 'deg)';
     const end = deal.S;
     const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
@@ -197,12 +216,12 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       [
         { transform: rot(a.from) },
         { transform: rot(peak), offset: 0.46 },
-        ...(a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
+        ...(discovery || a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
         { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
         { transform: rot(end - rebound * 0.22), offset: 0.87 },
         { transform: rot(end) },
       ],
-      a.snap ? 670 : 470,
+      a.snap ? 670 : discovery ? 590 : 470,
     );
     // Run the reflection underneath the value plaque, then light the pivot.
     const strength = Math.min(1, Math.abs(peak - a.from) / limit);

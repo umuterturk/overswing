@@ -42,23 +42,25 @@ test('a free slot, the hand floor or a departing King prevents an extra break',(
 test('only banked Gold qualifies, and the player can continue or leave a Pot behind for the same payout',()=>{
   let run=startOpening(19);
   for(let i=0;i<3;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
-  for(let i=0;i<2;i++)run=play(run,'flip');
+  run=skip(claim(play(run,'bank')));
+  for(let i=0;i<2;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
+  for(let i=0;i<4;i++)run=play(run,'flip');
   assert.equal(claim(run),run);
   run=play(run,'bank');
   assert.equal(canFinishGate(run),true);
-  assert.equal(journeyEarnedGold(run),0);
+  assert.equal(journeyEarnedGold(run),60);
   const saved=restoreJourneyRun(JSON.parse(JSON.stringify(run)));
   const extra=play(saved,'flip');
   assert.equal(extra.encounter.engineState.deal.pot.length,1);
   const done=claim(extra);
-  assert.equal(journeyGoldBalance(done),60);
+  assert.equal(journeyGoldBalance(done),210);
   assert.equal(claim(done),done);
-  assert.equal(done.treasuryEvents.length,1);
+  assert.equal(done.treasuryEvents.length,2);
   const d=extra.encounter.engineState.deal;
   d.deck[d.pos]=1;
   const bonus=play(play(extra,'flip'),'bank');
   assert.equal(canFinishGate(bonus),true);
-  assert.equal(journeyEarnedGold(claim(bonus)),60);
+  assert.equal(journeyEarnedGold(claim(bonus)),210);
   assert.equal(canFinishGate(skip(claim(bonus))),false);
 });
 

@@ -83,7 +83,7 @@ async function check(browser,width,height){
   try{
     await page.goto(base+'?level=1');
     await tap('.cover .play');
-    for(let n=0;n<4;n++)await tap('.board .flip');
+    for(const id of [4,29,15])await tap('.openingHand [data-hand-card="'+id+'"]:enabled');
     await tap('.board .bank');
     await tap('.claimGate');
     await visible('.result');

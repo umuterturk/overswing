@@ -1,6 +1,6 @@
 // The ruleset is attached to a new campaign run. Existing runs finish on their original targets.
 export const targets=[
-  null, [60, 100, 450], [570, 740, 775], [625, 850, 910], [670, 970, 1020],
+  null, [12, 100, 450], [570, 740, 775], [625, 850, 910], [670, 970, 1020],
   [700, 1040, 1480], [640, 950, 1030], [710, 1120, 1175], [750, 1300, 1360], [710, 1050, 1150],
   [790, 1410, 1660], [780, 1280, 1350], [830, 1320, 1380], [885, 1450, 1510], [930, 1600, 1710],
   [990, 1730, 2260], [965, 1575, 1680], [940, 1500, 1640], [885, 1290, 1500], [1030, 1720, 1880],
@@ -15,7 +15,7 @@ export const stageRules=[null,{}, {maxHandSize:7},{snapLimit:9},{maxFlips:18},{}
   {snapLimit:9},{maxHandSize:6},{maxFlips:12},{snapLimit:8},{},
   {bankTax:10},{maxHandSize:6},{snapLimit:7},{maxFlips:12},{}];
 export const bosses={
-  5:['four','Landing on ±4 also clears multipliers.'],
+  5:['four','Landing on either 4 also clears multipliers.'],
   10:['press','Walls close every 3 moves.'],
   15:['bell','Every third FLIP clears FLIP and jackpot bonuses.'],
   20:['hunger','No Royal summons.'],

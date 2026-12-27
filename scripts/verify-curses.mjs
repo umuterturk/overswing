@@ -47,7 +47,7 @@ try {
     await p.evaluate(()=>document.fonts.ready);
     assert.equal(await p.$eval('.machine',el=>el.dataset.curse),id);
     const range=()=>p.$eval('.loadout-limit span',el=>el.textContent);
-    assert.equal(await range(),'SNAP '+rangeLabel(curseView(d,journeyRules(run))));
+    assert.equal(await range(),'LIMIT '+rangeLabel(curseView(d,journeyRules(run))));
     if(id==='chains')assert.equal(await count('.sealedSlot'),2);
     if(id==='abyss')assert.ok(await count('.fan button:first-child .abyss'));
     if(id==='heavy')assert.ok(await count('[data-shallow]'));
@@ -64,17 +64,22 @@ try {
     if(id){
       const state=await tap(id==='heat'?'.os8-flip':'.fan button:first-child',d.curse.moves+1);
       const next=state.deal;
-      if(id==='chains')assert.equal(await count('.sealedSlot'),1);
+      if(id==='chains'){
+        // The current Level 25 rite fixes both locks for the full gate.
+        assert.ok(state.lastAction.swung);
+        assert.equal(next.curse.locked,d.curse.fixed ? 2 : 1);
+        assert.equal(await count('.sealedSlot'),next.curse.locked);
+      }
       if(id==='scale')assert.equal(state.lastAction.snap,true);
       if(id==='abyss')assert.equal(state.lastAction.zeroBreak,true);
       if(id==='scar')assert.equal(await count('.sealedSlot.scar'),1);
       if(id==='crown')assert.equal(next.crownBonus,80);
       if(id==='heavy')assert.equal(next.W,0);
       if(id==='heat'||id==='walls'){
-        assert.equal(await range(),'SNAP ±'+(journeyRules(run).snapLimit-1));
+        assert.equal(await range(),'LIMIT ←'+(journeyRules(run).snapLimit-1)+'→');
         if(id==='heat'){
           await tap('.fan button:first-child',2);
-          assert.equal(await range(),'SNAP ±'+journeyRules(run).snapLimit);
+          assert.equal(await range(),'LIMIT ←'+journeyRules(run).snapLimit+'→');
         }
       }
       await shot('end'+level);

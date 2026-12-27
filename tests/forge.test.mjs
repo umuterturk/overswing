@@ -8,31 +8,89 @@ import {
   journeyActions,
   restoreJourneyRun,
   journeyRules,
+  journeyGateGoal,
   unlockedWilds, starterOptions, resetJourneyAtLevel, recordJourneyGold, recordJourneyProgress,
 } from '../src/external/overswingJourney.js';
-import { overswingPayout } from '../src/external/engines.js';
+import { newOverswing, overswingPayout, signed } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
 const flips = (r, n) => Array.from({ length: n }).reduce((run) => play(run, 'flip'), r);
-const openHand = seed => [0,0,0].reduce(r => play(r,'steer',0),startOpening(seed));
+const openHand = seed => [0,0,0,0,0].reduce(r => play(r,'steer',0),startOpening(seed));
 const bank = (r) => play(r, 'bank');
 const finish = r => stepJourney(r,{type:'FINISH_GATE'});
 const next = (r) => stepJourney(finish(r), { type: 'SKIP_RELIC' });
-test('opening gates use the full deck, preserve progress and teach the reference decisions', () => {
-  let r = startOpening(90);
+const restore = r => restoreJourneyRun(JSON.parse(JSON.stringify(r)));
+
+test('each of the eight opening paths deals three pairs, crosses on play five and qualifies on Bank', () => {
+  for (const black of [0,1]) for (const red of [0,1]) for (const cross of [0,1]) {
+    let r = startOpening(90);
+    const { seed, deal } = r.encounter.engineState;
+    const prefix = deal.deck.slice(0,6);
+    assert.deepEqual(prefix.map(signed), [-6,-2,3,2,4,5]);
+    assert.deepEqual(deal.deck.slice(6), newOverswing({seed}).deal.deck.filter(c => !prefix.includes(c)));
+    assert.equal(journeyGateGoal(r,0),12);
+    assert.equal(r.encounter.effectiveTarget,12);
+    const positions = [0,black ? -2 : -6,-8,red ? -6 : -5,-3,cross ? 2 : 1];
+    for (const index of [black,0,red,0,cross]) {
+      const before = r.encounter.engineState.deal;
+      assert.equal(play(r,'flip'),r);
+      assert.equal(bank(r),r);
+      assert.deepEqual(journeyActions(r),before.hand.map((_,index) => ({type:'steer',index})));
+      r = restore(play(r,'steer',index));
+      const { deal:d, lastAction:last, lastRefill } = r.encounter.engineState;
+      assert.equal(d.plays,before.plays+1);
+      assert.equal(d.S,positions[d.plays]);
+      assert.equal(last.snap,false);
+      assert.equal(last.zeroBreak,false);
+      assert.equal(last.swung,d.plays===5);
+      assert.equal(d.W,Number(d.plays===5));
+      assert.equal(d.T,0);
+      assert.equal(d.handCap,6);
+      assert.equal(d.ordinaryRefills,Math.floor(d.plays/2));
+      assert.equal(d.pos,2 + 2*d.ordinaryRefills);
+      const refill = d.plays % 2 ? [] : prefix.slice(d.plays,d.plays+2);
+      assert.deepEqual(lastRefill,refill);
+      assert.deepEqual(d.hand,refill.length ? refill : before.hand.filter((_,i) => i!==index));
+      const physical = [...d.hand,...d.pot,...d.discard,...d.deck.slice(d.pos)];
+      assert.equal(physical.length,40);
+      assert.equal(new Set(physical).size,40);
+    }
+    const payout = ((black ? 2 : 6) + (cross ? 5 : 4))*2;
+    assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),payout);
+    assert.deepEqual(journeyActions(r),[{type:'bank'}]);
+    assert.equal(play(r,'steer',0),r);
+    const paid = restore(bank(r));
+    assert.equal(paid.encounter.engineState.deal.T,payout);
+    assert.equal(finish(paid).phase,'choosing_relic');
+  }
+});
+
+test('older saves finish their original three-card lesson with no pair refills', () => {
+  const r = startOpening(90);
+  const {seed} = r.encounter.engineState;
+  const prefix = [4,29,15,12,3,32];
+  const deckOverride = [...prefix,...newOverswing({seed}).deal.deck.filter(c => !prefix.includes(c))];
+  delete r.encounter.pairedOpening;
+  r.encounter.effectiveTarget = 60;
+  r.encounter.engineState = newOverswing({seed,deckOverride,initialHandSize:3});
+  assert.equal(journeyGateGoal(restore(r),0),60);
   assert.deepEqual(journeyActions(r), [0,2].map(index => ({type:'steer',index})));
   assert.equal(play(r,'steer',1),r);
   for (const first of [0,2]) {
     let path = r;
     for (const index of [first, first === 0 ? 0 : 1, 0]) {
       assert.equal(play(path,'flip'),path);
-      path = restoreJourneyRun(JSON.parse(JSON.stringify(play(path,'steer',index))));
+      path = restore(play(path,'steer',index));
+      assert.equal(steeringStep(path),path.encounter.engineState.deal.plays===2 ? 'swing' : null);
     }
     const d = path.encounter.engineState.deal;
     assert.deepEqual([d.S,d.hand.length,d.pos,d.pot.length,d.ordinaryRefills],[1,0,3,3,0]);
     assert.deepEqual(journeyActions(path), [{type:'bank'}]);
     assert.equal(bank(path).encounter.engineState.deal.T,first===0?63:84);
   }
-  r = flips(boss(90),2);
+});
+
+test('boss keeps a complete deck and loses a slot on Bank', () => {
+  let r = flips(boss(90),2);
   assert.equal(r.encounterIndex, 2);
   assert.equal(overswingPayout(r.encounter.engineState, journeyRules(r)), 80);
   r = play(r, 'steer', 1);
@@ -58,7 +116,7 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
   assert.equal(r.phase, 'won');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
-    [60, 100, 450],
+    [12, 100, 450],
   );
   const claim = { type: 'CHOOSE_WILD', wildId: 'shuffle' };
   const won = stepJourney(restoreJourneyRun(JSON.parse(JSON.stringify(r))), claim);
@@ -78,7 +136,7 @@ function boss(seed) {
 
 test('each gate introduces one factor, and Jackpot returns control after the crossing', () => {
   const first = openHand(7);
-  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)),63);
+  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)),20);
   assert.equal(play(first,'flip'),first);
   let r = next(bank(first));
   for (const n of [2,1]) {
@@ -144,7 +202,7 @@ import { countFrame, steeringStep } from '../src/forge/lesson.js';
 
 test('opening milestones survive reloads without skipping the next action', () => {
   let r = startOpening(21);
-  for(const [action,expected] of [['steer',null],['steer','swing'],['steer',null],
+  for(const [action,expected] of [['steer',null],['steer',null],['steer',null],['steer',null],['steer','swing'],
       ['bank','banked'],['next',null],['steer',null],['steer','draw'],['flip','factor'],['flip',null]]){
     r=action==='next'?next(r):play(r,action,0);
     r=restoreJourneyRun(JSON.parse(JSON.stringify(r)));

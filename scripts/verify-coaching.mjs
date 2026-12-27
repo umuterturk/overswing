@@ -8,9 +8,9 @@ const browser=await puppeteer.launch({executablePath:process.env.CHROME_PATH||'/
 const runKey='card-game-lab.overswing.journey.v1',profile='card-game-lab.overswing.journey-profile.v1';
 const play=(r,type,index)=>J.stepJourney(r,{type:'PLAY',action:{type,index}});
 let opening=J.startOpening(21);
-for(const handSize of [3,2]){
-  for(let i=0;i<handSize;i++)opening=play(opening,'steer',0);
-  if(handSize===2)for(let i=0;i<4;i++)opening=play(opening,'flip');
+for(const plays of [5,2]){
+  for(let i=0;i<plays;i++)opening=play(opening,'steer',0);
+  if(plays===2)for(let i=0;i<4;i++)opening=play(opening,'flip');
   opening=J.stepJourney(play(opening,'bank'),{type:'FINISH_GATE'});
   opening=J.stepJourney(opening,{type:'SKIP_RELIC'});
 }

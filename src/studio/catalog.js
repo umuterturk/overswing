@@ -69,7 +69,7 @@ add(
   'reaper',
   'Heroes',
   'The Reaper',
-  'Steer across zero from ±6 or farther to feed the pot.',
+  'Steer across zero from 6 or farther on either side to feed the pot.',
   'reaper',
   4,
   21,

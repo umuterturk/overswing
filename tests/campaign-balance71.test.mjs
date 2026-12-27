@@ -116,7 +116,7 @@ test('actual Gate 3 modifiers are isolated to multiples of five',()=>{
       assert.equal(overswingMultiplier({...d,W:20}),12);
       assert.equal(d.curse?.id,g===2?({5:'four',10:'press',15:'bell',20:'hunger',25:'chains',30:'clock'})[l]:undefined);
       const cue=()=>bossCue(curseView(d,J.journeyRules(r)));
-      const labels={5:'±4 → ×1',10:'WALLS IN 3',15:'BELL IN 3',20:'NO ROYALS',25:'2 LOCKED',30:'22 MOVES'};
+      const labels={5:'4 = ×1',10:'WALLS IN 3',15:'BELL IN 3',20:'NO ROYALS',25:'2 LOCKED',30:'22 MOVES'};
       assert.equal(cue(),g===2 ? labels[l]||'' : '');
       if(g===2){
         if(l===5)for(const pos of [-4,4]){

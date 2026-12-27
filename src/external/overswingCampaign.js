@@ -1,13 +1,15 @@
+import {rangeLabel} from './overswingCurses.js';
+
 // Persistent, Candy-Crush-style route: each node is one three-gate journey.
 // Constraints are level-wide and displayed before entry; no hidden difficulty.
 const stages=[
   ['first_ember','FIRST EMBER','Learn the fire',{}],
   ['short_fuse','SHORT FUSE','A smaller hand',{maxHandSize:7}],
-  ['narrow_path','NARROW PATH','Stay inside ±9',{snapLimit:9}],
+  ['narrow_path','NARROW PATH','Stay within 9 on each side',{snapLimit:9}],
   ['flip_discipline','FLIP DISCIPLINE','Only 18 FLIPs',{maxFlips:18}],
   ['toll_bridge','TOLL BRIDGE','BANK pays a 5% toll',{bankTax:5}],
   ['tight_grip','TIGHT GRIP','Start with 6 cards',{maxHandSize:6}],
-  ['iron_walls','IRON WALLS','Pendulum restricted to ±8',{snapLimit:8}],
+  ['iron_walls','IRON WALLS','Limit of 8 on each side',{snapLimit:8}],
   ['scarce_chances','SCARCE CHANCES','Only 14 FLIPs',{maxFlips:14}],
   ['high_toll','HIGH TOLL','BANK pays a 10% toll',{bankTax:10}],
   ['fire_cage','FIRE CAGE','Small hand and tight swing',{maxHandSize:6,snapLimit:9}],
@@ -50,8 +52,10 @@ export function campaignRuleLabels(level,curse){
   if(!level)return [];
   const r=level.rules,labels=[];
   if(r.maxHandSize)labels.push('HAND '+r.maxHandSize);
-  if(curse?.id==='scale')labels.push('SNAP −'+((r.snapLimit||10)-2)+' / +'+((r.snapLimit||10)+2));
-  else if(r.snapLimit)labels.push('SNAP ±'+r.snapLimit);
+  if(curse?.id==='scale'||r.snapLimit){
+    const limit=r.snapLimit||10, offset=curse?.id==='scale'?2:0;
+    labels.push('LIMIT '+rangeLabel({left:-limit+offset,right:limit+offset}));
+  }
   if(r.maxFlips)labels.push('FLIP ≤'+r.maxFlips);
   if(r.bankTax)labels.push('BANK TAX '+r.bankTax+'%');
   return labels.length?labels:['STANDARD RULES'];

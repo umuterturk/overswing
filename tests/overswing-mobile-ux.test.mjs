@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {newOverswing,stepOverswing} from '../src/external/engines.js';
+import {newOverswing,stepOverswing,signed} from '../src/external/engines.js';
+import {moveLabel,sayDirection} from '../src/forge/direction.js';
+import {rangeLabel} from '../src/external/overswingCurses.js';
 import {royalId} from '../src/external/overswingRoyals.js';
 
 const read=file=>readFileSync(new URL('../src/external/'+file,import.meta.url),'utf8');
@@ -88,16 +90,30 @@ test('hand always shows eight positions, with pale X markers on locked slots',()
   assert.match(css,/opacity:\.55/);
 });
 
-test('Queen shows no directional suit/type, and a single ±12 value',()=>{
+test('every ordinary card has a matching arrow and spoken movement, with mirrored limits',()=>{
+  for (let id = 0; id < 40; id++) {
+    const steps = id % 10 + 1;
+    assert.equal(moveLabel(signed(id)), id < 20 ? steps + '→' : '←' + steps);
+    assert.equal(sayDirection(signed(id)), steps + (id < 20 ? ' right' : ' left'));
+  }
+  assert.equal(moveLabel(0),'0');
+  assert.equal(sayDirection(0),'zero');
+  assert.equal(rangeLabel({left:-10,right:10}),'←10→');
+  assert.equal(rangeLabel({left:-8,right:12}),'←8 / 12→');
+});
+
+test('Queen keeps her neutral suit and shows both directions around one value',()=>{
   const jsx=read('OverswingPlay.jsx');
   assert.match(jsx,/const isQueen=royalRank\(id\)==='Q'/);
   assert.match(jsx,/const cardName=isQueen\?'Q':name\(id\)/);
-  assert.match(jsx,/const cardValue=isQueen\?'±12':val\(signed\(id\)\)/);
+  assert.match(jsx,/const cardValue=isQueen\?'12 left or right':sayDirection\(signed\(id\)\)/);
   assert.match(jsx,/isQueen\?'os8-queen'/);
   assert.match(jsx,/royal==='Q'\?'MIRROR'/);
   const face=read('../forge/CardFace.jsx');
   assert.match(face,/!isQueen && <path/);
-  assert.match(face,/isQueen \? '±12'/);
+  assert.match(face,/isQueen \? \[-1, 1\] : \[side\]/);
+  assert.match(face,/Math\.abs\(number\)/);
+  assert.doesNotMatch(face,/[±−]/);
   assert.equal(jsx.match(/<CardFace id=\{flight.card\}/g).length,2);
   assert.match(read('../forge/Forge.jsx'),/<CardFace id=\{id\}/);
 });

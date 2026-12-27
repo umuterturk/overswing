@@ -12,7 +12,7 @@ export function steeringStep(run) {
   if (!run.opening || !run.encounter.guided) return null;
   const {deal:d,lastAction:last} = run.encounter.engineState;
   if (d.T >= run.encounter.effectiveTarget) return 'banked';
-  if (run.encounterIndex === 0 && d.plays === 2 && d.W > 0) return 'swing';
+  if (run.encounterIndex === 0 && d.plays === (run.encounter.pairedOpening ? 5 : 2) && d.W > 0) return 'swing';
   if (run.encounterIndex === 1 && !d.hand.length) {
     if (!d.flips) return 'draw';
     if (d.flips === 1) return 'factor';

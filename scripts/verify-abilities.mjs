@@ -19,6 +19,22 @@ try {
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png'});
   };
   const controls=()=>page.$$eval('.os8-abilities button',els=>els.map(b=>b.querySelector('span').textContent));
+  const acknowledge=async id=>{
+    const board='.machine[data-lesson="'+id+'"]';
+    const button=board+' .lessonPause[open] button[aria-disabled="false"]';
+    await page.waitForSelector(button,{visible:true});
+    const milestone='button:'+id;
+    const hasSeen=()=>page.evaluate((p,key)=>JSON.parse(localStorage.getItem(p)).seenScenes.includes(key),profile,milestone);
+    assert.equal(await hasSeen(),false,id+' should wait for acknowledgement');
+    assert.equal(await page.$$eval(board+' [data-arriving]',els=>els.length===1&&els[0].disabled),true);
+    assert.match(await page.$eval(button,el=>el.textContent),/TAP ANYWHERE TO CONTINUE/);
+    const before=await page.evaluate(k=>localStorage.getItem(k),run);
+    await capture(id+'-lesson');
+    await page.tap(button);
+    await page.waitForFunction((p,key,selector)=>!document.querySelector(selector)&&
+      JSON.parse(localStorage.getItem(p)).seenScenes.includes(key),{},profile,milestone,board);
+    assert.equal(await page.evaluate(k=>localStorage.getItem(k),run),before,id+' tap also changed the run');
+  };
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true,deviceScaleFactor:2});
   // Record short phases at DOM commit, even on a busy browser where a
   // round-trip through Puppeteer can be longer than the animation itself.
@@ -48,7 +64,7 @@ try {
     observer.observe(document,{childList:true,subtree:true});
   });
   await page.goto(base+'?showcase=1&gate=1');
-  await page.waitForSelector('.board .flip');
+  await page.waitForSelector('.board .holding [data-hand-card]:enabled');
   assert.deepEqual(await controls(),[]);
   for (const [level,id,labels] of [
     [2,'deck',['DECK']],
@@ -67,7 +83,7 @@ try {
     assert.deepEqual(trace.initial,labels.filter(label=>label!==id.toUpperCase()));
     assert.equal(trace.animation,'slam');
     await capture(id+'-impact');
-    await page.waitForFunction((p,key)=>JSON.parse(localStorage.getItem(p)).seenScenes.includes(key),{},profile,'button:'+id);
+    await acknowledge(id);
     assert.deepEqual(await controls(),labels);
     const geometry=await page.$$eval('.os8-abilities button',buttons=>{
       const row=buttons[0].parentElement.getBoundingClientRect();
@@ -108,10 +124,8 @@ try {
       localStorage.setItem(r,JSON.stringify(f.run));
     },fixture,profile,run);
     await page.goto(base,{waitUntil:'domcontentloaded'});
-    await page.waitForFunction((p,l)=>{
-      const seen=JSON.parse(localStorage.getItem(p)).seenScenes;
-      return seen.includes('button:summon')&&(l!==8||seen.includes('button:shield'));
-    },{},profile,level);
+    await acknowledge('summon');
+    if(level===8)await acknowledge('shield');
     const trace=await page.evaluate(()=>window.revealTrace);
     assert.equal(trace.initialSummon,false);
     assert.equal(trace.summonAnimation,'slam');
@@ -124,10 +138,10 @@ try {
     assert.equal(await page.$('[data-arriving]'),null);
     console.log(level,'Summon landing and persistence OK');
   }
-  // Reduced motion skips the entire flight and still records the milestone.
+  // Reduced motion skips the flight, but each lesson waits for its own tap.
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.setViewport({width:320,height:568,isMobile:true,hasTouch:true});
-  for(const level of [2,8,12,17]){
+  for(const [level,id] of [[2,'deck'],[8,'shield'],[12,'shuffle'],[17,'polarity']]){
     const fixture=simulate({level,gate:1,gold:0,royals:level===8?['J']:[]},'gate');
     fixture.run.wildInventoryStart={shield:0,shuffle:0,polarity:0};
     await page.evaluate((f,p,r)=>{
@@ -135,8 +149,10 @@ try {
       localStorage.setItem(r,JSON.stringify(f.run));
     },fixture,profile,run);
     await page.goto(base);
-    await page.waitForSelector('.os8-history-button');
-    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).seenScenes.some(s=>s.startsWith('button:')),{},profile);
+    if(level===8)await acknowledge('summon');
+    await acknowledge(id);
+    const trace=await page.evaluate(()=>window.revealTrace);
+    assert.ok(!trace.impact&&!trace.summonImpact&&!trace.animation);
     assert.equal(await page.$('.os8-abilities .finger,.weld,[data-arriving]'),null);
     if(level===8){
       assert.ok(await page.$('.os8-summon'));

@@ -13,7 +13,7 @@ function coaching(run){
 }
 test('boss coaching previews a real crossing after Jackpot',()=>{
   let r=J.startOpening(21);
-  for(let i=0;i<3;i++)r=play(r,'steer',0);
+  for(let i=0;i<5;i++)r=play(r,'steer',0);
 
   r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
   r=J.stepJourney(r,{type:'SKIP_RELIC'});

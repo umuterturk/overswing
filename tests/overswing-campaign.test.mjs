@@ -71,7 +71,7 @@ test('level map is sequential, persistent and old victories unlock level 2',()=>
 test('map publishes initial hand, pendulum, flip cap and bank tax constraints',()=>{
   assert.deepEqual(campaignRuleLabels(campaignLevel(1)),['STANDARD RULES']);
   assert.ok(campaignRuleLabels(campaignLevel(2)).includes('HAND 7'));
-  assert.ok(campaignRuleLabels(campaignLevel(3)).includes('SNAP ±9'));
+  assert.ok(campaignRuleLabels(campaignLevel(3)).includes('LIMIT ←9→'));
   assert.ok(campaignRuleLabels(campaignLevel(4)).includes('FLIP ≤18'));
   assert.ok(campaignRuleLabels(campaignLevel(5)).includes('BANK TAX 5%'));
   assert.ok(campaignRuleLabels(campaignLevel(12)).includes('BANK TAX 15%'));

@@ -230,16 +230,17 @@
   position: static;
   display: contents;
 }
+/* Keep the plates by the hub so neither can cover the flame at the limits. */
 .machine .loadout-limit > * {
   bottom: 1%;
-  padding: 0.65cqw 2.4cqw;
-  font-size: 3.7cqw;
+  padding: 0.65cqw 1.2cqw;
+  font-size: 3.45cqw;
 }
 .machine .loadout-limit span {
-  left: 11%;
+  right: 58%;
 }
 .machine .loadout-limit small {
-  right: 11%;
+  left: 58%;
 }
 .machine .loadout-slots {
   position: absolute;
@@ -844,7 +845,7 @@
   border-radius: 9% / 6.5%;
   box-shadow: inset 0 0 0 1px #fffc, 0 2px 4px #10060788;
 }
-.machine.board:is(.gate1,.beforeHand) .pile .paper + .paper {
+.machine.board.gate1:not(.guidedSlots) .pile .paper + .paper {
   margin-left: 3.5cqw;
 }
 .machine.board .paper:before {

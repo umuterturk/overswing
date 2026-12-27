@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useState} from 'react';
 import {reduced, useArrival} from './Effects.jsx';
 import {journeyCanUseWild, journeyGoldBalance, starterOptions} from '../external/overswingJourney.js';
 
@@ -21,8 +21,9 @@ export function useAbilityArrival(run, intro, sound, offer, busy) {
     run.equippedRoyals?.length > 0 && !run.encounter.engineState.deal.summonedRoyals?.length &&
     !intro.seen?.includes('button:summon'));
   const summon = useButtonLanding(firstSummon ? 'summon' : null, intro, sound, busy);
-  const pending = firstSummon && summon !== 'done';
-  const stage = useButtonLanding(id, intro, sound, busy || pending, welcomeHero);
+  const pending = firstSummon && summon.stage !== 'done';
+  const ability = useButtonLanding(id, intro, sound, busy || pending, welcomeHero);
+  const {stage} = ability;
   const [dismissed, dismiss] = useState(false);
   const deal = run?.encounter.engineState.deal;
   const useful = id === 'deck' ? offer && journeyGoldBalance(run) >= offer.price :
@@ -34,31 +35,30 @@ export function useAbilityArrival(run, intro, sound, offer, busy) {
     return () => clearTimeout(timer);
   }, [cue]);
   return {
-    stage: pending ? summon : stage, cue, welcomeHero,
-    showSummon: summon !== 'waiting',
-    summonArriving: summon === 'zoom' || summon === 'land',
+    lesson: pending ? summon.lesson : ability.lesson, cue, welcomeHero,
+    showSummon: summon.stage !== 'waiting',
+    summonArriving: !!summon.lesson,
     visible: key => key !== id || stage !== 'waiting',
-    arriving: key => key === id && (stage === 'zoom' || stage === 'land'),
+    arriving: key => key === id && !!ability.lesson,
     dismiss: key => { if (id === key) dismiss(true); },
   };
 }
 
 function useButtonLanding(id, intro, sound, busy, welcomeHero = false) {
   const [entered, enter] = useState(false);
-  const saved = useRef(false);
-  const [instant] = useState(reduced);
+  const [seen, markSeen] = useState(false);
   useEffect(() => {
-    if (!id || entered || instant || busy) return;
-    const timer = setTimeout(() => enter(true), welcomeHero ? 1250 : 450);
+    if (!id || entered || busy) return;
+    const timer = setTimeout(() => enter(true), reduced() ? 0 : welcomeHero ? 1250 : 450);
     return () => clearTimeout(timer);
-  }, [id, entered, instant, busy,welcomeHero]);
-  const arrival = useArrival(entered, sound);
-  const stage = !id ? '' : instant || (entered && reduced()) ? 'done' : arrival || 'waiting';
-  useEffect(() => {
-    if (stage !== 'done' || saved.current) return;
-    saved.current = true;
-    if(welcomeHero)intro.remember('hero:arrival');
+  }, [id, entered, busy, welcomeHero]);
+  const stage = useArrival(entered, sound);
+  if (!id || seen) return {stage:'done'};
+  if (!entered) return {stage:'waiting'};
+  const advance = () => {
+    markSeen(true);
+    if (welcomeHero) intro.remember('hero:arrival');
     intro.remember('button:' + id);
-  }, [stage, intro, id, welcomeHero]);
-  return stage;
+  };
+  return {stage:'active', lesson:{id, stage, advance}};
 }

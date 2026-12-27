@@ -11,6 +11,7 @@ Flip a hidden card or steer with one from your hand. Cross zero to build a multi
 | Open | Links |
 | --- | --- |
 | Game | [Play](https://umuterturk.github.io/overswing/) · [Play with DEV enabled](https://umuterturk.github.io/overswing/?debug=1) |
+| First play | [Replay all three opening gates without changing your save](https://umuterturk.github.io/overswing/?opening=1) |
 | Developer Studio | [Animation gallery](https://umuterturk.github.io/overswing/?debug=animations) · [Progression simulator](https://umuterturk.github.io/overswing/?debug=progression) |
 | Heroes | [Warden](https://umuterturk.github.io/overswing/?debug=animations&play=warden) · [Oracle](https://umuterturk.github.io/overswing/?debug=animations&play=oracle) · [Reaper](https://umuterturk.github.io/overswing/?debug=animations&play=reaper) |
 | Other reveals | [The Last Flame](https://umuterturk.github.io/overswing/?debug=animations&play=ignition) · [Jack](https://umuterturk.github.io/overswing/?debug=animations&play=J) · [Endless](https://umuterturk.github.io/overswing/?debug=animations&play=endless) · [One Flame Remains](https://umuterturk.github.io/overswing/?debug=animations&play=crown) · [First Dawn](https://umuterturk.github.io/overswing/?debug=animations&play=dawn) |

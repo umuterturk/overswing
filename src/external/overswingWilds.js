@@ -4,8 +4,8 @@ export const WILD_IDS=Object.freeze(['shuffle','polarity','shield']);
 export const WILD_RULES=Object.freeze({
   shuffle:{name:'WILD SHUFFLE',symbol:'⟳',
     description:'Swap ordinary hand cards for fresh cards.'},
-  polarity:{name:'POLARITY SWITCH',symbol:'±',
-    description:'Reverse a signed card and play it immediately.'},
+  polarity:{name:'POLARITY SWITCH',symbol:'↔',
+    description:'Reverse a card’s direction and play it immediately.'},
   shield:{name:'EMBER SHIELD',symbol:'◇',
     description:'Keep your Pot and multipliers on the next SNAP this gate, from a FLIP or hand card. Boss penalties still apply.'}
 });

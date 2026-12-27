@@ -6,14 +6,14 @@ import {journeyGoldBalance,tacticOffer,journeyCanUseWild} from './overswingJourn
 import {label,signed,suit} from './engines.js';
 import {royalRank} from './overswingRoyals.js';
 import {forecast} from './overswingCurses.js';
+import {moveLabel, sayDirection} from '../forge/direction.js';
 
 const copy={
   shield:['EMBER SHIELD','Keep your pot and multipliers on the next SNAP this gate.','ARM'],
   shuffle:['WILD SHUFFLE','Shuffle ordinary hand cards back into the deck and redraw.','SHUFFLE'],
-  polarity:['POLARITY','Pick a card to reverse its sign and play it.','PLAY'],
-  mirror_shard:['MIRROR SHARD','Pick an ordinary card to reverse its sign and play it.','PLAY']
+  polarity:['POLARITY','Pick a card to play in the direction shown. Arrows are reversed.','PLAY'],
+  mirror_shard:['MIRROR SHARD','Pick an ordinary card to play in the direction shown. Arrows are reversed.','PLAY']
 };
-const sign=n=>n>0?'+'+n:String(n);
 
 export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}){
   const [index,select]=useState(null);
@@ -36,8 +36,9 @@ export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}
         const result=forecast(bounds,deal.S,value);
         const warning=result.snap?'SNAP':result.resetsFour?'RESET ×1':result.S===0&&deal.S!==0?'ZERO BREAK':'';
         return <button key={i} type="button" aria-pressed={i===index} disabled={pending}
+          aria-label={label(card) + ', reversed to ' + sayDirection(value) + ' ' + warning}
           data-red={suit(card)<2||undefined} onClick={()=>select(i)}>
-          <strong>{label(card)}</strong><span>{sign(-value)} → {sign(value)}</span>
+          <strong>{label(card)}</strong><span>{moveLabel(value)}</span>
           <small>{warning||'STEER'}</small>
         </button>;
       })}

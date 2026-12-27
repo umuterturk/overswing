@@ -421,7 +421,7 @@
 .gate2 .fan b {
   font-size: 9.5cqw;
 }
-:is(.gate1,.beforeHand) .tray {
+.gate1:not(.guidedSlots) .tray {
   grid-row: 6/8;
   display: grid;
   grid-template-rows: 81% 19%;
@@ -429,11 +429,11 @@
   border: 0;
   box-shadow: none;
 }
-:is(.gate1,.beforeHand) .pile {
+.gate1:not(.guidedSlots) .pile {
   width: 100%;
 }
-:is(.gate1,.beforeHand) .pile .paper,
-:is(.gate1,.beforeHand) .backs {
+.gate1:not(.guidedSlots) .pile .paper,
+.gate1:not(.guidedSlots) .backs {
   width: 21cqw;
   height: 85%;
   padding: 1.2cqw;
@@ -441,22 +441,22 @@
   gap: 0;
   font-size: 5cqw;
 }
-:is(.gate1,.beforeHand) .pile .paper {
+.gate1:not(.guidedSlots) .pile .paper {
   justify-content: space-between;
   line-height: 1;
   display: flex;
 }
-:is(.gate1,.beforeHand) .pile .paper b,
-:is(.gate1,.beforeHand) .pile .paper span {
+.gate1:not(.guidedSlots) .pile .paper b,
+.gate1:not(.guidedSlots) .pile .paper span {
   display: block;
 }
-:is(.gate1,.beforeHand) .pile .paper b {
+.gate1:not(.guidedSlots) .pile .paper b {
   font-size: 12cqw;
 }
-:is(.gate1,.beforeHand) .stack {
+.gate1:not(.guidedSlots) .stack {
   display: none;
 }
-:is(.gate1,.beforeHand) .prompt {
+.gate1:not(.guidedSlots) .prompt {
   font-size: 6.3cqw;
   color: var(--cream);
 }
@@ -505,7 +505,7 @@
   width: 12cqw;
   height: 12cqw;
 }
-:is(.gate1,.beforeHand) .backs:not(.flip *) {
+.gate1:not(.guidedSlots) .backs:not(.flip *) {
   background: url(./atlas.webp) 10.95% 95.2%/900% 1550%;
 }
 .result {
@@ -537,7 +537,7 @@
 }
 .forge .backs,
 .stack:before,
-:is(.gate1,.beforeHand) .backs:not(.flip *) {
+.gate1:not(.guidedSlots) .backs:not(.flip *) {
   background: repeating-conic-gradient(#ac1f1e 0 25%, #6c1012 0 50%) center/1.65cqw 1.65cqw;
   box-shadow:
     inset 0 0 0 0.45cqw #962119,
@@ -610,7 +610,7 @@
 .board .pile .paper {
   margin-left: -1.1cqw;
 }
-.board:is(.gate1,.beforeHand) .pile .paper {
+.board.gate1:not(.guidedSlots) .pile .paper {
   display: flex;
   justify-content: space-between;
   line-height: 1;
@@ -763,7 +763,7 @@
     animation: none;
   }
 }
-.board:is(.gate1,.beforeHand) .tray:before {
+.board.gate1:not(.guidedSlots) .tray:before {
   display: none;
 }
 .board .pile .paper:first-of-type {

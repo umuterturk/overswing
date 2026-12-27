@@ -1,6 +1,7 @@
 import React from 'react';
 import {createPortal} from 'react-dom';
-import {suit,label,SUITS} from './engines.js';
+import {suit,label,signed,SUITS} from './engines.js';
+import {sayDirection} from '../forge/direction.js';
 import GoldAmount from './GoldCoin.jsx';
 import {journeyGoldBalance} from './overswingJourney.js';
 import {revealOffer,sortDeckCards} from './overswingReveal.js';
@@ -10,7 +11,7 @@ function RevealedMiniCard({id}){
   const symbol=SUITS[suit(id)],red=suit(id)<2,value=label(id).slice(0,-1);
   return <span className={'os8-revealed-card os8-revealed-deck'+
     (red?' os8-revealed-red':' os8-revealed-black')}
-    role="img" aria-label={label(id)+' still in the deck'}>
+    role="img" aria-label={label(id)+' still in the deck, '+sayDirection(signed(id))}>
     <span className="os8-revealed-corner"><b>{value}</b></span>
     <span className="os8-revealed-pip" aria-hidden="true">{symbol}</span>
   </span>;

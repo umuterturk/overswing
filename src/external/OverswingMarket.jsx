@@ -10,7 +10,7 @@ import {summonCost} from './campaignBalance.js';
 import {TACTIC_FEES,marketWildPrice,unlockedWilds} from './overswingJourney.js';
 import './overswingMarket.css';
 
-const ability={J:'Reveal the next FLIP',Q:'Choose +12 or −12',K:'Up to double BANK',
+const ability={J:'Reveal the next FLIP',Q:'Move 12 left or right',K:'Up to double BANK',
   shield:'Save Pot & multipliers on SNAP',shuffle:'Replace ordinary hand cards',polarity:'Reverse a card and play it'};
 export default function OverswingMarket({progress,onBack,onRoyal,onWild,onToggle,disabled=false,pendingPurchase=null}){
   const level=campaignNextLevel(progress.clearedChapterIds);

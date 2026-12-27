@@ -1,5 +1,6 @@
 import TacticApproval from './TacticApproval.jsx';
 import {CardFace} from '../forge/CardFace.jsx';
+import {moveLabel, sayDirection} from '../forge/direction.js';
 import GameIcon from '../forge/GameIcon.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
 import {useAbilityArrival} from '../forge/useAbilityArrival.js';
@@ -33,14 +34,13 @@ import {multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback
 import {MultiplierBurst,PotCrack} from './OverswingFeedback.jsx';
 
 const name=id=>label(id);
-const val=n=>n>0?'+'+n:String(n);
 const target={pot:'POT',discard:'DISCARD'};
 const MAX_HAND_SLOTS=8;
 function Card({id,onClick,caption,chosen=false,mini=false,potCard=false,handCard=false,flightHidden=false}){
   // Queen chooses her direction, so her suit and signed color are irrelevant.
   const isQueen=royalRank(id)==='Q';
   const cardName=isQueen?'Q':name(id);
-  const cardValue=isQueen?'±12':val(signed(id));
+  const cardValue=isQueen?'12 left or right':sayDirection(signed(id));
   return <button type="button" disabled={!onClick} onClick={onClick}
     data-pot-card={potCard?id:undefined}
     data-hand-card={handCard?id:undefined}
@@ -57,9 +57,9 @@ function Outcome({e}){
   if(e.type==='wild')return <><b>WILD SHUFFLE!</b> Refreshed {e.replaced} ordinary hand cards.</>;
   if(e.type==='bank')return <><b>{e.plain!=null?'✦ +'+e.points:<GoldAmount value={e.points} prefix="+"/>} BANKED</b>{e.taxPaid>0?<> · TAX <GoldAmount value={e.taxPaid} prefix="−"/></>:''}{e.crownBonus?' · CROWN +'+e.crownBonus+'%':''} · Hand limit {e.oldCap} → {e.newCap}. {e.dropped!=null?name(e.dropped)+' discarded. ':''}{e.refilled?.length?'Hand refilled.':''}</>;
   if(e.snap&&e.shielded)return <><b>EMBER SHIELD!</b> SNAP contained: <b>{name(e.card)}</b>. Pot and ×{e.prevMultiplier} multiplier saved.</>;
-  if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {val(e.from)} → {val(e.to)}. {e.recoveredBase>0?'Recovered '+e.recoveredBase+' Pot points.':'Lost '+e.lostPayout.toLocaleString('en-US')+' potential points.'}{e.recoveredCard!=null?' Recovered '+name(e.recoveredCard)+'.':''}</>;
-  if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {val(e.from)} → 0. <b>{e.multiplier>1?'Kept ×'+e.multiplier+'.':'All multipliers reset to ×1.'}</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
-  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {val(e.from)} → {val(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.relicGain>0?<b> · BONUS +{e.relicGain}</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}</>;
+  if(e.snap)return <><b>SNAP!</b> <b>{name(e.card)}</b>: {sayDirection(e.from)} to {sayDirection(e.to)}. {e.recoveredBase>0?'Recovered '+e.recoveredBase+' Pot points.':'Lost '+e.lostPayout.toLocaleString('en-US')+' potential points.'}{e.recoveredCard!=null?' Recovered '+name(e.recoveredCard)+'.':''}</>;
+  if(e.zeroBreak)return <><b>ZERO BREAK!</b> {name(e.card)}: {sayDirection(e.from)} to zero. <b>{e.multiplier>1?'Kept ×'+e.multiplier+'.':'All multipliers reset to ×1.'}</b> Pot kept{e.refilled?.length?', hand refilled':''}.</>;
+  return <><b>{e.polarityReversed?'POLARITY ':e.type==='flip'?'FLIP ':'STEER '}{name(e.card)}</b> · {sayDirection(e.from)} to {sayDirection(e.to)} · <b>{target[e.destination]}</b>{e.scouted!=null?<b> · NEXT FLIP: {name(e.scouted)}</b>:null}{e.swung?<b> · SWING +{e.gain}</b>:null}{e.swingPenalty?<b> · SWING −1</b>:null}{e.relicGain>0?<b> · BONUS +{e.relicGain}</b>:null}{e.resonanceGained>0?<b> · SUIT +{e.resonanceGained}</b>:null} · total ×{e.multiplier.toLocaleString('en-US')}{e.refilled?.length?' · '+e.refilled.length+' cards refilled':''}</>;
 }
 
 function FlameMeter({position,limit=10,action=null}){
@@ -94,7 +94,7 @@ function FlameMeter({position,limit=10,action=null}){
   },[position,limit,action]);
   const t=Math.PI-(needle+limit)/(2*limit)*Math.PI;
   const x=200+147*Math.cos(t),y=184-147*Math.sin(t);
-  const n=position>0?'+'+position:String(position);
+  const n=moveLabel(position);
   const pixels=Array.from({length:19},(_,i)=>{
     const fraction=(i+1)/20;
     return {x:Math.round((200+(x-200)*fraction)/6)*6,
@@ -102,7 +102,7 @@ function FlameMeter({position,limit=10,action=null}){
   });
   return <div className="os8-flame-meter">
     <svg viewBox="0 0 400 205" role="img" shapeRendering="crispEdges"
-      aria-label={'Pendulum '+n+' on a scale from minus '+limit+' to plus '+limit}>
+      aria-label={'Pendulum at '+sayDirection(position)+'. Limit '+limit+' on each side'}>
       <defs>
         <linearGradient id="os8-rim" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#776c6a"/><stop offset=".48" stopColor="#322c36"/>
@@ -128,8 +128,8 @@ function FlameMeter({position,limit=10,action=null}){
           x2={200+r2*Math.cos(theta)} y2={184-r2*Math.sin(theta)}
           stroke={value>0?'#ff8b42':'#d3d2d7'} strokeWidth={value%5===0?3:1.5}/>;
       })}
-      <text x="24" y="197" fill="#fff5df" fontSize="19" fontWeight="900">−{limit}</text>
-      <text x="375" y="197" textAnchor="end" fill="#ffb36a" fontSize="19" fontWeight="900">+{limit}</text>
+      <text x="24" y="197" fill="#fff5df" fontSize="19" fontWeight="900">←{limit}</text>
+      <text x="375" y="197" textAnchor="end" fill="#ffb36a" fontSize="19" fontWeight="900">{limit}→</text>
       <text x="200" y="22" textAnchor="middle" fill="#f5dfb1" fontSize="20" fontWeight="900">0</text>
       <g className="os8-pixel-pendulum" aria-hidden="true">
         {pixels.map((p,i)=><React.Fragment key={i}>
@@ -215,7 +215,7 @@ function FlipFlight({flight,onFinish}){
       key={flight.serial} style={flight.style} onAnimationEnd={onEnd}
       aria-hidden="true">
       <div className="os8-flip-face">
-        <CardFace id={flight.card}/>
+        <CardFace id={flight.card} reversed={flight.reversed}/>
       </div>
       {isSnap&&!flight.shielded&&<span className="os8-flip-face-break" aria-hidden="true">✕</span>}
     </div>,document.body);
@@ -256,11 +256,11 @@ function BankCoinBurst({burst,onFinish}){
         '--fan-x-quarter':Math.round(fanX*.24)+'px',
         '--bank-delay':((i%7)*33)+'ms'};
       return <span className="os8-bank-flying-coin" key={i} style={vars}>
-        <GoldCoin size="lg" shine={false}/>
+        {burst.points ? <i className="bankSpark">✦</i> : <GoldCoin size="lg" shine={false}/>}
       </span>;
     })}
     <div className="os8-bank-burst-label" style={burst.style}>
-      <GoldAmount value={burst.amount} prefix="+" size="lg"/>
+      {burst.points ? <b>✦ +{burst.amount}</b> : <GoldAmount value={burst.amount} prefix="+" size="lg"/>}
       <span>BANKED!</span>
     </div>
   </div>,document.body);
@@ -280,7 +280,7 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
-export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,abilityIntro=null,journey=null,onBack=null,fullView=false,sound=null}){
+export default function OverswingPlay({s,covered=false,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,abilityIntro=null,journey=null,onBack=null,fullView=false,sound=null}){
   const [openFactor,setOpenFactor]=useState(null);
   const [polarityPick,setPolarityPick]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
@@ -301,6 +301,14 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   const breakCard=useCardBreak(handContainerRef,s.lastAction);
   const steerSourceRef=useRef(null);
   const previousFlightAction=useRef(s.lastAction),flightSerial=useRef(0),summonSerial=useRef(0),bankSerial=useRef(0);
+  // Enabling reduced motion cancels a running CSS animation without an
+  // animationend event. Release the hand even when a flight is interrupted.
+  useEffect(()=>{
+    const media=window.matchMedia('(prefers-reduced-motion: reduce)');
+    const stop=()=>{if(media.matches){setFlight(null);setSummonFlight(null);setCoinBurst(null);}};
+    media.addEventListener('change',stop);
+    return ()=>media.removeEventListener('change',stop);
+  },[]);
   const previousFeedbackAction=useRef(s.lastAction),bonusSerial=useRef(0),crackSerial=useRef(0);
 
   const dispatch=command=>{sound?.unlock();act(command);};
@@ -340,7 +348,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       setFlight(null);
       const source=bankButtonRef.current,target=goldTargetRef.current;
       if(source&&target&&!reduced){
-        setCoinBurst({...bank,
+        setCoinBurst({...bank, points:journey?.opening,
           style:bankBurstPoints(source.getBoundingClientRect(),target.getBoundingClientRect()),
           serial:++bankSerial.current});
       }else setCoinBurst(null);
@@ -359,8 +367,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     const style=flipFlightPoints(
       source,destination.getBoundingClientRect(),
       {width:window.innerWidth,height:window.innerHeight});
-    // Gate 1 leaves full-size cards on the table. Match the unrotated face
-    // dimensions and final angle so the portal can hand off without a resize.
+    // Older saves can still land full-size cards on the table.
     const table=journey?.opening && journey.encounterIndex===0 && event.kind==='flip' &&
       event.destination==='pot' && destination.hasAttribute('data-pot-card');
     if(table){
@@ -377,6 +384,9 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       const space=(journey.opening && promptTop>tray.top+tray.height/2 ? promptTop : bottom)-tray.top;
       style['--flip-center-y']=Math.round(tray.top+space/2-58)+'px';
       style['--face-scale']=Math.min(1,space/216);
+    }
+    if (journey?.encounter.guided && event.kind==='steer') {
+      style['--hand-scale']=Math.min(source.width / 82, source.height / 116);
     }
     setFlight({...event,table,style,serial:++flightSerial.current});
   },[s.lastAction,s.dealIndex,s.seed]);
@@ -519,8 +529,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     if(journey?.wildUsedIds.includes(polarityPick))setPolarityPick(false);
   },[journey?.wildUsedIds,polarityPick]);
   const secondFlip=scoutedFlip!=null&&flipsLeft!==1?d.scoutSecond:null;
-  const flipLabel=['Flip',scoutedFlip!=null?name(scoutedFlip)+' '+val(signed(scoutedFlip)):null,
-    secondFlip!=null?'then '+name(secondFlip)+' '+val(signed(secondFlip)):null,
+  const flipLabel=['Flip',scoutedFlip!=null?name(scoutedFlip)+', '+sayDirection(signed(scoutedFlip)):null,
+    secondFlip!=null?'then '+name(secondFlip)+', '+sayDirection(signed(secondFlip)):null,
     flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
   const deckOffer=revealOffer(journey);
@@ -536,11 +546,11 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         onClick={()=>dispatch({type:'flip'})}>
         {scoutedFlip!=null?
           <span className={'os8-next-flip-card '+(suit(scoutedFlip)<2?'os8-next-red':'os8-next-black')}>
-            <strong>{name(scoutedFlip)}</strong><span>{val(signed(scoutedFlip))}</span>
+            <strong>{name(scoutedFlip)}</strong><span>{moveLabel(signed(scoutedFlip))}</span>
           </span>:<b>FLIP</b>}
         {scoutedFlip==null&&<span className="flipPlate" aria-hidden="true"><i/></span>}
         {secondFlip!=null&&<span className={'second-scout '+(suit(secondFlip)<2?'os8-next-red':'os8-next-black')}>
-          <strong>{name(secondFlip)}</strong><span>{val(signed(secondFlip))}</span>
+          <strong>{name(secondFlip)}</strong><span>{moveLabel(signed(secondFlip))}</span>
         </span>}
         {flipsLeft!=null?
           <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
@@ -644,8 +654,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       </details>
       <details>
         <summary>THE PENDULUM</summary>
-        <p>Red cards move right (+), black cards left (−). Stay between −{-bounds.left} and +{bounds.right}. Go beyond the limit and the pendulum snaps, costing you your Pot.</p>
-        <p>From +4, a −6 card crosses zero and lands at −2. A −4 card lands on zero and normally resets all multipliers. You keep the Pot.</p>
+        <p>Black cards move left. Red cards move right. The limits are {-bounds.left} left and {bounds.right} right. Go past a limit and the pendulum snaps, costing you your Pot.</p>
+        <p>From 4 on the right, a black 6 crosses zero and lands at 2 on the left. A black 4 lands on zero and normally resets all multipliers. You keep the Pot.</p>
       </details>
       <details>
         <summary>MULTIPLIERS</summary>
@@ -694,8 +704,8 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
       <div className="os8-queen-modal" role="dialog" aria-modal="true" aria-label="Choose Queen direction">
         <h3>Q · THE MIRROR</h3><p>Choose the pendulum direction. A safe crossing adds 12 Pot points.</p>
         <div className="os8-queen-choices">
-          <button type="button" onClick={()=>playQueen(-1)}>← −12 <small>{d.S-12<bounds.left?'SNAP':'SAFE'}</small></button>
-          <button type="button" onClick={()=>playQueen(1)}>+12 → <small>{d.S+12>bounds.right?'SNAP':'SAFE'}</small></button>
+          <button type="button" onClick={()=>playQueen(-1)}>← 12 left <small>{d.S-12<bounds.left?'SNAP':'SAFE'}</small></button>
+          <button type="button" onClick={()=>playQueen(1)}>12 right → <small>{d.S+12>bounds.right?'SNAP':'SAFE'}</small></button>
         </div>
         <button type="button" className="os8-queen-cancel" onClick={()=>setQueenPick(null)}>CANCEL</button>
       </div>
@@ -703,7 +713,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
   </>;
   if(isJourney)return <>
     <ForgeBoard
-    abilityStage={ability.stage} welcomeHero={ability.welcomeHero}
+    covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}
@@ -713,7 +723,7 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
     bank={bank} steer={doSteer} finishGate={()=>dispatch({type:'finishGate'})}
     quote={quote} pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
-    <span className="os8-flip-a11y" role="status">{journey.opening&&!s.lastAction?(journey.encounterIndex===2?"Tap Flip":"Play a red card"):<Outcome e={s.lastAction}/>}</span>
+    <span className="os8-flip-a11y" role="status">{(s.lastAction || !journey.opening) && <Outcome e={s.lastAction}/>}</span>
   </ForgeBoard>
     {effects}
   </>;
@@ -731,14 +741,14 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
         {!isJourney&&<button title="Restart" aria-label="Restart" onClick={()=>{restart(s.mode);}} type="button">↻</button>}
       </div>
     </header>
-    <div className="os8-legend"><span className="os8-redtext">♥ ♦ POSITIVE</span><span>♠ ♣ NEGATIVE</span><span>0 = RESET</span><span>±{limit} = SNAP</span></div>
+    <div className="os8-legend"><span className="os8-redtext">♥ ♦ RIGHT</span><span>♠ ♣ LEFT</span><span>0 = RESET</span><span>PAST {limit} = SNAP</span></div>
     <div className="os8-scoreline">
       <div ref={goldTargetRef}><small>{isJourney?'GATE GOLD':'GOLD'}</small><b><GoldAmount value={total}/></b></div>
       <div><small>♨ POT</small><b><Score value={pot}/></b></div>
       <div><small>× MULTIPLIER</small><b><Score value={multiplier} delay={50} format>×</Score></b></div>
       <div><small>BANK NOW</small><b><Score value={payout} delay={100} gold prefix="+"/></b></div>
     </div>
-    <section className="os8-meter" ref={meterRef} aria-label={'Swing '+val(d.S)}>
+    <section className="os8-meter" ref={meterRef} aria-label={'Swing '+sayDirection(d.S)}>
         <DoomFire className="os8-meter-fire" width={92} height={36}/>
         <FlameMeter position={d.S} limit={limit} action={s.lastAction}/>
       {impact&&<SwingImpact key={impact.serial} impact={impact}/>}
@@ -815,14 +825,14 @@ export default function OverswingPlay({s,act,restart,onWild=null,onMirror=null,o
     <footer className="os8-footer">
       <span>{s.mode==='match'?'Deck '+(s.dealIndex+1)+'/3 · ':''}{d.pos}/{d.deck.length} drawn</span>
       <details><summary>Rules & multipliers</summary>
-        <p>Start with up to 8 cards. Hearts and diamonds move right (+); spades and clubs move left (−). Same-suit STEER cards in the Pot earn a Resonance bonus. Exceed the level's SNAP limit and lose the Pot.</p>
+        <p>Start with up to 8 cards. Hearts and diamonds move right. Spades and clubs move left. Same-suit STEER cards in the Pot earn a Resonance bonus. Exceed the level's SNAP limit and lose the Pot.</p>
         <p>FLIP draws a random card into the Pot. Consecutive noncrossing FLIPs grow FLIP: ×2, ×3, ×4… Crossing zero grows JACKPOT instead.</p>
         <p>Crossing zero with FLIP raises SWING and adds +1 JACKPOT tier. A noncrossing FLIP lowers SWING by 1 and keeps JACKPOT unchanged.</p>
-        <p>ZERO BREAK: Land exactly on zero to reset all multipliers to ×1, but keep the Pot. SNAP: Go outside ±{limit} and lose the Pot.</p>
+        <p>ZERO BREAK: Land exactly on zero to reset all multipliers to ×1, but keep the Pot. SNAP: Go past {limit} on either side and lose the Pot.</p>
         <p>STEER ends the current FLIP streak but preserves FLIP and JACKPOT tiers. Every noncrossing FLIP or STEER costs 1 SWING tier (minimum ×1).</p>
         <p>The first STEER of a Pot, crossing STEER, and ZERO BREAK STEER enter the Pot; other STEER cards are discarded.</p>
         <p>BANK becomes available after at least 2 card actions. Each BANK reduces hand capacity from 8 toward 2 (unless a relic prevents it). If the new limit is exceeded, one random card breaks.</p>
-        <p>SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror whose ±12 moves both SNAP plays automatically.</p>
+        <p>SUMMON calls a Royal into an empty hand slot (one consecutive call unless Herald is active). Carry one Royal across later refills. A Mirror plays automatically if moving 12 in either direction would SNAP.</p>
       </details>
     </footer>
     {effects}

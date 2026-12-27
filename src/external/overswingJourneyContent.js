@@ -75,7 +75,7 @@ export const LAST_FLAME={
 
     relic('alchemist','hollow_bell','HOLLOW BELL',13,'common','◬',
       'Land on exactly zero to add 15 to the Pot.'),
-    relic('alchemist','mirror_shard','MIRROR SHARD',11,'common','±',
+    relic('alchemist','mirror_shard','MIRROR SHARD',11,'common','↔',
       'Reverse one ordinary hand card with a free Polarity each gate.'),
     relic('alchemist','crimson_resonance','CRIMSON RESONANCE',17,'rare','✺',
       'Matching the top Pot suit on a STEER deposit grants 4 resonance instead of 2, up to 12.'),

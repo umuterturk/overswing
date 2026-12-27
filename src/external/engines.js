@@ -91,6 +91,8 @@ function overswingEffectiveRules(input={}){
     summonBeforeRefill:[false,true],enableHandRefill:[false,true],enableSwingFactor:[false,true],enableFlipFactor:[false,true],
     enableJackpotFactor:[false,true],enableResonance:[false,true]
   }))if(!allowed.includes(rules[name]))throw new RangeError('Invalid Overswing rule: '+name);
+  if(rules.handRefillSize!==undefined&&(!Number.isInteger(rules.handRefillSize)||rules.handRefillSize<1||rules.handRefillSize>8))
+    throw new RangeError('Invalid Overswing rule: handRefillSize');
   if(rules.maxFlips!==null&&(!Number.isInteger(rules.maxFlips)||rules.maxFlips<1||rules.maxFlips>40))
     throw new RangeError('Invalid Overswing rule: maxFlips');
   if(!Number.isInteger(rules.maxConsecutiveSummons)||rules.maxConsecutiveSummons<1||
@@ -158,12 +160,13 @@ function clearSwing(d){
   resetMultipliers(d);
   d.swingNo++;
 }
-function refillEmptyHand(d){
+function refillEmptyHand(d,refillSize=d.handCap){
   const drawn=[];
   // Preserve a single Royal across ordinary refills. Multiple held Royals
   // require choosing one to carry, rather than silently discarding another.
   if(d.pos<d.deck.length&&!d.hand.some(id=>!isRoyal(id))&&d.hand.length<=1){
-    while(d.hand.length<d.handCap&&d.pos<d.deck.length){
+    const limit=Math.min(d.handCap,refillSize);
+    while(d.hand.length<limit&&d.pos<d.deck.length){
       const card=d.deck[d.pos++];
       d.hand.push(card);drawn.push(card);
     }
@@ -363,7 +366,7 @@ export function stepOverswing(s,a,rules={}){
   curseAfter(d,n.lastAction);
   const exhausted=(d.curse?.id==='offering' && d.bankCount>=3) ||
     (clockExpired(d) && !d.pot.length);
-  const refill=exhausted||!effective.enableHandRefill?[]:refillEmptyHand(d);
+  const refill=exhausted||!effective.enableHandRefill?[]:refillEmptyHand(d,effective.handRefillSize);
   // Refill consumes the top of the ordinary deck. A Scout preview must always
   // point at the next actual FLIP card, never a card moved into the hand.
   if(d.scoutNext!=null&&refill.length){

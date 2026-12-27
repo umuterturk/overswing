@@ -7,8 +7,8 @@ import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
 import { ChapterScene } from '../premium/StoryInterlude.jsx';
 import { storyChapter } from '../premium/story.js';
+import {arrowPath} from './direction.js';
 
-const signed = (n) => (n > 0 ? '+' + n : String(n).replace('-', '−'));
 const point = (angle, r) => [
   Math.sin((angle * Math.PI) / 180) * r,
   -Math.cos((angle * Math.PI) / 180) * r,
@@ -21,6 +21,9 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
   const cursed = view.id === 'four';
   const onReset = position === 0 || (cursed && fourReset(position));
   const rotation = angle(position);
+  const side = Math.sign(position);
+  // Leave space for the limit and tax plates at either end of the dial.
+  const badgeLift = Math.max(0, 116 - 212 * Math.cos(rotation * Math.PI / 180));
   const needle = useRef(null);
   const king = level === 30;
   return (
@@ -136,6 +139,10 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
                     fill={view.zero && Math.abs(n)<=view.zero ? "#e6adff" : "url(#brass)"}
                   />}
                 </g>
+                {Math.abs(n) === 1 && (
+                  <path d={arrowPath} fill="#f0c278"
+                    transform={`translate(${x} ${y}) scale(${n} 1)`}/>
+                )}
                 {major && (
                   <text
                     transform={'translate(' + x + ' ' + y + ') scale(1 1.23)'}
@@ -144,7 +151,7 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
                     textAnchor="middle"
                     fill="#fff0bc"
                   >
-                    {signed(n)}
+                    {Math.abs(n)}
                   </text>
                 )}
               </g>
@@ -175,15 +182,18 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
             <ellipse className="shaftGlint" rx="22" ry="50" opacity="0" fill="url(#brassGlint)" />
             <Flame radius={onReset ? 274 : undefined} />
             {view.id==="heavy" && <Weight/>}
-            <g transform={'translate(0 -212) rotate(' + -rotation + ') scale(1 1.22)'}>
+            <g transform={`translate(0 -212) rotate(${-rotation}) translate(0 ${-badgeLift}) scale(1 1.22)`}>
+              {badgeLift > 24 && <path d={`M0 18V${badgeLift / 1.22}`} stroke="#f4c065" strokeWidth="6"/>}
               <path
                 d="M-48 -12L-35 -24H35L48 -12V12L35 24H-35L-48 12Z"
                 fill="#350802"
                 stroke="url(#brass)"
                 strokeWidth="5"
               />
-              <text y="14" textAnchor="middle" fontSize="40" fill="#fff6cc">
-                {signed(position)}
+              {side !== 0 && <path fill="#ffdf88" d={arrowPath}
+                transform={`translate(${side * 25} 0) scale(${side * .72} .72)`}/>}
+              <text x={-side * 14} y="14" textAnchor="middle" fontSize="40" fill="#fff6cc">
+                {Math.abs(position)}
               </text>
             </g>
           </g>

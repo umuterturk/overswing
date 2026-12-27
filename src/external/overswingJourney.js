@@ -63,6 +63,7 @@ function priceBasis(run,index){
   return run.mode==='endless'?Math.round(base*(1+.12*(run.wave-1))):base;
 }
 export function journeyGateGoal(run,index){
+  if(run.opening)return run.encounterIndex===index ? run.encounter.effectiveTarget : targetFor(1,index);
   if(run.balance71)return targetFor(run.levelNumber,index,run.gateLosses?.[index]);
   const level=comboLevel(run);
   const base=priceBasis(run,index);
@@ -229,7 +230,7 @@ export function isValidJourney(run){
     run.encounter.engineState?.version===14;
 }
 export function journeyRules(run){
-  if(run.opening)return {...BASE_RELIC_RULES,...openingRules(run.encounterIndex)};
+  if(run.opening)return {...BASE_RELIC_RULES,...openingRules(run.encounterIndex,run.encounter)};
   const stage=campaignLevel(run.levelNumber||1);
   const rules={...BASE_RELIC_RULES,...(run.balance71?stageRules[run.levelNumber]:stage?.rules||{}),summonBeforeRefill:run.levelNumber>=6};
   const available=new Set(run.relicIds.filter(id=>!(run.encounter.relicUses[id]>0)));

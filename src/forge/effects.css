@@ -84,7 +84,8 @@
     inset 0 -0.7cqw #30010547,
     0 0.7cqw 0.6cqw #100206;
 }
-.board .tiers .gained {
+/* SWING pulses when the gold trail arrives, never just from mounting a save. */
+.board .tiers .gained:where(:not(.SWING)) {
   animation: rewardPop 0.38s;
 }
 @keyframes rewardPop {
@@ -258,8 +259,10 @@
     filter: brightness(1.7);
   }
 }
-.forge.land {
-  animation: quake 0.24s both;
+/* Preserve the board's entry animation across the impact. Removing it
+   during the shake would restart the fade when the lesson settles. */
+.forge.board.land {
+  animation: oe-fade .26s ease-out, quake .24s both;
 }
 .forge.gate1.land .bank:disabled {
   animation: heat 0.43s;

@@ -2,7 +2,7 @@ import {createFoley,relicThemes} from './forgeFoley.js';
 import {royalRank} from './overswingRoyals.js';
 import {createForgeScore,createScoreCache} from './forgeScore.js';
 // Audio starts solely after a player's gesture and is cleaned up on unmount.
-import {multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
+import {crossingCue,multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
 import {musicLayerMix} from './overswingTension.js';
 import {grooveForTension,nextGroove,grooveEvents,MUSIC_GROOVES,
   tempoForGroove,approachTempo,synthwaveBassPitch} from './overswingGrooves.js';
@@ -273,6 +273,23 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     source.connect(filter);filter.connect(gain);gain.connect(bus);
     source.start(time);source.stop(time+duration+.001);
     source.onended=()=>{source.disconnect();filter.disconnect();gain.disconnect();};
+  }
+
+  // One bronze strike. Split partials beat against each other as the high
+  // modes die away. Keep the prime and tierce audible on small speakers.
+  function crossingBell(at, power) {
+    blast(at, .054, .11, sfxBus, 2700);
+    tone(164, at, .14, .11, 'triangle', sfxBus, 72);
+    const tail = 1 + .26 * power;
+    for (const [hz, duration, level] of [
+      [109.6, 2.03, .19], [219.8, 1.85, .14], [261.7, 1.55, .105],
+      [330.2, 1.03, .064], [439.3, 1.24, .082], [442.1, 1.07, .046],
+      [649, .83, .045], [892, .46, .037], [1227, .32, .029],
+    ]) tone(hz, at, duration * tail, level, 'sine');
+    // Two quiet, diffuse stone-wall reflections. Strength changes resonance,
+    // not the volume of the initial transient.
+    tone(218.4, at + .066, 1.85 * tail, .034 + power * .022, 'sine');
+    tone(262.3, at + .109, 1.52 * tail, .021 + power * .018, 'sine');
   }
 
   // Fast but restrained horror percussion. Three arrangements have different
@@ -671,9 +688,18 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     }
     const cardSound=action.type==='steer'||action.type==='flip';
     const dealt=cardSound&&hit(action.type,0,action.snap ? .67 : 1);
+    const crossing=crossingCue(action);
     if(cardSound && Number.isFinite(action.to) && Number.isFinite(action.from)){
       const travel=Math.min(1,Math.abs(action.to-action.from)/10);
-      const seat=time+(action.snap ? .58 : .38);
+      const seat=time+(crossing ? crossing.impact/1000 : action.snap ? .58 : .38);
+      if(crossing){
+        // Let the bell's attack peak as the pin passes zero, including when
+        // a FLIP also earns its separate JACKPOT fanfare.
+        const latency=Math.min(.08,context.outputLatency || 0);
+        crossingBell(context.currentTime + crossing.at/1000 - latency - .008,crossing.power);
+        tone(680,seat,.15,.073,'triangle',sfxBus,470);
+        tone(2070,seat,.18,.052,'sine',sfxBus,1980);
+      }
       // A soft metallic slide, then a dry detent as the hub catches.
       if(travel)tone(640,time+.025,.18,.026*travel,'sine',sfxBus,940+360*travel);
       blast(seat,.035,.028+.026*travel,sfxBus,3400);
@@ -805,7 +831,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         break;
       case 'steer':
         tone(370,time,.22,.103,'triangle',sfxBus,116);
-        tone(440,time+.193,.23,.063,'sine');
+        if(!crossing)tone(440,time+.193,.23,.063,'sine');
         break;
       case 'zero':
         // ZERO BREAK is a setback: falling dissonance and a collapsing ember,
@@ -814,6 +840,11 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         tone(493,time,.18,.062,'sawtooth',sfxBus,247);
         tone(311,time+.07,.24,.09,'triangle',sfxBus,116);
         blast(time+.11,.23,.095,sfxBus,810);
+        for(const [i,hz] of [3760,2470,1530].entries()){
+          const fracture=time+.143+i*.026;
+          blast(fracture,.036,.14,sfxBus,hz);
+          tone(hz,fracture,.117,.041,'sine',sfxBus,hz*.85);
+        }
         tone(73,time+.2,.25,.075,'triangle',sfxBus,40);
         break;
       case 'snap':
@@ -846,10 +877,6 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
         case 'flipTier':
           const tier=Math.min(5,Math.max(0,(action.flipFactor||2)-2));
           tone([293.66,349.23,440,523.25,587.33,880][tier],time+.18,.26,.096,'triangle');
-          break;
-        case 'swing':
-          tone(440,time+.13,.17,.078,'triangle',sfxBus,659.25);
-          tone(880,time+.22,.25,.075,'sine');
           break;
         case 'jackpot':{
           // Resolve the brass chord at the crown's ignition.

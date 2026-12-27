@@ -121,24 +121,25 @@ export function useArrival(ready, sound) {
   const initial = useRef(ready);
   const audio = useRef(sound);
   audio.current = sound;
-  const [stage, set] = useState('');
+  const [stage, set] = useState(null);
   useEffect(() => {
-    if (!ready || initial.current) return;
+    if (!ready || initial.current === ready) return;
     if (reduced()) {
-      set('done');
+      set({ready, name:'done'});
       return;
     }
     const hit = setTimeout(() => {
-      set('land');
+      set({ready, name:'land'});
       audio.current.play({ type: 'forgeHit' });
     }, 720);
-    const end = setTimeout(() => set('done'), 1150);
+    const end = setTimeout(() => set({ready, name:'done'}), 1150);
     return () => {
       clearTimeout(hit);
       clearTimeout(end);
     };
   }, [ready]);
-  return ready && !initial.current && !reduced() ? stage || 'zoom' : '';
+  if (!ready || initial.current === ready) return '';
+  return reduced() ? 'done' : stage?.ready === ready ? stage.name : 'zoom';
 }
 
 export function Conquer({ sound, level }) {

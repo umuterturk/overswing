@@ -26,6 +26,17 @@ try {
       const key = level + '-' + gate;
       await page.goto(base + '?showcase=' + level + '&gate=' + gate);
       await page.waitForSelector('.machine[data-level="' + level + '"]');
+      if (gate === 1) {
+        if (level === 1) await page.waitForSelector('.fan [data-hand-card]:enabled');
+        const ability = ({2:'deck',8:'shield',12:'shuffle',17:'polarity'})[level];
+        for (const id of [level >= 7 && 'summon', ability].filter(Boolean)) {
+          const lesson = '.machine[data-lesson="' + id + '"]';
+          const ready = lesson + ' .lessonPause[open] button[aria-disabled=false]';
+          await page.waitForSelector(ready);
+          await page.tap(ready);
+          await page.waitForSelector(lesson,{hidden:true});
+        }
+      }
       const state = await page.evaluate(async () => {
         await document.fonts.ready;
         const $ = (s) => document.querySelector('.machine ' + s);
@@ -65,7 +76,7 @@ try {
           gate: $('.gateTrack').textContent,
           wild: count('.os8-wild-action'),
           king: !!$('.os8-summon'),
-          cards: count('.fan button'), locks: count('.fan .sealedSlot.chains'),
+          slots: count('.fan > *'), cards: count('.fan button'), locks: count('.fan .sealedSlot.chains'),
           faces: count('.fan button > .cardFace'),
           flip: count('.tiers .FLIP'),
           boss: count('[data-boss]'),
@@ -77,65 +88,74 @@ try {
       assert.equal(state.chapter, Math.ceil(level / 6), key);
       assert.ok(state.gate.endsWith('GATE ' + gate + '/3') && state.font, key);
       assert.equal(state.faces, state.cards, key);
-      assert.equal(state.flip, 1, key);
+      assert.equal(state.flip, Number(level > 1 || gate === 3), key);
       assert.equal(state.wild, unlockedWilds(level).length, key);
-      assert.equal(state.king, level >= 6, key);
+      assert.equal(state.king, level >= 7, key);
       if (level > 1) assert.ok(state.cards + state.locks >= 6 && state.tiers === 3, key);
-      if (level === 1 && gate === 1) assert.ok(!state.cards && state.tiers === 1, key);
+      if (level === 1) {
+        assert.equal(state.slots, 6, key);
+        assert.equal(state.cards, gate === 3 ? 6 : 2, key);
+        assert.equal(state.tiers, gate - 1, key);
+      }
       if (level === 30 && gate === 3) assert.equal(state.boss, 1);
       if (process.env.SHOTS)
         await page.screenshot({ path: process.env.SHOTS + '/' + key + '.png' });
     }
     console.log('30 boards OK at ' + width + 'x' + height + ', gate ' + gate);
   }
-  // Seek through every opening flip, including the angled cards and BANK cue.
+  // Gate 1 uses hand cards throughout. Sample each real flight, including
+  // discards and the swing, before the short animation can leave the DOM.
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
   for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
     await page.setViewport({ width, height, isMobile: true, hasTouch: true });
     await page.goto(base + '?showcase=1&gate=1');
-    await page.waitForSelector('.board .flip');
-    for (let n = 1; n <= 4; n++) {
-      const key = width + 'px flip ' + n;
-      await page.tap('.board .flip');
-      await page.waitForSelector('.os8-table-flight .cardFace');
-      const reveal = await page.evaluate(() => {
-        const flight = document.querySelector('.os8-table-flight');
-        const [animation] = flight.getAnimations();
-        const turn = flight.querySelector('.os8-flip-face').getAnimations()
-          .find(a => a.animationName === 'turnIvory');
-        animation.pause();
-        turn.pause();
-        const face = flight.querySelector('.cardFace');
-        const prompt = document.querySelector('.tray .prompt').getBoundingClientRect().top;
-        const samples = [];
-        for (let frame = 0; frame <= 40; frame++) {
-          animation.currentTime = animation.effect.getTiming().duration * frame / 40;
-          turn.currentTime = animation.currentTime;
-          const rect = face.getBoundingClientRect();
-          const style = getComputedStyle(flight);
-          const matrix = new DOMMatrix(style.transform);
-          samples.push({
-            scale: Math.hypot(matrix.a, matrix.b),
-            opacity: Number(style.opacity),
-            bounds: [rect.left, rect.top, rect.width, rect.height],
-            clear: rect.bottom <= prompt,
-          });
+    await page.waitForSelector('.fan [data-hand-card]:enabled');
+    await page.evaluate(() => {
+      window.flights = [];
+      new MutationObserver(records => {
+        for (const node of records.flatMap(r => [...r.addedNodes])) {
+          if (!node.matches?.('.os8-steer-flight')) continue;
+          const [motion] = node.getAnimations();
+          const face = node.querySelector('.cardFace');
+          const bottom = document.querySelector('.dial').getBoundingClientRect().bottom;
+          const samples = [];
+          for (let i = 0; i <= 40; i++) {
+            motion.currentTime = motion.effect.getTiming().duration * i / 40;
+            const rect = face.getBoundingClientRect();
+            samples.push({clearance:rect.top - bottom, width:rect.width});
+          }
+          window.flights.push({markup:face.outerHTML, samples});
+          motion.currentTime = 0;
         }
-        animation.finish();
-        return { samples, markup: face.outerHTML };
-      });
-      await page.waitForSelector('.os8-flip-flight', { hidden: true });
-      const landed = await page.$eval('.pile .paper:last-child .cardFace', (face) => {
-        const rect = face.getBoundingClientRect();
-        return { markup: face.outerHTML, bounds: [rect.left, rect.top, rect.width, rect.height] };
-      });
-      assert.equal(landed.markup, reveal.markup, key);
-      const { samples } = reveal;
-      assert.ok(samples.every((s, i) => !i || s.scale >= samples[i - 1].scale - 0.001), key);
-      assert.ok(samples.slice(22).every((s) => s.clear && s.opacity === 1), key);
-      assert.ok(landed.bounds.every((v, i) => Math.abs(v - samples.at(-1).bounds[i]) < 1), key);
+      }).observe(document.body, {childList:true});
+    });
+    const slot = id => '.fan [data-hand-card="' + id + '"]';
+    const position = id => page.$eval(slot(id), el => {
+      const r = el.getBoundingClientRect();
+      return [r.left, r.top, r.width, r.height];
+    });
+    const order = width === 390 ? [31,25,11,2,3] : [25,31,2,11,14];
+    for (const [i,id] of order.entries()) {
+      const key = width + 'px card ' + id;
+      await page.waitForSelector(slot(id) + ':enabled');
+      assert.equal(await page.$$eval('.fan > *', els => els.length),6,key);
+      const other = i === 0 || i === 2 ? order[i+1] : null;
+      const before = other === null ? null : await position(other);
+      const face = await page.$eval(slot(id)+' .cardFace', el => el.outerHTML);
+      await page.tap(slot(id));
+      await page.waitForFunction(n => window.flights.length === n, {}, i+1);
+      const {markup,samples} = await page.evaluate(() => window.flights.at(-1));
+      assert.equal(markup,face,key);
+      assert.ok(samples.every(s => s.clearance >= -1 && s.width > 0), key+' overlaps dial');
+      assert.ok(samples.at(-1).width < samples[0].width,key);
+      await page.waitForSelector('.os8-steer-flight', {hidden:true});
+      if (before) {
+        const after = await position(other);
+        assert.ok(before.every((v,j) => Math.abs(v-after[j]) < 1),key+' displaced the other card');
+      }
     }
-    console.log('Table landings OK at ' + width);
+    await page.waitForSelector('.machine[data-lesson="swing"] .lessonPause[open]');
+    console.log('Opening sockets and card flights OK at ' + width);
   }
   // Switching motion settings mid-game must clear even the old off-centre flame.
   const fire = '.furnace > canvas';

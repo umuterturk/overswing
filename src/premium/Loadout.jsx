@@ -86,7 +86,7 @@ export default function Loadout({run,rules,quote,mirror,help}){
   const step=[deal.pos,deal.hand.join('.'),deal.bankCount,deal.swingNo].join('/');
   return <div className="loadout-bar" data-slots={ids.length}>
     <button type="button" className="loadout-limit" onClick={()=>setSelected('rules')} aria-label="Gate rules and build">
-      <span>SNAP {rangeLabel(view)}</span>
+      <span>LIMIT {rangeLabel(view)}</span>
       {rules.bankTax>0&&<small>TAX {rules.bankTax}%</small>}
     </button>
     <div className="loadout-slots" role="group" aria-label="Equipped relics">

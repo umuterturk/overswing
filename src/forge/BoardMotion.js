@@ -1,5 +1,6 @@
 import {rites} from '../premium/recruitment.js';
 import {curseView} from '../external/overswingCurses.js';
+import {crossingCue} from '../external/overswingFeedback.js';
 import { useLayoutEffect, useRef } from 'react';
 import { reduced } from './Effects.jsx';
 
@@ -81,8 +82,8 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   const goal = at('.goal');
   const animations = [],
     effects = [];
-  const animate = (el, frames, duration, delay = 0) => {
-    if (el) animations.push(el.animate(frames, { duration, delay, easing: 'ease-out' }));
+  const animate = (el, frames, duration, delay = 0, easing = 'ease-out') => {
+    if (el) animations.push(el.animate(frames, { duration, delay, easing }));
   };
   const pulse = (el, delay = 0) =>
     animate(
@@ -138,10 +139,10 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       glow(point(head), color, w * 0.033);
     });
   }
-  function sparks(p, color, delay = 0, count = 13, radius = 0.14) {
+  function sparks(p, color, delay = 0, count = 13, radius = 0.14, bloom = 1) {
     if (!p) return;
     add(delay, 540, (t) => {
-      ctx.globalAlpha = (1 - t) ** 2;
+      ctx.globalAlpha = bloom * (1 - t) ** 2;
       glow(p, color, w * 0.09);
       for (let i = 0; i < count; i++) {
         const angle = i * 2.4,
@@ -184,7 +185,9 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     sparks(target, color, absorb ? 350 : 260);
   }
 
+  const crossing = crossingCue(a);
   const isMove = a.type === 'flip' || a.type === 'steer';
+  let crossingMotion;
   if (isMove) {
     const needle = find('.needle');
     const discovery = board.classList.contains('firstJackpot');
@@ -211,21 +214,50 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
     const peak = a.snap ? (a.to<0 ? edges.left : edges.right) : end;
     const rebound = Math.sign(peak - a.from) * Math.min(0.55, Math.abs(peak - a.from) * 0.09);
-    animate(
-      needle,
-      [
+    if (crossing) {
+      // Explicit half-tick keyframes leave a readable 100 ms at the centre
+      // even on a long throw. The glow and bell share that zero keyframe.
+      const {at: zero, power} = crossing;
+      const half = Math.sign(a.from) * .5;
+      const duration = discovery ? 590 : 470;
+      crossingMotion = needle.animate([
+        {transform: rot(a.from), easing: 'cubic-bezier(.32,.06,.55,.86)'},
+        {transform: rot(half), offset: (zero - 50) / duration},
+        {transform: rot(0), offset: zero / duration},
+        {transform: rot(-half), offset: (zero + 50) / duration, easing: 'ease-in-out'},
+        {transform: rot(end), offset: .65},
+        {transform: rot(end + rebound), offset: .76, easing: 'ease-out'},
+        {transform: rot(end - rebound * .22), offset: .89},
+        {transform: rot(end)},
+      ], duration);
+      animations.push(crossingMotion);
+      const flash = [
+        {filter:'none'},
+        {filter:'brightness('+(2.55+power)+') drop-shadow(0 0 9px #ffbf38)', offset:.25},
+        {filter:'brightness(1.8) drop-shadow(0 0 5px #ff950a)', offset:.50},
+        {filter:'none'},
+      ];
+      animate(needle.firstElementChild, flash, 200, zero - 50, 'linear');
+      const flame = needle.querySelector('.liveFlame');
+      animate(flame, flash.map((frame, i) => ({
+        ...frame, scale: String([1, 1.23 + power * .2, 1.14, 1][i]),
+      })), 200, zero - 50, 'linear');
+      const radius = Number(flame.parentNode.dataset.radius);
+      const tip = [hub[0], hub[1] - radius * .78 * meter.height / 666];
+      sparks(tip, gold, zero, 18 + Math.round(power * 16), .16 + power * .1, .42);
+    } else {
+      animate(needle, [
         { transform: rot(a.from) },
         { transform: rot(peak), offset: 0.46 },
         ...(discovery || a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
         { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
         { transform: rot(end - rebound * 0.22), offset: 0.87 },
         { transform: rot(end) },
-      ],
-      a.snap ? 670 : discovery ? 590 : 470,
-    );
+      ], a.snap ? 670 : discovery ? 590 : 470);
+    }
     // Run the reflection underneath the value plaque, then light the pivot.
     const strength = Math.min(1, Math.abs(peak - a.from) / limit);
-    const settle = a.snap ? 410 : 210;
+    const settle = crossing ? crossing.at : a.snap ? 410 : 210;
     if (deal.curse?.locked < before.curse?.locked) {
       const slot = at('.fan .emptySocket:not(.sealedSlot):last-of-type') || at('.fan .emptySocket');
       if (slot) {
@@ -256,6 +288,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
         { duration: 340, delay: 145, easing: 'linear' },
       ));
       const mark = '[data-reset="' + end + '"]';
+      sparks(at(mark+' .bone'), '#e51830', 145, 16, .12);
       animate(find(mark+' .bone'),[
         {scale:'1'}, {scale:'1.29',filter:'brightness(2)',offset:.16},
         {scale:'.88',offset:.36}, {scale:'1'}
@@ -278,14 +311,16 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     }
     if (deal.curse?.id==='crown' && deal.crownBonus < before.crownBonus)
       pulse(find('.engraving.crown'),135);
-    animate(find('.shaftGlint'), [
-      { transform: 'translateY(-290px)', opacity: 0 },
-      { transform: 'translateY(-152px)', opacity: .58 + .42 * strength },
-      { transform: 'translateY(-32px)', opacity: 0 },
-    ], 200, settle);
-    animate(find('.hubFlash'), [
-      { opacity: 0 }, { opacity: .4 + .6 * strength, offset: .22 }, { opacity: 0 },
-    ], 245, settle + 120);
+    if (!a.resetFour && !a.zeroBreak) {
+      animate(find('.shaftGlint'), [
+        { transform: 'translateY(-290px)', opacity: 0 },
+        { transform: 'translateY(-152px)', opacity: .58 + .42 * strength },
+        { transform: 'translateY(-32px)', opacity: 0 },
+      ], 200, settle);
+      animate(find('.hubFlash'), [
+        { opacity: 0 }, { opacity: .4 + .6 * strength, offset: .22 }, { opacity: 0 },
+      ], 245, settle + 120);
+    }
     if (a.type === 'steer' && source?.card === a.card) {
       const start = center(source.rect);
       stream(start, hub, a.polarityReversed ? frost : gold, 0, (w / 2 - start[0]) * 0.28, 320);
@@ -339,7 +374,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
         });
       }
     }
-    if (a.swung || (a.snap && !a.shielded)) {
+    if (crossing || (a.snap && !a.shielded)) {
       const opponent = find('.watcher .oe-portrait') || find('.furnace');
       animate(
         opponent,
@@ -362,6 +397,20 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     const button = find('.tiers .' + label);
     if (!button) continue;
     if (deal[key] > before[key]) {
+      if (label === 'SWING' && crossing) {
+        // At discovery the chip is still flying in. Target its resting slot
+        // instead of sampling the zoomed button's transient bounding box.
+        const first = board.classList.contains('firstSwing');
+        const target = at(first ? '.tiers' : '.tiers .SWING');
+        target[0] -= .31 * button.offsetWidth; // Hit the flame emblem, leaving the value clear.
+        const impact = first ? 720 : crossing.impact;
+        const depart = crossing.at + 70;
+        stream(hub, target, gold, depart, -w * .085, (impact - depart) * 1.23);
+        sparks(target, gold, impact, 9, .08, .6);
+        pulse(button, impact);
+        stream(target, multiplier, gold, impact, 12, 235);
+        continue;
+      }
       pulse(button, 180);
       stream(at('.tiers .' + label), multiplier, gold, 155, 9, 300);
       if (label === 'JACKPOT' && a.type === 'flip' && a.swung) {
@@ -545,8 +594,9 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     const draw = (now) => {
       ctx.clearRect(0, 0, w, h);
       let active = false;
+      const elapsed = now - (crossingMotion?.startTime ?? start);
       for (const { delay, duration, paint } of effects) {
-        const t = (now - start - delay) / duration;
+        const t = (elapsed - delay) / duration;
         if (t >= 1) continue;
         active = true;
         if (t < 0) continue;

@@ -37,7 +37,7 @@ function Heroes({profile,frontier,onSelect}){
       <h2>{hero.name}</h2>
       <p>{focus==='warden'?'A large BANK saves a hand slot.':
         focus==='oracle'?'Cross zero with FLIP to see the next card.':
-        'STEER across zero from ±6 or farther to add 3 to the pot.'}
+        'STEER across zero from 6 or farther on either side to add 3 to the pot.'}
         {' '}{hero.limit===1?'Once':'Twice'} per gate.</p>
       <em>{({warden:'“I promised Linn I’d bring the fire home.”',oracle:'“I’ve seen the valley burn. I’ve seen it bloom.”',reaper:'“I know what waits for us in the ash.”'})[focus]}</em>
     </section>
@@ -66,7 +66,7 @@ function Trials({profile,onStart,frontier}){
 }
 
 function Mastery({marks}){
-  const moves={warden:'Guard',oracle:'FLIP',reaper:'±6'};
+  const moves={warden:'Guard',oracle:'FLIP',reaper:'6+'};
   return <aside className="heroMarks" aria-label="Hero mastery">
     <h2>Boss mastery</h2>
     {HEROES.map(hero=>{

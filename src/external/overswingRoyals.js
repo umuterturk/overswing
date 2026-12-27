@@ -10,9 +10,9 @@ export const ROYAL_REWARD_LEVEL=Object.freeze({J:6,Q:13,K:22});
 export const KING_INITIAL_BANK_BONUS=100;
 export const KING_DECAY_PER_MOVE=10;
 export const ROYAL_RULES=Object.freeze({
-  J:{value:11,title:'THE SCOUT',description:'STEER ±11 safely to reveal the next FLIP card.'},
-  Q:{value:12,title:'THE MIRROR',description:'Choose +12 or −12 when you STEER the Queen.'},
-  K:{value:13,title:'THE MELTING CROWN',description:'BANK for up to +100%, losing 10 percentage points each move; or STEER ±13.'}
+  J:{value:11,title:'THE SCOUT',description:'STEER 11 safely to reveal the next FLIP card.'},
+  Q:{value:12,title:'THE MIRROR',description:'The Queen can move 12 left or right.'},
+  K:{value:13,title:'THE MELTING CROWN',description:'BANK for up to +100%, losing 10 percentage points each move. Or STEER 13.'}
 });
 export const isRoyal=id=>Number.isInteger(id)&&id>=40&&id<52;
 export const royalRank=id=>isRoyal(id)?ROYAL_NAMES[Math.floor((id-40)/4)]:null;

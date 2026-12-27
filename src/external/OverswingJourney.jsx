@@ -118,7 +118,7 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
   const banks=run.encounter.engineState.deal.bankCount;
   const tip=banks>=3&&last.finalScore/banks<200?
     'Banking often shrinks your hand. Try chaining two crossings before you bank.':
-    last.snaps>=2?'Near the limit, steer back with an opposite sign before you flip.':
+    last.snaps>=2?'Near the limit, steer toward zero before you flip.':
     'Cross zero with a hand card. Landing exactly on zero resets your multipliers.';
   const reigniting=pendingPurchase==='retry';
   return <main className="forge hall ashes outcome retry">
@@ -336,7 +336,15 @@ function Campaign({fullView,debug,simulation,reset}){
       if(next!==run&&potCrackForAction(next.encounter?.engineState?.lastAction))
         setLossTransition(true);
     }
-    setRun(current=>current?stepJourney(current,{type:'PLAY',action}):current);
+    // The first lesson has no 'keep playing' decision. Secure its reward
+    // now, even if the player closes the app during the score animation.
+    const opensGate = run?.encounter?.pairedOpening && action?.type === 'bank';
+    if (opensGate) setPassing(true);
+    setRun(current => {
+      if (!current) return current;
+      const next = stepJourney(current, {type:'PLAY', action});
+      return opensGate && canFinishGate(next) ? stepJourney(next, {type:'FINISH_GATE'}) : next;
+    });
   };
   useEffect(()=>{
     if(!['bank','snap'].includes(simulation?.action))return;
@@ -385,7 +393,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const skip=()=>{
     if(purchaseLock.current)return;
-    setPassing(true);
+    setPassing(!run.encounter?.pairedOpening);
     setIntroVisible(false);
     setRun(current=>current?stepJourney(current,{type:'SKIP_RELIC'}):current);
   };
@@ -477,7 +485,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const screen=(()=>{
   if(scene)return null;
-  if(passing&&run?.phase==='playing')return <GatePassage level={run.levelNumber}
+  if(passing && (run?.phase==='playing' || (!bankTransition && run?.encounter?.pairedOpening && run.phase==='choosing_relic')))return <GatePassage level={run.levelNumber}
     gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
   if(['codex','heroes','trials'].includes(view))return <Hall sound={sound} view={view} profile={progress}
     frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
@@ -534,7 +542,7 @@ function Campaign({fullView,debug,simulation,reset}){
     (lossTransition&&run.phase==='retry_offer'&&
      potCrackForAction(run.encounter?.engineState?.lastAction)))
     return <div className="oj-shell oj-playing">
-    <OverswingPlay key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
+    <OverswingPlay covered={entering} key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
       onMirror={index=>setRun(current=>stepJourney(current,{type:'MIRROR',index}))}
       onReveal={purchaseReveal} purchasePending={!!pendingPurchase}
       abilityIntro={{frontier,seen:progress.seenScenes,remember}}

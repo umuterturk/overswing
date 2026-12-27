@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {newOverswing,stepOverswing} from '../src/external/engines.js';
 import {
-  multiplierFeedbackForAction,potCrackForAction
+  crossingCue,multiplierFeedbackForAction,potCrackForAction
 } from '../src/external/overswingFeedback.js';
 import {
   audioCueForAction,bonusAudioCuesForAction,BONUS_AUDIO_CUES
@@ -19,6 +19,21 @@ const deal=overrides=>({...base,deal:{...base.deal,
   deck:[4,...base.deal.deck.slice(1)],pos:0,hand:[4,8,12,16],
   pot:[1,2],plays:2,S:0,W:0,flipFactor:1,flipStreak:0,jackpotFactor:1,
   ...overrides}});
+
+test('crossing rewards share a direction-independent clock and scale up to a safe limit',()=>{
+  const steer=(S,card,W=0)=>stepOverswing(deal({S,hand:[card],W}),{type:'steer',index:0}).lastAction;
+  const right=steer(-3,4),left=steer(3,24);
+  const cue=crossingCue(right);
+  assert.deepEqual(crossingCue(left),cue);
+  assert.ok(crossingCue(steer(-1,4)).at<cue.at);
+  assert.ok(cue.at>50&&cue.at+50<cue.impact&&cue.impact<470);
+  assert.ok(crossingCue(steer(3,24,5)).power>cue.power);
+  assert.equal(crossingCue({...right,multiplier:1e8}).power,1);
+  assert.ok(crossingCue(stepOverswing(deal({S:-3}),{type:'flip'}).lastAction));
+  for(const miss of [null,steer(0,4),steer(-5,4),steer(9,4),steer(-9,4),
+    {...right,resetFour:true},{...right,swung:false},{...right,swingTierGained:false},
+    {...right,type:'bank'},{...right,to:0}])assert.equal(crossingCue(miss),null);
+});
 
 test('real JACKPOT FLIP crossing gets the biggest tier effect and fanfare',()=>{
   const result=stepOverswing(deal({S:-3}),{type:'flip'});

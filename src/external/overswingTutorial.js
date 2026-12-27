@@ -17,16 +17,16 @@ export const OVERSWING_TUTORIAL_INTRO=[
 
 // Ten guided actions, using the same fixed deck as the original tutorial.
 export const OVERSWING_TUTORIAL_STEPS=[
-  {type:'flip',title:'FLIP',instruction:'Tap FLIP to reveal +3.',why:'The random card enters the Pot. FLIP ×2.'},
-  {type:'flip',title:'FLIP STREAK',instruction:'FLIP again to reveal +2.',why:'Two FLIPs in a row: FLIP ×3.'},
-  {type:'steer',card:27,title:'SWING',instruction:'Play 8♠ (−8) from your hand: +5 → −3.',why:'You crossed zero: SWING ×2. The card enters the Pot.'},
-  {type:'steer',card:0,title:'STEER COST',instruction:'Play A♥ (+1): −3 → −2.',why:'No crossing: SWING drops to ×1. Card discarded.'},
-  {type:'flip',title:'JACKPOT',instruction:'FLIP +6: −2 → +4.',why:'FLIP crossing: SWING ×2 and JACKPOT ×2. The next crossing makes JACKPOT ×3.'},
+  {type:'flip',title:'FLIP',instruction:'Tap FLIP to move 3 right.',why:'The random card enters the Pot. FLIP ×2.'},
+  {type:'flip',title:'FLIP STREAK',instruction:'FLIP again to move 2 right.',why:'Two FLIPs in a row: FLIP ×3.'},
+  {type:'steer',card:27,title:'SWING',instruction:'Play 8♠ to move 8 left, crossing zero.',why:'You crossed zero: SWING ×2. The card enters the Pot.'},
+  {type:'steer',card:0,title:'STEER COST',instruction:'Play A♥ to move 1 right.',why:'No crossing: SWING drops to ×1. Card discarded.'},
+  {type:'flip',title:'JACKPOT',instruction:'FLIP to move 6 right, crossing zero.',why:'FLIP crossing: SWING ×2 and JACKPOT ×2. The next crossing makes JACKPOT ×3.'},
   {type:'bank',title:'BANK & SCORE',instruction:'Tap BANK to secure your points.',why:'Pot × SWING × FLIP × JACKPOT is added to your score.'},
-  {type:'steer',card:3,title:'NEW POT',instruction:'Play 4♥ (+4).',why:'The first STEER of a new Pot enters the Pot.'},
-  {type:'steer',card:23,title:'ZERO BREAK',instruction:'Play 4♠ (−4): +4 → 0.',why:'Exact zero resets all multipliers to ×1 but preserves the Pot.'},
-  {type:'flip',title:'THE LIMIT',instruction:'FLIP to reveal +8.',why:'Stay between −10 and +10.'},
-  {type:'flip',title:'SNAP',instruction:'FLIP again: +8 → +13.',why:'Outside the limit! The Pot is lost. Tutorial complete.'}
+  {type:'steer',card:3,title:'NEW POT',instruction:'Play 4♥ to move 4 right.',why:'The first STEER of a new Pot enters the Pot.'},
+  {type:'steer',card:23,title:'ZERO BREAK',instruction:'Play 4♠ to move 4 left and land on zero.',why:'Exact zero resets all multipliers to ×1 but preserves the Pot.'},
+  {type:'flip',title:'THE LIMIT',instruction:'FLIP to move 8 right.',why:'Stay within 10 on either side.'},
+  {type:'flip',title:'SNAP',instruction:'FLIP again to move 5 past the 8 on the right.',why:'Outside the limit! The Pot is lost. Tutorial complete.'}
 ];
 
 export function overswingTutorialExpectedAction(deal,stepIndex){

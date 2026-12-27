@@ -1,25 +1,35 @@
+import { targets } from '../external/campaignBalance.js';
 import { newOverswing, overswingPayout, applySwing, signed } from '../external/engines.js';
 
 // Ordinary card IDs, hand first. Keep the seeded order of every other draw.
 const gates = [
-  { target: 60, hand: [4, 29, 15], draws: [12, 3, 32] },
-  { target: 100, hand: [4, 26], draws: [20, 21, 31, 22, 6] },
-  { target: 450, hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
+  // Either order in each pair reaches 8 left, then 3 left. Either last
+  // card crosses for ×2. The smallest pot is 2 + 4, enough to bank 12.
+  { hand: [25, 31], draws: [2, 11, 3, 14] },
+  { hand: [4, 26], draws: [20, 21, 31, 22, 6] },
+  { hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
 ];
 
 export function openingDeal(encounter, index) {
-  const { target, hand, draws } = gates[index];
+  const { hand, draws } = gates[index];
   const { seed, deal } = encounter.engineState;
   const prefix = [...hand, ...draws];
   const deckOverride = [...prefix, ...deal.deck.filter((id) => !prefix.includes(id))];
   const engineState = newOverswing({ seed, deckOverride, initialHandSize: hand.length });
-  return { ...encounter, guided: true, engineState, effectiveTarget: target, snapCount: 0 };
+  // The whole six-slot tray is open, but the first lesson deals in pairs.
+  // Store the format with the encounter so existing three-card saves keep
+  // their own action restrictions, target and refill behavior.
+  const pairedOpening = index === 0;
+  if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
+  return { ...encounter, guided: true, pairedOpening, engineState, effectiveTarget: targets[1][index], snapCount: 0 };
 }
 
-export function openingRules(index) {
+export function openingRules(index, encounter) {
+  const pairs = index === 0 && encounter?.pairedOpening && encounter.engineState.deal.pos < 6;
   return {
     maxFlips: index === 2 ? 8 : null,
-    enableHandRefill: index === 2,
+    enableHandRefill: index === 2 || !!pairs,
+    ...(pairs ? { handRefillSize: 2 } : {}),
     enableSwingFactor: true,
     enableJackpotFactor: index === 2,
     enableResonance: index === 2,
@@ -37,10 +47,11 @@ export function openingActions(run, actions) {
   if (d.T >= effectiveTarget) return actions;
   if (index === 2) return d.flips < 2 && d.plays === d.flips && !d.bankCount
     ? actions.filter(a => a.type === 'flip') : actions;
-  const ready = d.T + overswingPayout(s, openingRules(index)) >= effectiveTarget;
+  const ready = d.T + overswingPayout(s, openingRules(index, encounter)) >= effectiveTarget;
   const allowed = actions.filter((a) => {
     if (ready) return a.type === 'bank';
-    // Start positive, then cross zero with each remaining card.
+    if (encounter.pairedOpening && d.hand.length) return a.type === 'steer';
+    // Gate 2 and previous saves start right and then cross zero.
     if (d.hand.length && !d.flips && d.startingCapacity <= 3) {
       if (a.type !== 'steer') return false;
       const value = signed(d.hand[a.index]);

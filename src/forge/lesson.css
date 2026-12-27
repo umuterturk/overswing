@@ -13,20 +13,8 @@
   display: inline-flex;
   align-items: center;
 }
-.board.beforeHand .tray .prompt {
-  max-width: 100%;
-}
 .board .fan .paper:has(.finger) {
   overflow: visible;
-}
-.board.firstSwing:is(.zoom, .land) .tiers,
-.board.firstSwing:is(.zoom, .land) .math,
-.board.firstSwing:is(.zoom, .land) .tray {
-  position: relative;
-  z-index: 7;
-}
-.board.firstSwing:is(.zoom, .land) footer {
-  z-index: auto;
 }
 .board.firstSwing.zoom .SWING {
   animation: forgeSwing 0.72s both;
@@ -127,23 +115,6 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
 }
 
-.machine:is(.gate1,.beforeHand) .pile .openingHand {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  grid-template-columns: repeat(3,21cqw);
-  gap: 4cqw;
-  justify-content: center;
-  align-items: center;
-}
-.machine:is(.gate1,.beforeHand) .openingHand button.paper:disabled {
-  filter: brightness(.64);
-}
-.machine:is(.gate1,.beforeHand) .openingHand button.paper:enabled {
-  margin: 0;
-  pointer-events: auto;
-  cursor: pointer;
-}
 .machine.flipIntro.zoom footer.solo .flip:disabled {
   animation: slam .72s both;
   filter: none;
@@ -152,22 +123,9 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   animation: heat .43s;
   filter: none;
 }
-.machine:is(.gate1,.beforeHand) .openingHand .paper .finger {
-  top: 38%;
-  left: 70%;
-  width: 10cqw;
-  rotate: 0deg;
-}
-.machine.beforeHand .pile .openingHand {
-  grid-template-columns: repeat(2,21cqw);
-}
 .machine.gate1 footer.solo .bank {
   flex: none;
   width: 49%;
-}
-.machine:is(.firstFactor,.firstJackpot):is(.zoom,.land) :is(.tiers,.math,.tray) {
-  position: relative;
-  z-index: 7;
 }
 .machine:is(.firstFactor,.firstJackpot,.firstSwing).zoom footer .metal {
   animation: none;
@@ -212,6 +170,196 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 .machine.firstJackpot .tiers .JACKPOT {
   position: relative;
 }
-.machine.firstJackpot.zoom::before {
-  background: radial-gradient(ellipse at 50% 45%, transparent, #110008bf);
+
+/* Use the same row of sockets throughout the opening. The instruction sits
+   between the instrument and the hand, clear of both touch targets. */
+.machine.board.guidedSlots .tray {
+  display: flex;
+  justify-content: center;
+  border: 0;
+  margin: 0;
+  box-shadow: none;
+  background: linear-gradient(90deg, transparent, #321b13, transparent);
+}
+.machine.board.guidedSlots .tray .prompt {
+  max-width: 98%;
+  color: #ffe5ad;
+  font: 4.45cqw/1.1 var(--slab);
+  letter-spacing: 0;
+  text-wrap: balance;
+}
+.machine.board.guidedSlots .stack {
+  position: absolute;
+  right: 2%;
+  font: 3cqw/1 var(--slab);
+  color: #e7c292;
+}
+.machine.board.guidedSlots .tray:has(.stack:not(:empty)) .prompt {
+  max-width: 64%;
+}
+.machine.board.guidedSlots .holding {
+  padding: 0 0 1%;
+  font: 3.1cqw/1 var(--slab);
+  color: #d5ad70;
+  letter-spacing: .36cqw;
+}
+.machine.board.guidedSlots .emptySocket {
+  opacity: .55;
+}
+.machine.board.guidedSlots .holding .finger {
+  top: 66%;
+  left: 44%;
+  width: 10.6cqw;
+}
+.machine.board.guidedSlots .fan .paper:disabled {
+  filter: brightness(.59) saturate(.6);
+}
+.machine.board.guidedSlots:not(.ready,.gate3) .fan .paper[disabled]:not(.unsafe) {
+  opacity: 1;
+}
+.machine.guidedSlots .goal > span > span:last-child {
+  color: #ffda80;
+}
+.machine.board[data-lesson]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  background: rgba(6, 4, 10, .76);
+  animation: shade .28s both;
+}
+.machine.board[data-lesson=goal] .goal,
+.machine.board[data-lesson=bank] :is(.goal,.math,footer),
+.machine.board[data-lesson=draw] footer,
+.machine.board:is([data-lesson=swing],[data-lesson=jackpot]) .instrument,
+.machine.board:is([data-lesson=swing],[data-lesson=jackpot],[data-lesson=factor]) :is(.math,.tiers),
+.machine.board[data-lesson] :is(.os8-abilities,.os8-actions):has([data-arriving]) {
+  position: relative;
+  z-index: 7;
+}
+.machine.board[data-lesson] :is(.os8-abilities,.os8-actions):has([data-arriving]) button:not([data-arriving]),
+.machine.board[data-lesson=factor] .tiers button:not(.FLIP),
+.machine.board[data-lesson=jackpot] .tiers button:not(.JACKPOT) {
+  opacity: .27;
+}
+.machine.board[data-lesson] footer .metal:disabled {
+  opacity: 1;
+  filter: none;
+}
+.machine.board[data-lesson=goal] .goal {
+  transform: translateY(3cqw) scale(1.24);
+  animation: showObjective 2s ease-out both;
+}
+.machine.board[data-lesson=goal] .goal > span > span:last-child,
+.machine.board[data-lesson=bank] .goal > span > span:last-child {
+  color: #ffea95;
+  text-shadow: 0 0 1cqw #ff9100, 0 0 3cqw #ff6a00;
+}
+.machine.board:is([data-lesson=bank],[data-lesson=goal]) .goal {
+  border-color: #ffe598;
+  box-shadow: inset 0 0 2cqw #ffae3433, 0 0 3cqw #ff7b0088;
+}
+@keyframes showObjective {
+  0%,100% { transform: none; }
+  14%,87% { transform: translateY(3cqw) scale(1.24); }
+}
+.machine.board .goalCaption,
+.lessonPause .lessonCaption {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 94cqw;
+  padding: 3cqw 3.5cqw;
+  font: 5cqw/1.18 var(--slab);
+  text-wrap: balance;
+  color: #ffefc9;
+  text-align: center;
+  text-shadow: 0 .35cqw #240b08;
+  background: radial-gradient(ellipse at top, #592616f7, #1f0c0bfc 80%);
+  border-block: .45cqw solid #d49342;
+  box-shadow: 0 1cqw 4cqw #0009, inset 0 0 0 .55cqw #481811;
+  clip-path: polygon(0 50%, 3% 0, 97% 0, 100% 50%, 97% 100%, 3% 100%);
+}
+.machine.board .goalCaption {
+  z-index: 8;
+  top: 12%;
+  animation: objectiveCaption 2s ease both;
+}
+.goalCaption strong { color: #ffdd76; font-weight: inherit; }
+@keyframes objectiveCaption {
+  0%,100% {opacity:0}
+  12%,90% {opacity:1}
+}
+.machine.board .lessonPause {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.lessonPause::backdrop { background: transparent; }
+.machine.board .lessonPause button {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  outline-offset: -4px;
+  touch-action: manipulation;
+  transform: none;
+  filter: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.lessonPause .lessonCaption {
+  top: 50%;
+  translate: 0 min(34cqw, 17dvh);
+  animation: revealWords .21s .51s both;
+}
+.machine.board.land .lessonCaption,
+.machine.board.done .lessonCaption { animation: none; }
+.lessonPause small {
+  display: block;
+  margin-top: 1.6cqw;
+  color: #ffca73;
+  font: 3.15cqw/1 var(--slab);
+  letter-spacing: .27cqw;
+}
+@keyframes revealWords {
+  from { opacity: 0; translate: 0 min(36cqw, 19dvh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .machine.board[data-lesson]::before { animation: none; }
+  .machine.board[data-lesson=goal] .goal { transform: none; }
+  .guidedSlots .finger:before { display: none; }
+}
+
+/* A played card travels from its socket to the pot or off the right edge.
+   Keep the face at hand scale so it cannot hide the needle crossing zero. */
+body:has(.guidedSlots) .os8-steer-flight:is(.os8-flip-flight-pot,.os8-flip-flight-discard) {
+  animation: socketToTray .41s cubic-bezier(.26,.68,.34,1) both;
+}
+@keyframes socketToTray {
+  from { transform: translate3d(var(--flip-start-x),var(--flip-start-y),0) scale(var(--hand-scale,.68)); }
+  56% { opacity: 1; }
+  to { transform: translate3d(var(--flip-end-x),var(--flip-end-y),0) rotate(7deg) scale(.18); opacity: 0; }
+}
+.machine.board.guidedSlots .holding[data-dealing] .fan button.paper:not(.unsafe) {
+  filter: none;
+}
+.bankSpark {
+  color: #ffde8c;
+  font: 25px/1 serif;
+  text-shadow: 0 0 4px #ff8a00, 0 0 8px #ffcc00;
+}
+.machine.board .lessonPause button:focus-visible {
+  outline: none;
+}
+.lessonPause button:focus-visible .lessonCaption {
+  border-color: #ffe7ae;
 }

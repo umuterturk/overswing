@@ -4,7 +4,7 @@ import {campaignNextLevel} from '../external/overswingCampaign.js';
 export const rites={
   warden:{price:0,power:'Guardian',trigger:'BANK usually costs a hand slot. At 200+, the Warden saves it.',benefit:'Save one slot',sound:'forgeHit'},
   oracle:{price:6000,power:'Foresight',trigger:'Cross zero with FLIP to see the next card.',benefit:'Reveal the next card',sound:'foresight'},
-  reaper:{price:12000,power:'Harvest',trigger:'STEER across zero from +6 or higher, or −6 or lower.',benefit:'Pot +3',sound:'harvest'}
+  reaper:{price:12000,power:'Harvest',trigger:'STEER across zero from 6 or farther on either side.',benefit:'Pot +3',sound:'harvest'}
 };
 
 // Before recruitment, every hero at the frontier was already playable.

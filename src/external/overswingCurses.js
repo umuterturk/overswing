@@ -69,7 +69,7 @@ export function curseView(d, rules) {
 
 export function bossCue(view) {
   switch(view.id){
-    case 'four': return '±4 → ×1';
+    case 'four': return '4 = ×1';
     case 'press': return view.right===6 ? 'WALLS SET' : 'WALLS IN '+(3-view.moves%3);
     case 'bell': return view.flipsUntilBell===1 ? 'FLIP RESETS' : 'BELL IN '+view.flipsUntilBell;
     case 'hunger': return 'NO ROYALS';
@@ -114,7 +114,7 @@ export function curseAfter(d, a) {
 export const clockExpired = d => d.curse?.id === 'clock' && d.curse.moves >= 22;
 
 export function rangeLabel({left,right}) {
-  return -left===right ? '±'+right : '−'+(-left)+' / +'+right;
+  return -left===right ? '←'+right+'→' : '←'+(-left)+' / '+right+'→';
 }
 export const nearEdge = (view,n) => n<=view.left+2 || n>=view.right-2;
 export const dialExtent = (view,limit) => view.id==='scale' ? view.right : limit;

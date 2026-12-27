@@ -1,0 +1,86 @@
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {reduced, useArrival} from './Effects.jsx';
+
+const messages = {
+  swing: 'Cross zero. Boost your multiplier.',
+  bank: 'Bank your points to open the gate.',
+  draw: 'Flip to play a card from the deck.',
+  factor: 'Flip on the same side to build your multiplier.',
+  jackpot: 'Flip across zero to boost Jackpot.',
+  deck: 'Reveal the cards left in the deck.',
+  summon: 'Summon a Royal into an empty slot.',
+  shield: 'Shield saves your pot and multipliers on the next snap.',
+  shuffle: 'Trade your ordinary cards for a fresh hand.',
+  polarity: 'Reverse a card’s direction and play it.',
+};
+
+// One board mounts per gate. A restored position keeps its playable state
+// without re-staging an impact. The fifth move earns two lessons in order.
+export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
+  const [goal, showGoal] = useState(firstDeal);
+  useEffect(() => {
+    if (!goal || covered) return;
+    const timer = setTimeout(() => showGoal(false), 2000);
+    return () => clearTimeout(timer);
+  }, [goal, covered]);
+  const [seen, setSeen] = useState(() => new Set([step, bankReady && 'bank']));
+  const id = step && step !== 'banked' && !seen.has(step) ? step :
+    bankReady && !seen.has('bank') ? 'bank' : null;
+  const stage = useArrival(id, sound);
+  return {
+    goal, id, stage,
+    advance: () => setSeen(previous => new Set([...previous, id])),
+  };
+}
+
+// Let the full-screen native dialog absorb the tap (including keyboard and
+// back-button dismissal). No tap may also play the control underneath it.
+export function LessonPause({id, stage, advance}) {
+  const ref = useRef(null);
+  const ready = stage === 'done';
+  useLayoutEffect(() => {
+    const modal = ref.current;
+    modal.showModal();
+    return () => modal.close();
+  }, []);
+  return <dialog className="lessonPause" ref={ref} aria-label={messages[id]}
+    onCancel={event => {event.preventDefault(); if (ready) advance();}}>
+    <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
+      <span className="lessonCaption">
+        {messages[id]}
+        <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
+      </span>
+    </button>
+  </dialog>;
+}
+
+// Deal into fixed sockets. Picking the left card must never move the right
+// card into its place. The next pair follows the outgoing card's flight.
+export function usePairDeal(handRef, pair, covered, sound) {
+  const audio = useRef(sound);
+  audio.current = sound;
+  const [settled, settle] = useState(pair === 1 ? 0 : pair);
+  const dealing = !!pair && !covered && pair !== settled && !reduced();
+  useLayoutEffect(() => {
+    if (!dealing) return;
+    const timers = [];
+    const delay = pair > 1 ? 245 : 0;
+    const cards = Array.from(handRef.current.querySelectorAll('button.paper'));
+    const motions = cards.map((card, index) => {
+      const start = delay + index * 90;
+      timers.push(setTimeout(() => audio.current.play({type:'dealCard', index}), start));
+      return card.animate([
+        {transform:'translate(180%, -25%) rotate(12deg) scale(.87)', opacity:0},
+        {opacity:1, offset:.34},
+        {transform:'translateY(-3%) rotate(-2deg)', offset:.78},
+        {transform:'none', opacity:1},
+      ], {duration:325, delay:start, easing:'cubic-bezier(.2,.7,.3,1)', fill:'backwards'});
+    });
+    timers.push(setTimeout(() => settle(pair), delay + 420));
+    return () => {
+      motions.forEach(motion => motion.cancel());
+      timers.forEach(clearTimeout);
+    };
+  }, [dealing, handRef, pair]);
+  return dealing;
+}

@@ -83,9 +83,9 @@ async function check(browser,width,height){
   try{
     await page.goto(base+'?level=1');
     await tap('.cover .play');
-    for(const id of [4,29,15])await tap('.openingHand [data-hand-card="'+id+'"]:enabled');
+    for(const id of [25,31,2,11,3])await tap('.holding .fan [data-hand-card="'+id+'"]:enabled');
+    for(const id of ['swing','bank'])await tap('.board[data-lesson="'+id+'"] .lessonPause button[aria-disabled=false]');
     await tap('.board .bank');
-    await tap('.claimGate');
     await visible('.result');
     await capture('gate');
     await tap('.result button.metal');

@@ -10,7 +10,7 @@ export const HEROES=Object.freeze([
     description:'Each gate, your first 2 FLIP crossings reveal the next card.',
     matches:a=>a.type==='flip'&&a.swung},
   {id:'reaper',name:'Reaper',unlockLevel:21,limit:2,amount:25,
-    description:'Each gate, your first 2 STEER crossings from ±6 or farther each add 3 to the pot.',
+    description:'Each gate, your first 2 STEER crossings from 6 or farther on either side each add 3 to the pot.',
     matches:a=>a.type==='steer'&&a.swung&&Math.abs(a.from)>=6}
 ].map(Object.freeze));
 export const heroFor=id=>HEROES.find(h=>h.id===id)||HEROES[0];
@@ -40,7 +40,7 @@ const discard=a=>safe(a)&&a.destination==='discard';
 const bindings=[
   null,null, // Level 1 is the scripted lesson
   ['Cold Spark',goal=>`First crossing cuts the goal by ${goal(-45)}.`,1,a=>a.swung&&-45],
-  ['Horns',goal=>`First 2 crossings from ±5 or farther cut the goal by ${goal(-40)} each.`,2,
+  ['Horns',goal=>`First 2 crossings from 5 or farther on either side cut the goal by ${goal(-40)} each.`,2,
     a=>a.swung&&Math.abs(a.from)>=5&&-40],
   ['Kindling',goal=>`First 3 safe FLIPs in a row cut the goal by ${goal(-90)}.`,1,
     (a,b,s)=>s.flips===3&&-90],
@@ -48,25 +48,25 @@ const bindings=[
     a=>isBank(a)&&((a.plain??a.points)<200?50:-50)],
   ['Bone Pile',goal=>`First 3 discarded STEERs without a SNAP raise the goal by ${goal(25)} each.`,3,a=>discard(a)&&25],
   ['Loose Link',goal=>`First Zero Break cuts the goal by ${goal(-120)}.`,1,a=>a.zeroBreak&&-120],
-  ['Red Bet',goal=>`First 3 safe FLIPs landing above zero each raise the goal by ${goal(35)}.`,3,
+  ['Red Bet',goal=>`First 3 safe FLIPs landing right of zero each raise the goal by ${goal(35)}.`,3,
     a=>a.type==='flip'&&safe(a)&&a.to>0&&35],
   ['Hoard',goal=>`Your second BANK cuts the goal by ${goal(-120)}.`,1,(a,b)=>isBank(a)&&b.bankCount===1&&-120],
-  ['Hot Iron',goal=>`First 3 safe landings at ±8 or farther raise the goal by ${goal(40)} each.`,3,
+  ['Hot Iron',goal=>`First 3 safe landings at 8 or farther on either side raise the goal by ${goal(40)} each.`,3,
     a=>safe(a)&&Math.abs(a.to)>=8&&40],
   ['The Blade',goal=>`Cross twice in a row to cut the goal by ${goal(-60)}. Twice per gate.`,2,
     (a,b,s)=>s.crosses>0&&s.crosses%2===0&&-60],
-  ['Ash Crown',goal=>`First 3 BANKs from below zero raise the goal by ${goal(50)} each.`,3,
+  ['Ash Crown',goal=>`First 3 BANKs from left of zero raise the goal by ${goal(50)} each.`,3,
     (a,b)=>isBank(a)&&b.S<0&&50],
 
-  ['Dive',goal=>`First 3 crossings to negative positions cut the goal by ${goal(-45)} each.`,3,a=>a.swung&&a.to<0&&-45],
+  ['Dive',goal=>`First 3 crossings to the left cut the goal by ${goal(-45)} each.`,3,a=>a.swung&&a.to<0&&-45],
   ['Undertow',goal=>`Every third FLIP raises the goal by ${goal(35)}, up to 5 times.`,5,
     (a,b)=>a.type==='flip'&&(b.flips+1)%3===0&&35],
   ['Death Knell',goal=>`Land on zero twice to cut the goal by ${goal(-180)}.`,1,
     (a,b,s)=>a.zeroBreak&&s.zeros===2&&-180],
   ['Harmony',goal=>`First 2 Resonance matches each cut the goal by ${goal(-80)}.`,2,a=>a.resonanceGained>0&&-80],
-  ['Blue Veil',goal=>`First 3 safe landings at ±1 raise the goal by ${goal(45)} each.`,3,
+  ['Blue Veil',goal=>`First 3 safe landings at 1 on either side raise the goal by ${goal(45)} each.`,3,
     a=>safe(a)&&Math.abs(a.to)===1&&45],
-  ['Riptide',goal=>`First 3 crossings from ±6 or farther cut the goal by ${goal(-55)} each.`,3,a=>deep(a)&&-55],
+  ['Riptide',goal=>`First 3 crossings from 6 or farther on either side cut the goal by ${goal(-55)} each.`,3,a=>deep(a)&&-55],
 
   ['Blood Trail',goal=>`First 3 back-to-back FLIPs raise the goal by ${goal(40)} each.`,3,
     (a,b,s)=>a.type==='flip'&&s.previous==='flip'&&40],
@@ -89,7 +89,7 @@ const bindings=[
     a=>a.swung&&a.from===-a.to&&-95],
   ['Carrion',goal=>`Every third discarded STEER without a SNAP adds ${goal(80)} to the goal. Twice per gate.`,2,
     (a,b,s)=>discard(a)&&s.discards%3===0&&80],
-  ['Red Throne',goal=>`First 3 nonzero BANKs change the goal by −${goal(-60)} above zero or +${goal(60)} below.`,3,
+  ['Red Throne',goal=>`First 3 nonzero BANKs change the goal by −${goal(-60)} on the right or +${goal(60)} on the left.`,3,
     (a,b)=>isBank(a)&&b.S!==0&&-60*Math.sign(b.S)],
   ['Final Toll',goal=>`First 4 crossings change the goal by −${goal(-75)} each. Repeat the same crossing type for +${goal(50)} instead.`,4,
     (a,b,s)=>a.swung&&(s.lastCross===a.type?50:-75)]

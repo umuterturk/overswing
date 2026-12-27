@@ -1,4 +1,5 @@
 import React from 'react';
+import {arrowPath} from './direction.js';
 import {label, signed, suit} from '../external/engines.js';
 import {royalRank} from '../external/overswingRoyals.js';
 
@@ -10,11 +11,16 @@ export const suits = [
 ];
 
 // A single coordinate system keeps the indices clear of the value at every size.
-export function CardFace({id, compact = false}) {
+export function CardFace({id, compact = false, reversed = false}) {
   const isQueen = royalRank(id) === 'Q';
   const rank = isQueen ? 'Q' : label(id).slice(0, -1);
   const number = signed(id);
-  const value = isQueen ? '±12' : (number > 0 ? '+' : '−') + Math.abs(number);
+  const value = Math.abs(number);
+  const side = isQueen ? 0 : Math.sign(reversed ? -number : number);
+  const middle = compact ? 40 : 70;
+  const wide = value >= 10;
+  const arrowSize = isQueen ? .53 : wide ? .81 : 1;
+  const arrowX = isQueen ? 33 : wide ? 26 : 19;
   const ink = isQueen ? '#542754' : suit(id) < 2 ? '#ae171c' : '#211b1c';
   // Keep the same upright rank-then-suit order, with a 10-unit right inset.
   const suitX = rank === '10' ? 44 : 32;
@@ -29,8 +35,12 @@ export function CardFace({id, compact = false}) {
   return (
     <svg className="cardFace" aria-hidden="true" viewBox={compact ? '0 0 100 80' : '0 0 100 140'} fill={ink}>
       {!compact && index}
-      <text x="50" y={compact ? 40 : 70} dy=".34em" textAnchor="middle"
-        fontSize={value.length > 2 ? 40 : 50}>{value}</text>
+      {(isQueen ? [-1, 1] : [side]).map(dir => (
+        <path key={dir} d={arrowPath} className="moveArrow"
+          transform={`translate(${50 + dir * arrowX} ${middle}) scale(${dir * arrowSize} ${arrowSize})`}/>
+      ))}
+      <text x={50 - side * (wide ? 19 : 23)} y={middle} dy=".34em" textAnchor="middle"
+        fontSize={isQueen ? 36 : wide ? 40 : 52}>{value}</text>
       {!compact && <g transform={`translate(${rightOffset} 96)`}>{index}</g>}
     </svg>
   );

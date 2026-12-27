@@ -2,7 +2,7 @@ import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {reduced, useArrival} from './Effects.jsx';
 
 export const lessonMessages = {
-  swing: 'Cross zero. Boost your multiplier.',
+  swing: 'Cross zero. Swing multiplies your pot.',
   draw: 'Tap Flip to draw a card from the deck.',
   factor: 'Safe Flips on the same side build your multiplier.',
   jackpot: 'Crossing zero with Flip boosts Jackpot.',
@@ -73,7 +73,7 @@ export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
 
 // Let the full-screen native dialog absorb the tap (including keyboard and
 // back-button dismissal). No tap may also play the control underneath it.
-export function LessonPause({id, stage, advance, children}) {
+export function LessonPause({id, stage, advance, children, message = lessonMessages[id]}) {
   const ref = useRef(null);
   const ready = stage === 'done';
   useLayoutEffect(() => {
@@ -81,16 +81,48 @@ export function LessonPause({id, stage, advance, children}) {
     modal.showModal();
     return () => modal.close();
   }, []);
-  return <dialog className="lessonPause" ref={ref} aria-label={lessonMessages[id]}
+  return <dialog className="lessonPause" ref={ref} aria-label={message}
     onCancel={event => {event.preventDefault(); if (ready) advance();}}>
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
       <span className="lessonCaption">
-        {lessonMessages[id]}
+        {message}
         {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
       </span>
     </button>
   </dialog>;
+}
+
+// Reuse the first Jackpot pause. Both lines read the resolved deal, so this
+// illustration never changes the payout or dispatches an extra Bank action.
+export function JackpotLesson({lesson, factors, equation, multiplier, pot, payout}) {
+  const copy = useRef(null);
+  const [complete, setComplete] = useState(reduced);
+  useEffect(() => {
+    if (reduced() || !copy.current.animate) { setComplete(true); return; }
+    const numeral = copy.current;
+    const target = numeral.closest('.board').querySelector('.math > span:nth-child(2)');
+    const from = numeral.getBoundingClientRect(), to = target.getBoundingClientRect();
+    const x = to.left + to.width / 2 - from.left - from.width / 2;
+    const y = to.top + to.height / 2 - from.top - from.height / 2;
+    const flight = numeral.animate([
+      {opacity: 0, transform: 'none'},
+      {opacity: 1, offset: .2},
+      {opacity: 1, offset: .82},
+      {opacity: 0, transform: 'translate('+x+'px,'+y+'px) scale(1.15)'},
+    ], {duration: 350, delay: 1370, easing: 'ease-in-out'});
+    const timer = setTimeout(() => setComplete(true), 2200);
+    return () => { clearTimeout(timer); flight.cancel(); };
+  }, []);
+  return <LessonPause {...lesson} stage={complete ? lesson.stage : null}
+    message="Your Flip crossed zero. Swing and Jackpot both grew.">
+    <span className="openingProduct" role="img"
+      aria-label={equation+'. Pot '+pot+' times '+multiplier+' equals '+payout+' points to bank.'}>
+      <strong>MULTIPLIER</strong>
+      {factors.map(([title, n], i) => <span key={title}>{i > 0 && '×'}<b>{n}</b></span>)}
+      <span>=<b>{multiplier}<i ref={copy} data-value={multiplier} aria-hidden="true"/></b></span>
+    </span>
+  </LessonPause>;
 }
 
 // Deal into fixed sockets. Picking the left card must never move the right

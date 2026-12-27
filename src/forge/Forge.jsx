@@ -26,7 +26,7 @@ import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
 
-import { DirectionCue, DirectionText, LessonPause, lessonMessages, useOpeningLesson, useOpeningDeal } from './Lesson.jsx';
+import { DirectionCue, DirectionText, JackpotLesson, LessonPause, lessonMessages, useOpeningLesson, useOpeningDeal } from './Lesson.jsx';
 import './lesson.css';
 import './combos.css';
 
@@ -132,10 +132,11 @@ export function ForgeBoard({
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
   useBossRite(board,run,sound);
   const factors = [
-    ['SWING', d.W + 1, 'Cross zero without landing on it.'],
-    ['FLIP', d.flipFactor, lessonMessages.factor],
-    ['JACKPOT', d.jackpotFactor, lessonMessages.jackpot],
-  ];
+    ['SWING', d.W + 1, 'Cross zero without landing on it.', gate > 1 || d.W > 0],
+    ['FLIP', d.flipFactor, lessonMessages.factor, gate === 3 || d.flips > 0],
+    ['JACKPOT', d.jackpotFactor, lessonMessages.jackpot,
+      gate === 3 && (d.jackpotFactor > 1 || d.flips > 2 || d.bankCount > 0)],
+  ].filter(([, , , revealed]) => !run.opening || revealed);
   const flipsLeft = rules.maxFlips == null ? null : Math.max(0, rules.maxFlips - d.flips);
   const cleared = d.T >= goal && run.phase === 'playing';
   const guided = !cleared && run.opening && run.encounter.guided;
@@ -144,6 +145,9 @@ export function ForgeBoard({
   const paired = !!run.encounter.pairedOpening;
   const returnSwing = paired && run.encounter.returnSwing;
   const slots = run.opening && run.encounter.guided;
+  const equation = slots && factors.length > 1
+    ? factors.map(([title, n]) => title+' '+n).join(' times ')+' equals '+multiplier
+    : undefined;
   const teachingFlip = guided && run.encounter.twoFlipOpening && !d.bankCount;
   const fixedHand = teachingFlip && d.startingCapacity > 2;
   const beforeHand = gate === 2 && d.startingCapacity === 2;
@@ -167,6 +171,10 @@ export function ForgeBoard({
   const flipIntro = step === 'draw';
   const factorIntro = step === 'factor';
   const jackpotIntro = step === 'jackpot';
+  const showingProduct = lesson.id === 'jackpot';
+  const revealingFactor = (swingIntro || factorIntro || jackpotIntro) && locked;
+  const multiplierDelay = showingProduct ? 1290 : revealingFactor ? 720 : level === 1 ? 110 : 50;
+  const pointsDelay = showingProduct ? 1700 : revealingFactor ? 845 : level === 1 ? 220 : 100;
   const impactTarget = swingIntro ? '.tiers .SWING' : flipIntro ? 'footer .flip' :
     factorIntro ? '.tiers .FLIP' : jackpotIntro ? '.tiers .JACKPOT' : 'footer .bank';
   const potOnly = choosing && gate === 1 && !d.W;
@@ -391,38 +399,38 @@ export function ForgeBoard({
         <Score
           value={multiplier}
           emphasis={level === 1}
-          delay={(swingIntro || factorIntro || jackpotIntro) && locked ? 720 : level === 1 ? 110 : 50}
+          delay={multiplierDelay}
         >
           <small>MULTIPLIER</small>
         </Score>
         {rules.comboLevel?'›':'='}
-        <Score value={rules.balance71?payout:rules.comboLevel?(quote.plain??0):pot * multiplier} emphasis={level === 1} delay={(swingIntro || factorIntro || jackpotIntro) && locked ? 845 : level === 1 ? 220 : 100}>
+        <Score value={rules.balance71?payout:rules.comboLevel?(quote.plain??0):pot * multiplier} emphasis={level === 1}
+          delay={pointsDelay}>
           <small>{rules.balance71||slots?'POINTS':rules.comboLevel?<><Coin/> GOLD</>:'PAYOUT'}</small>
         </Score>
       </div>
-      <div className="tiers">
+      <div className="tiers" data-equation={equation && true}
+        role={equation ? 'group' : undefined} aria-label={equation}>
         {teachingPosition && last?.type === 'steer' &&
           <div className="moveResult" key={last.card} role="status">
             <b ref={refs.cards} data-red={signed(last.card)>0 || undefined}>{label(last.card)}</b>
             {last.destination === 'pot' ? ' starts your pot.' : ' moves the pin only.'}
           </div>}
-        {factors.map(
-          ([title, n, help], i) =>
-            ((!run.opening || (i === 0 && (gate > 1 || d.W > 0)) ||
-              (i === 1 && (gate === 3 || d.flips > 0)) ||
-              (i === 2 && gate === 3 && (d.jackpotFactor > 1 || d.flips > 2 || d.bankCount > 0)))) && (
-              <button
-                key={title + n}
-                className={title + (n > 1 ? ' gained' : '')}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDetail(detail === help ? '' : help);
-                }}
-              >
-                {title} <span>×{n}</span>
-              </button>
-            ),
-        )}
+        {factors.map(([title, n, help], i) => (
+          <React.Fragment key={title}>
+            {equation && i > 0 && <i aria-hidden="true">×</i>}
+            <button
+              key={title + n}
+              className={title + (n > 1 ? ' gained' : '')}
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetail(detail === help ? '' : help);
+              }}
+            >
+              {title} <span>{equation ? null : '×'}{n}</span>
+            </button>
+          </React.Fragment>
+        ))}
         {detail && !reveal.id && <aside role="status">{detail}</aside>}
       </div>
       <section className="tray" ref={refs.pot}>
@@ -553,7 +561,9 @@ export function ForgeBoard({
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
       {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection}/>}
-      {(abilityLesson?.id || pause) && <LessonPause key={reveal.id} {...reveal}>
+      {showingProduct ? <JackpotLesson lesson={lesson} factors={factors} equation={equation}
+        multiplier={multiplier} pot={pot} payout={payout} /> :
+      (abilityLesson?.id || pause) && <LessonPause key={reveal.id} {...reveal}>
         {paired && swingIntro && <span className="potBreakdown">
           {d.pot.map(id => label(id)).join(' + ')} = {pot} in the pot
         </span>}

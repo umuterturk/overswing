@@ -231,6 +231,20 @@ try {
       if(selector.includes('claimGate'))await page.evaluate(()=>Promise.all(document.querySelector('.gateChoice').getAnimations().map(a=>a.finished)));
       await page.tap(selector);
     };
+    const checkEquation = async (values, multiplier)=>{
+      const actual=await page.$eval('.tiers[data-equation]',row=>({
+        factors:[...row.querySelectorAll('button')].map(button=>[
+          button.childNodes[0].textContent.trim(), Number(button.querySelector('span').textContent),
+          getComputedStyle(button).opacity, button.scrollWidth<=button.clientWidth+1,
+        ]),
+        operators:[...row.querySelectorAll(':scope > i')].map(el=>el.textContent),
+        label:row.getAttribute('aria-label'),
+      }));
+      const names=['SWING','FLIP','JACKPOT'];
+      assert.deepEqual(actual.factors,values.map((v,i)=>[names[i],v,'1',true]));
+      assert.deepEqual(actual.operators,values.slice(1).map(()=>'×'));
+      assert.equal(actual.label,values.map((v,i)=>names[i]+' '+v).join(' times ')+' equals '+multiplier);
+    };
     const dismiss = async (id,words)=>{
       const host='.board[data-lesson="'+id+'"]';
       const button=host+' .lessonPause[open] button[aria-disabled=false]';
@@ -239,6 +253,24 @@ try {
       if(!reduced)assert.ok(await page.evaluate(key=>window.impacts.includes(key),id));
       assert.equal(await page.$eval(host,el=>getComputedStyle(el).opacity),'1','Board must stay visible after impact');
       const before=await save();
+      if(id==='jackpot'){
+        await checkEquation([2,2,2],8);
+        const recap=await page.$eval('.openingProduct',row=>{
+          const panel=row.closest('.lessonCaption').getBoundingClientRect();
+          const tiers=document.querySelector('.tiers').getBoundingClientRect();
+          const bank=document.querySelector('footer .bank');
+          return {
+            equation:row.textContent, spoken:row.getAttribute('aria-label'),
+            values:[...document.querySelectorAll('.math > span')].map(el=>Number(el.lastChild.textContent)),
+            bank:bank.querySelector('span').textContent.trim(), locked:bank.disabled,
+            clear:panel.top>=tiers.bottom && panel.bottom<=bank.getBoundingClientRect().top &&
+              panel.left>=0 && panel.right<=innerWidth,
+          };
+        });
+        assert.deepEqual(recap,{equation:'MULTIPLIER2×2×2=8',
+          spoken:'SWING 2 times FLIP 2 times JACKPOT 2 equals 8. Pot 10 times 8 equals 80 points to bank.',
+          values:[10,8,80],bank:'✦ +80',locked:true,clear:true});
+      }
       await shot(id+'-pause');
       // Dismiss over a real control to catch click-through and double actions.
       await page.touchscreen.tap(width/2,Math.floor(height*.9));
@@ -349,6 +381,7 @@ try {
       }
     }
     await page.waitForSelector('.firstSwing .lessonPause');
+    assert.equal(await page.$('.tiers[data-equation],.openingProduct'),null);
     assert.equal(await page.$('.bank'),null);
     assert.equal((await save()).encounter.engineState.deal.W,1);
     assert.equal(await page.$('.pinPosition,.moveResult'),null);
@@ -452,6 +485,7 @@ try {
         assert.equal(await page.$('.tiers .FLIP'),null);
       }else{
         await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');
+        await checkEquation([1,2],2);
         assert.match(await page.$eval('.math',el=>el.getAttribute('aria-label')),/Pot 4, multiplier 2, gross payout 8,/);
       }
       await shot(step);
@@ -483,6 +517,7 @@ try {
     await checkKept();
     assert.equal(await page.$('.gate2 .flip:enabled,.lessonPause,.tiers .JACKPOT'),null);
     await checkBank();
+    await checkEquation([1,3],3);
     assert.match(await page.$eval('.math',el=>el.getAttribute('aria-label')),/Pot 8, multiplier 3, gross payout 24,/);
     await shot('gate2-bank');
     await tap('.bank:enabled');
@@ -515,9 +550,23 @@ try {
     assert.equal(await page.$('.gate3 .fan .good,.gate3 .fan button:enabled'),null);
     await shot('chance');
     await tap('.gate3 .flip:enabled');
-    await dismiss('jackpot',/Crossing zero with Flip boosts Jackpot\./);
+    await page.waitForSelector('.lessonPause[open] .openingProduct');
+    if(!reduced){
+      await page.waitForFunction(()=>document.querySelector('.openingProduct i').getAnimations().length>0);
+      await page.touchscreen.tap(width*.7,height*.92);
+      assert.ok(await page.$('.lessonPause[open] .openingProduct'),'A rapid tap skipped the calculation');
+    }else assert.equal(await page.$eval('.openingProduct',el=>el.getAnimations({subtree:true}).length),0);
+    await dismiss('jackpot',/Your Flip crossed zero\. Swing and Jackpot both grew\./);
     await page.waitForSelector('.firstJackpot .JACKPOT');
     await page.waitForSelector('.gate3 .bank:enabled');
+    if(width===390){
+      const resolved=await save();
+      await page.reload();
+      await page.waitForSelector('.gate3 .bank:enabled');
+      assert.deepEqual(await save(),resolved);
+      assert.equal(await page.$('.lessonPause,.openingProduct'),null);
+      await checkEquation([2,2,2],8);
+    }
     await shot('jackpot');
     await tap('.tiers .JACKPOT');
     assert.equal(await page.$eval('.tiers aside',el=>el.textContent),'Crossing zero with Flip boosts Jackpot.');
@@ -527,7 +576,11 @@ try {
     const black=width===320 ? 23 : 34;
     assert.deepEqual(await page.$$eval('.gate3 .fan .good:enabled',
       els=>els.map(el=>Number(el.dataset.handCard))),[6,15]);
-    for(const id of [firstRed,black,lastRed])await tap('.fan [data-hand-card="'+id+'"]:enabled');
+    await tap('.fan [data-hand-card="'+firstRed+'"]:enabled');
+    await page.waitForSelector('.gate3 .bank:enabled');
+    await checkEquation([3,2,2],12);
+    assert.equal(await page.$('.lessonPause,.openingProduct'),null);
+    for(const id of [black,lastRed])await tap('.fan [data-hand-card="'+id+'"]:enabled');
     await tap('.gate3 .bank:enabled');
     await page.waitForSelector('.gateChoice[open]');
     const banked=await save();

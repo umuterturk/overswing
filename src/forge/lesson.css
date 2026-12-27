@@ -498,3 +498,137 @@ body:has(.guidedSlots) .os8-steer-flight:is(.os8-flip-flight-pot,.os8-flip-fligh
 .lessonPause button:focus-visible .lessonCaption {
   border-color: #ffe7ae;
 }
+
+/* Only the guided gates join the revealed factors. Keep each engraved
+   control tappable, with one multiplication sign between neighboring values. */
+.machine.board.guidedSlots .tiers[data-equation] {
+  gap: 0;
+}
+.machine.board.guidedSlots {
+  --swing-ink: #ffb274;
+  --flip-ink: #e3b6ff;
+  --jackpot-ink: #ffda6c;
+}
+.machine.board.guidedSlots .tiers[data-equation] button {
+  flex: 0 0 29.4%;
+  min-width: 0;
+  padding: 0 0 0 10%;
+  font-size: 3.25cqw;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .9cqw;
+}
+.machine.board.guidedSlots .tiers[data-equation] .JACKPOT {
+  font-size: 3cqw;
+}
+.machine.board.guidedSlots .tiers[data-equation] button span {
+  font-size: 4.4cqw;
+  line-height: .9;
+}
+.guidedSlots .tiers[data-equation] .SWING span { color: var(--swing-ink); }
+.guidedSlots .tiers[data-equation] .FLIP span { color: var(--flip-ink); }
+.guidedSlots .tiers[data-equation] .JACKPOT span { color: var(--jackpot-ink); }
+.guidedSlots .tiers[data-equation] > i {
+  flex: 0 0 4.8%;
+  font: 5.4cqw/1 var(--slab);
+  color: #ffe2a1;
+}
+.machine.board.guidedSlots:is([data-lesson=jackpot],[data-lesson=factor]) .tiers button {
+  opacity: 1;
+}
+.machine.board.guidedSlots[data-lesson=bank] .tiers {
+  z-index: 7;
+}
+
+/* The equation stays under the live dials until the player dismisses the
+   lesson. The moving copy may leave the plaque to land in MULTIPLIER. */
+.machine.board.guidedSlots[data-lesson=jackpot] .lessonCaption {
+  top: 50%;
+  translate: 0 min(29cqw, 13.5dvh);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2cqw 4cqw;
+  font-size: 4.7cqw;
+  animation: none;
+  clip-path: none;
+  border-radius: 1.6cqw;
+}
+.openingProduct {
+  order: -1;
+  display: flex;
+  align-items: center;
+  gap: 2.8cqw;
+  font: 5.5cqw/1 var(--slab);
+  color: #ffdfaa;
+  margin-bottom: 1.3cqw;
+}
+.openingProduct strong {
+  font: 3.8cqw/1 var(--slab);
+  letter-spacing: .1cqw;
+  color: #fff0c6;
+}
+.openingProduct > span {
+  display: flex;
+  align-items: center;
+  gap: inherit;
+}
+.openingProduct b {
+  position: relative;
+  font: 7.5cqw/1 var(--slab);
+  color: var(--swing-ink);
+}
+.openingProduct > span:nth-of-type(2) b { color: var(--flip-ink); }
+.openingProduct > span:nth-of-type(3) b { color: var(--jackpot-ink); }
+.openingProduct > span:last-child b {
+  color: #fff4b1;
+  text-shadow: 0 0 1cqw #ff9015, 0 0 3cqw #ff6300;
+}
+.openingProduct i::after { content: attr(data-value); }
+.openingProduct i {
+  position: absolute;
+  inset: 0;
+  font: inherit;
+  opacity: 0;
+  pointer-events: none;
+}
+.machine.board.guidedSlots[data-lesson=jackpot] .stack { visibility: hidden; }
+.machine.board.guidedSlots[data-lesson=jackpot] footer { z-index: 7; }
+.machine.board.guidedSlots[data-lesson=jackpot] footer .flip { opacity: .24; }
+.machine.board.guidedSlots[data-lesson=jackpot] footer .bank > span {
+  font-size: 4.2cqw;
+  color: #fff49a;
+  text-shadow: 0 0 1.3cqw #fc8014;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .machine.board.guidedSlots[data-lesson=jackpot] .lessonCaption {
+    animation: openingFade .2s .72s backwards;
+  }
+  .openingProduct > span { animation: openingTerm .24s .78s backwards; }
+  .openingProduct > span:nth-of-type(2) { animation-delay: .89s; }
+  .openingProduct > span:nth-of-type(3) { animation-delay: 1.04s; }
+  .openingProduct > span:last-child { animation-delay: 1.19s; }
+  .guidedSlots[data-lesson=jackpot] .math > span:nth-child(2) {
+    animation: openingValue .13s 1.59s backwards;
+  }
+  .guidedSlots[data-lesson=jackpot] .math > span:last-child {
+    animation: openingValue .16s 1.74s backwards;
+  }
+  .machine.board.guidedSlots[data-lesson=jackpot] footer .bank {
+    animation: openingBank .52s 2.06s backwards;
+  }
+}
+@keyframes openingValue {
+  from { clip-path: inset(-120% -40% 100%); }
+  to { clip-path: inset(-120% -40% -50%); }
+}
+@keyframes openingFade { from { opacity: 0; } }
+@keyframes openingTerm {
+  from { opacity: 0; }
+  70% { transform: scale(1.14); }
+}
+@keyframes openingBank {
+  from { opacity: .24; }
+  45% { opacity: 1; filter: brightness(1.65) drop-shadow(0 0 1.7cqw #ff9a22); }
+}

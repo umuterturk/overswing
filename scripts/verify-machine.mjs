@@ -42,6 +42,8 @@ try {
         const $ = (s) => document.querySelector('.machine ' + s);
         const count = (s) => document.querySelectorAll('.machine ' + s).length;
         const problems = [];
+        if ($('.tiers[data-equation],.openingProduct') && !document.querySelector('.machine.guidedSlots'))
+          problems.push('Opening equation outside the tutorial');
         for (const el of document.querySelectorAll(
           '.machine :is(header button,.fan button,.tiers button,.os8-controls button,footer button,.loadout-slot,.loadout-details,.loadout-guide)',
         )) {

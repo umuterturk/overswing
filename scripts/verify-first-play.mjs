@@ -94,27 +94,28 @@ try {
     }
     await shot('cover');
     const initialPlay=await page.$eval('.cover .play',button=>{
-      const {left,right,width}=button.getBoundingClientRect();
+      const {left,right,width,top,height}=button.getBoundingClientRect();
       window.invitations=0;
       new MutationObserver(changes=>{window.invitations+=changes.length;})
         .observe(button,{attributes:true,attributeFilter:['data-invited']});
-      return {left,right,width};
+      return {left,right,width,centerY:top+height/2};
     });
     const checkInvitation=async remaining=>{
       const invited=remaining===0;
       const state=await page.$eval('.cover .play', (button,initial)=>{
         const rect=button.getBoundingClientRect(), y=rect.top+rect.height/2;
         const shade=getComputedStyle(document.querySelector('.cover .titleShade'));
-        const cards=[...document.querySelectorAll('.cover .altarCard:enabled')];
+        const cards=[...document.querySelectorAll('.cover .altarCard')];
         const extra=initial.width*.035;
         // These points lie inside the enlarged plaque but outside the original.
         const edges=[initial.left-extra,initial.right+extra];
         return {
           opacity:Number(shade.opacity),pointerEvents:shade.pointerEvents,
+          soundOpacity:Number(getComputedStyle(document.querySelector('.cover .os-sound-controls')).opacity),
           invitations:window.invitations, invited:button.hasAttribute('data-invited'),
           beat:getComputedStyle(button).animationName.includes('playHeartbeat'),
           shine:getComputedStyle(button,'::after').animationName.includes('playShine'),
-          size:rect.width/initial.width,
+          size:rect.width/initial.width, lift:(initial.centerY-y)/innerHeight,
           edges:edges.every(x=>button.contains(document.elementFromPoint(x,y))),
           remaining:cards.length, clear:cards.every(card=>card.getBoundingClientRect().bottom<=rect.top),
           tap:[edges[0],y]
@@ -124,15 +125,21 @@ try {
       assert.equal(state.invitations,Number(invited),'Play should grow only once');
       assert.equal(state.invited,invited);
       assert.equal(state.pointerEvents,'none');
-      if(invited)assert.ok(Math.abs(state.opacity-.30)<.05,'Unexpected title shade opacity '+state.opacity);
-      else assert.equal(state.opacity,0);
+      if(invited){
+        assert.ok(state.opacity>=.5,'The scene should dim around Play');
+        assert.ok(state.soundOpacity<=.5,'The sound icon should dim too');
+      }else{
+        assert.equal(state.opacity,0);
+        assert.equal(state.soundOpacity,1);
+      }
       assert.equal(state.beat,invited&&!reduced);
       assert.equal(state.shine,!reduced);
       assert.ok(state.clear,'Play overlaps a title card');
       if(invited){
-        assert.ok(state.size>=1.15&&state.size<=(reduced?1.17:1.23),'Unexpected Play scale '+state.size);
+        assert.ok(state.size>=1.20&&state.size<=1.30,'Unexpected Play scale '+state.size);
+        assert.ok(state.lift>.05&&state.lift<.09,'Play should rise into the empty hand area');
         assert.ok(state.edges,'The enlarged area must be tappable on both sides');
-      }else assert.ok(Math.abs(state.size-1)<.002);
+      }else assert.ok(Math.abs(state.size-1)<.002&&Math.abs(state.lift)<.002);
       return state.tap;
     };
     await checkInvitation(3);
@@ -145,6 +152,7 @@ try {
       const firstSpot=delta===-2&&await card.boundingBox();
       if(!remaining)lastSpot=await card.boundingBox();
       await card.tap();
+      assert.equal(await page.$$eval(altar,els=>els.length),remaining,'A spent card must leave the hand immediately');
       // A repeat touch on the first shattering card cannot count as a new play.
       if(firstSpot)await page.touchscreen.tap(firstSpot.x+firstSpot.width/2,firstSpot.y+firstSpot.height/2);
       const swing=page.waitForFunction((goal,used)=>{
@@ -155,8 +163,8 @@ try {
           samples.length>=3&&samples.slice(-3).every(a=>Math.abs(a-angle)<.001);
       },{timeout:900,polling:'raf'},target,card);
       const invite=!remaining&&page.waitForFunction(w=>
-        document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.15&&
-        Math.abs(Number(getComputedStyle(document.querySelector('.cover .titleShade')).opacity)-.30)<.05,
+        document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.20&&
+        Number(getComputedStyle(document.querySelector('.cover .titleShade')).opacity)>=.5,
         {timeout:1250},initialPlay.width);
       const cleared=!remaining&&page.waitForFunction(()=>!document.querySelector('.cover .altarDeck'),
         {timeout:reduced?200:900});
@@ -169,9 +177,20 @@ try {
       assert.equal(await save(),null);
       from=end;
     }
-    // Wait past the former 1750 ms refill, then tap the now-empty last slot.
+    // Watch a full heartbeat past the old 1750 ms refill, including transient deals.
     const emptyAltar='.cover .altarDeck,.cover .altarCard';
-    await new Promise(resolve=>setTimeout(resolve,2000));
+    const pulse=await page.$eval('.cover .play',async (button,selector)=>{
+      const end=performance.now()+2800, widths=[];
+      do {
+        await new Promise(requestAnimationFrame);
+        if(document.querySelector(selector))throw Error('The title dealt another card');
+        const rect=button.getBoundingClientRect();
+        if(rect.bottom>innerHeight*.9)throw Error('Play is too close to the bottom during the heartbeat');
+        widths.push(rect.width);
+      } while(performance.now()<end);
+      return Math.max(...widths)/Math.min(...widths);
+    },emptyAltar);
+    assert.ok(reduced?pulse<1.001:pulse>1.035,'Unexpected heartbeat amplitude '+pulse);
     assert.equal(await page.$(emptyAltar),null,'Title should deal only one hand');
     await page.touchscreen.tap(lastSpot.x+lastSpot.width/2,lastSpot.y+lastSpot.height/2);
     assert.equal(await page.$(emptyAltar),null);
@@ -180,13 +199,23 @@ try {
     assert.equal(await save(),null);
     await shot('invited');
     const play=await checkInvitation(0);
+    if(width===390){
+      // A phone can restore a discarded tab from the offline cache.
+      await page.reload();
+      await page.waitForSelector('.cover .play[data-invited]');
+      assert.equal(await page.$(emptyAltar),null);
+      await page.waitForFunction(w=>document.querySelector('.cover .play').getBoundingClientRect().width>=w*1.2,
+        {},initialPlay.width);
+      assert.equal(await page.$('.cover .altarCard'),null);
+      assert.equal(await save(),null);
+    }
     await page.touchscreen.tap(...play);
     await page.waitForSelector('.machine.gate1');
     if(!reduced){
       assert.ok(await page.$('.cover.entering'));
       assert.ok(await page.$eval('.machine',el=>el.inert));
       // A second rapid tap must not consume the tutorial's first card.
-      await page.touchscreen.tap(width/2,Math.floor(height*.89));
+      await page.touchscreen.tap(width/2,play[1]);
     }
     await page.waitForSelector('.cover',{hidden:true});
     assert.equal(await page.$eval('.machine',el=>el.inert),false);

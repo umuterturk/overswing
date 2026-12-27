@@ -78,8 +78,13 @@ test('offline registration and build cache are versioned and origin safe',()=>{
   assert.match(register,/navigator.serviceWorker.register/);
   assert.match(service,/createHash\('sha256'\)/);
   assert.match(service,/await cache.addAll/);
-  assert.match(service,/request.mode==='navigate'/);
   assert.match(service,/url.origin!==self.location.origin/);
+});
+test('worker revalidates the online entry before falling back to the offline game',()=>{
+  const service=source('../scripts/finalize-release.mjs');
+  const navigation=service.slice(service.indexOf("if(request.mode==='navigate')"),service.indexOf('Response.error()'));
+  assert.match(navigation,/await fetch\(request,\{cache:'no-cache'\}\)/);
+  assert.match(navigation,/if\(online\.ok\)return online;[\s\S]*cache\.match\(new URL\(OFFLINE_ENTRY,SCOPE\)\)/);
 });
 test('release excludes CrazyGames SDK and preserves existing local saves',()=>{
   const pkg=JSON.parse(source('../package.json'));

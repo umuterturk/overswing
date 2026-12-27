@@ -13,6 +13,17 @@ const duration = 880;
 const titleHand = [21, 5, 32];
 const degreesPerStep = 6.85;
 
+// A phone may reload this entry when it resumes. Keep an exhausted hand
+// empty until Play, without writing to the campaign or a shared URL.
+function rememberEmptyHand(empty) {
+  try {
+    const state={...window.history.state};
+    if(empty)state.overswingTitleComplete=true;
+    else delete state.overswingTitleComplete;
+    window.history.replaceState(state,'');
+  } catch {} // Restricted embeds still keep the hand in React state.
+}
+
 // Fit an enamel strip between the copper edges of the original painting.
 // These coordinates follow the artwork's perspective, in its native pixels.
 function TitleScale() {
@@ -120,38 +131,43 @@ function Instrument({entering,position}) {
 function TitleCard({id,used,entering,onTap}) {
   const delta = signed(id);
   const face = <CardFace id={id}/>;
-  return <button type="button" className="altarCard" data-delta={delta} disabled={used||entering}
-      data-spent={used||undefined} aria-hidden={used||undefined}
-      aria-label={(delta<0?'Black':'Red')+' card, move '+sayDirection(delta)}
-      onClick={onTap}>
-    {!used ? <span className="titleStock">{face}</span> :
-      cardShards.map(({clipPath,dx,dy,turn},i)=>
-        <span key={i} className="titleStock" style={{clipPath,'--dx':dx,'--dy':dy,'--spin':turn+'deg'}}>
-          {face}
-        </span>)}
+  if(used)return <span className="altarSlot titleShatter" aria-hidden="true">
+    {cardShards.map(({clipPath,dx,dy,turn},i)=>
+      <span key={i} className="titleStock" style={{clipPath,'--dx':dx,'--dy':dy,'--spin':turn+'deg'}}>
+        {face}
+      </span>)}
+  </span>;
+  return <button type="button" className="altarSlot altarCard" data-delta={delta} disabled={entering}
+      aria-label={(delta<0?'Black':'Red')+' card, move '+sayDirection(delta)} onClick={onTap}>
+    <span className="titleStock">{face}</span>
   </button>;
 }
 
 export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   const root=useRef(null);
   const [missing,setMissing]=useState(false);
-  const [used,setUsed]=useState([]);
-  const [cleared,setCleared]=useState(false);
+  const [used,setUsed]=useState(()=>window.history.state?.overswingTitleComplete ? titleHand : []);
   const position=used.reduce((total,id)=>total+signed(id),0);
   const invited=used.length===titleHand.length;
+  const [cleared,setCleared]=useState(invited);
   function tapCard(id) {
-    if(entering||used.includes(id))return;
+    if(entering||invited||used.includes(id))return;
     setUsed(ids=>ids.includes(id)?ids:[...ids,id]);
     sound.titleSwing(Math.sign(signed(id)));
   }
+  function play() {
+    if(invited)rememberEmptyHand(false);
+    onPlay();
+  }
   useLayoutEffect(()=>{
-    if(!invited)return;
+    if(!invited||cleared)return;
+    rememberEmptyHand(true);
     // Wait only for the shards, never the looping sparks. With reduced
     // motion there are no animations and the empty hand clears immediately.
-    const shards=root.current.querySelectorAll('.altarCard .titleStock');
+    const shards=root.current.querySelectorAll('.titleShatter .titleStock');
     const fractures=[...shards].flatMap(shard=>shard.getAnimations().map(a=>a.finished));
     Promise.allSettled(fractures).then(()=>setCleared(true));
-  },[invited]);
+  },[invited,cleared]);
   const finish=useRef(onEntered);
   finish.current=onEntered;
   useLayoutEffect(()=>{
@@ -191,10 +207,12 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
     };
   },[entering]);
 
-  return <main ref={root} className={'forge cover'+(entering?' entering':'')} aria-label="Overswing — The Last Flame">
-    <div className="sanctuary">
+  return <main ref={root} className={'forge cover'+(entering?' entering':'')} data-complete={invited||undefined}
+      aria-label="Overswing — The Last Flame">
+    <div className="sanctuary" style={{'--art':"url("+cathedral+")"}}>
       {missing?<div className="altarFallback">OVERSWING</div>:
         <img src={cathedral} alt="" fetchPriority="high" draggable="false" onError={()=>setMissing(true)}/>}
+      {!missing&&<div className="altarFloor" aria-hidden="true"/>}
       <div className="censerMist"/>
       <div className="guardianGaze"/>
       <div className="chapelLight"/>
@@ -204,9 +222,9 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
       </div>
       <TitleScale/>
       <Instrument entering={entering} position={position}/>
-      <div className="titleShade" aria-hidden="true" data-active={invited||undefined}/>
-      <button type="button" className="play" data-invited={invited||undefined} style={{'--art':"url("+cathedral+")"}}
-        aria-label="Play" disabled={entering} onClick={onPlay}>{missing&&"PLAY"}</button>
+      <div className="titleShade" aria-hidden="true"/>
+      <button type="button" className="play" data-invited={invited||undefined}
+        aria-label="Play" disabled={entering} onClick={play}>{missing&&"PLAY"}</button>
       {!cleared&&<div className="altarDeck" role="group" aria-label="Try the pendulum" aria-hidden={invited||undefined}>
         {titleHand.map(id=><TitleCard key={id} id={id} used={used.includes(id)}
           entering={entering} onTap={()=>tapCard(id)}/>)}

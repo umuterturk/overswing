@@ -58,9 +58,9 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(CACHE_NAME);
     if(request.mode==='navigate'){
-      // Prefer the server's latest HTML online; always permit an offline launch.
+      // Revalidate even fresh HTML so a cached page won't load the previous bundle.
       try{
-        const online=await fetch(request);
+        const online=await fetch(request,{cache:'no-cache'});
         if(online.ok)return online;
       }catch{}
       return await cache.match(request,{ignoreSearch:true})||

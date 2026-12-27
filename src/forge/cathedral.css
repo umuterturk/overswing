@@ -4,6 +4,14 @@
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
 }
 .cover .sanctuary { transform-origin:50% 60.16%; }
+/* Extend the painted floor over the original plaque so it can't appear
+   beneath the real button as it rises into the space left by the cards. */
+.cover .altarFloor {
+  position:absolute; inset:78.9% 4% 1.1%;
+  background:var(--art) 50% 82.6% / 152% 1080% no-repeat;
+  -webkit-mask-image:radial-gradient(ellipse closest-side,#000 80%,transparent);
+  mask-image:radial-gradient(ellipse closest-side,#000 80%,transparent);
+}
 .cover .cathedralDial {
   /* Project the game dial onto the 910 × 1727 altar painting. */
   transform-origin:50% 98.5%; position:absolute; width:130.55%; left:-15.275%; height:56.3%; top:4.7%;
@@ -15,7 +23,8 @@
   position:absolute; inset:0; pointer-events:none; opacity:0;
   background:radial-gradient(ellipse at 50% 88%,#0c0908,#15161a 60%,#08090d);
 }
-.cover .titleShade[data-active] { opacity:.3; }
+.cover[data-complete] .titleShade { opacity:.55; }
+.cover[data-complete] .os-sound-controls { opacity:.45; }
 /* The artwork already contains a detailed brass Play plaque. Reuse that
    crop as the actual button, with a larger hit area and a moving glint. */
 .forge.cover .play {
@@ -25,7 +34,7 @@
   filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.8cqw #ff8f118c);
 }
 .forge.cover .play[data-invited] {
-  scale:1.16;
+  scale:1.21; translate:0 -68%;
   filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4cqw #ff9011c9);
 }
 .cover .play:empty::before,.cover .play:empty::after {
@@ -68,16 +77,15 @@
   position:absolute; inset:63.6% 0 auto; height:19.69%; perspective:105cqw;
   display:flex; align-items:center; justify-content:center; gap:7.6cqw;
 }
-.forge.cover .altarCard {
+.forge.cover .altarSlot {
   --roll:0deg; --yaw:0deg;
-  pointer-events:auto; touch-action:manipulation;
   position:relative; width:16.6%; aspect-ratio:5/7;
   border-radius:1.35cqw; transform:rotateZ(var(--roll)) rotateY(var(--yaw));
-  -webkit-tap-highlight-color:transparent;
 }
-.cover .altarCard:first-child { --roll:-15deg; --yaw:20deg; }
-.cover .altarCard:nth-child(2) { top:-5%; }
-.cover .altarCard:nth-child(3) { --roll:15deg; --yaw:-20deg; }
+.cover .altarSlot:first-child { --roll:-15deg; --yaw:20deg; }
+.cover .altarSlot:nth-child(2) { top:-5%; }
+.cover .altarSlot:nth-child(3) { --roll:15deg; --yaw:-20deg; }
+.cover .altarCard { pointer-events:auto; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
 .forge.cover .altarCard:enabled:active { transform:rotateZ(var(--roll)) scale(.94); }
 .forge.cover .altarCard:disabled { filter:none; pointer-events:none; }
 .cover .titleStock {
@@ -87,7 +95,7 @@
     inset .4cqw -.5cqw 1cqw #a2441440,0 1.2cqw 2cqw #140202c9,0 0 1.4cqw #ffac4548;
 }
 .cover .altarCard:focus-visible { outline-offset:3px; }
-.cover .altarCard[data-spent] .titleStock { opacity:0; }
+.cover .titleShatter .titleStock { opacity:0; }
 .cover .sparkArc use { stroke-width:3px; }
 .cover .sparkArc { position:absolute; inset:0; width:100%; z-index:-1; opacity:.6; filter:drop-shadow(0 0 4px #ff7d1c) drop-shadow(0 0 7px #ff6800); }
 @media(prefers-reduced-motion:no-preference) {
@@ -98,19 +106,19 @@
   .cover .altarCard:nth-child(2) { animation-delay:-4s; }
   .cover .altarCard:nth-child(3) { animation-delay:-1.4s; }
   .cover .altarCard:enabled .titleStock { animation:titleDeal .28s ease-out both; }
-  .cover .altarCard[data-spent] .titleStock { animation:titleFracture .69s linear both; }
+  .cover .titleShatter .titleStock { animation:titleFracture .69s linear both; }
   .cover .sparkArc use { animation:arcTrace 6s linear infinite; }
   .cover .sparkArc use:nth-of-type(2) { animation-direction:reverse; animation-duration:9s; }
   .cover .altarDeck[aria-hidden] .sparkArc { opacity:0; transition:opacity .45s ease-out; }
-  .cover .titleShade { transition:opacity .4s .53s ease-out; }
+  .cover .titleShade,.cover .os-sound-controls { transition:opacity .42s .36s ease-out; }
   .cover .play:empty::after { animation:playShine 4.4s .18s ease-in-out infinite; }
   /* Let the last shatter clear. Keep the enlarged hit area between beats. */
   .cover .play[data-invited] {
-    animation:playLift .4s .53s cubic-bezier(.15,.8,.25,1) backwards,
-      playHeartbeat 3.25s .93s ease-in-out infinite;
+    animation:playLift .42s .36s cubic-bezier(.15,.8,.25,1) backwards,
+      playHeartbeat 2.4s .78s ease-in-out infinite;
   }
   .cover .play[data-invited]:empty::after {
-    animation:playShineBeat 3.25s .68s ease-in-out infinite;
+    animation:playShineBeat 2.4s .62s ease-in-out infinite;
   }
   .cover.entering .altarDeck { animation:dealAway .4s ease-in forwards; }
   .cover.entering .sanctuary:before {
@@ -127,13 +135,13 @@
 @keyframes playShine { 0% {background-position:100% 0} 26%,100% {background-position:0 0} }
 @keyframes playShineBeat { 0% {background-position:100% 0} 27%,100% {background-position:0 0} }
 @keyframes playLift {
-  from {scale:1; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.8cqw #ff8f118c);}
+  from {translate:0 0; scale:1; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.8cqw #ff8f118c);}
 }
 @keyframes playHeartbeat {
-  0%,9%,24%,100% {scale:1.16;}
-  4% {scale:1.215; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 5cqw #ffb927ed);}
-  14% {scale:1.194;}
-  24% {filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4cqw #ff9011c9);}
+  0%,12%,32%,100% {scale:1.21;}
+  6% {scale:1.29; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 5cqw #ffb927ed);}
+  19% {scale:1.265;}
+  32% {filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4cqw #ff9011c9);}
 }
 @keyframes gaze { 0%,35%,85%,100% {opacity:.1} 58% {opacity:1} }
 @keyframes taper { 0%,48% {opacity:.4} 37%,75% {opacity:.93} 100% {opacity:.65} }

@@ -212,7 +212,10 @@ export function ForgeBoard({
     if (paired && d.T >= goal) return 'Gate opened!';
     if (lesson.goal || (lesson.id && !bankIntro) || pendingCard) return null;
     if (lesson.settling) return 'Swing ×' + (d.W + 1);
-    if (bankIntro || (paired && ready)) return 'Tap Bank to open the gate.';
+    if (bankIntro || (paired && ready)) return <>
+      <strong className="goalReached">Goal reached!</strong>
+      <span>Tap Bank to open the gate.</span>
+    </>;
     if (paired && choosing) {
       if (d.plays < 4) return <DirectionText black={d.plays < 2}/>;
       if (returnSwing) return d.plays === 4

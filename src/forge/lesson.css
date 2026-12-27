@@ -343,7 +343,28 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 /* Bank itself is the next action. Leave the button interactive as it lands. */
 .machine.board[data-lesson=bank].zoom .bank { animation: slam .72s both; }
 .machine.board[data-lesson=bank].land .bank { animation: heat .43s; }
-.machine.board[data-lesson=bank] .tray .prompt { font-size: 5cqw; }
+.machine.board.guidedSlots .tray .prompt:has(.goalReached) {
+  display: grid;
+  gap: .6cqw;
+  font: 4.7cqw/1.05 var(--slab);
+}
+.machine.board.guidedSlots .prompt .goalReached {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font: 4.15cqw/1 var(--slab);
+  text-transform: uppercase;
+  letter-spacing: .35cqw;
+  color: #ffcf65;
+  text-shadow: 0 0 1.8cqw #ed750066, 0 .25cqw #160800;
+}
+.goalReached::before, .goalReached::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e6a64b);
+}
+.goalReached::after { transform: scaleX(-1); }
 .machine.board[data-lesson=goal] .goal {
   transform: translateY(3cqw) scale(1.24);
   animation: showObjective 2s ease-out both;

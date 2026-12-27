@@ -211,7 +211,7 @@ try {
     assert.deepEqual((await save()).encounter.engineState.deal.pot,[deal[0],deal[4]]);
     await dismiss('swing',/Cross zero/);
     await page.waitForSelector(blackFour+':enabled');
-    assert.equal(await page.$('.gate1 .bank,.gate1 .flip,.swingPreview'),null);
+    assert.equal(await page.$('.gate1 .bank,.gate1 .flip,.swingPreview,.goalReached'),null);
     assert.match(await page.$eval('.gate1 .prompt',el=>el.textContent),/Cross back.*black 4.*×3/);
     assert.match(await page.$eval('.gate1 .math',el=>el.getAttribute('aria-label')),
       width===390?/multiplier 2, gross payout 12,/:/multiplier 2, gross payout 20,/);
@@ -230,12 +230,19 @@ try {
     assert.deepEqual([secondCross.S,secondCross.W+1,secondCross.pot],[-3,3,[deal[0],3,23]]);
     await page.waitForSelector('.gate1.done[data-lesson=bank] .bank:enabled');
     assert.equal(await page.$('.lessonPause'),null);
-    assert.match(await page.$eval('.gate1 .prompt',el=>el.innerText),/Tap Bank to open the gate/);
+    const message=await page.$eval('.gate1 .goalReached',el=>{
+      const title=el.getBoundingClientRect(),action=el.nextElementSibling.getBoundingClientRect();
+      const tray=el.closest('.tray').getBoundingClientRect();
+      return [el.textContent,el.nextElementSibling.textContent,title.bottom<=action.top,
+        title.top>=tray.top-1 && action.bottom<=tray.bottom+1];
+    });
+    assert.deepEqual(message,['Goal reached!','Tap Bank to open the gate.',true,true]);
     if(!reduced)assert.ok(await page.evaluate(()=>window.impacts.includes('bank')));
     assert.equal(await page.$('.machine .flip,.tiers .FLIP,.JACKPOT'),null);
     await shot('bank');
     await tap('.bank:enabled');
     await page.waitForSelector('.brokenGate');
+    assert.equal(await page.$('.goalReached'),null);
     assert.equal((await save()).encounter.engineState.deal.T,width===390?30:42);
     assert.equal((await save()).completedEncounters[0].coin,60);
     if(!reduced){

@@ -4,7 +4,6 @@ import {signed} from '../external/engines.js';
 import {CardFace} from './CardFace.jsx';
 import {cardShards} from './CardBreak.jsx';
 import {arrowPath, sayDirection} from './direction.js';
-import {reduced} from './Effects.jsx';
 import {Flame, NeedleFire} from './NeedleFire.jsx';
 import cathedral from './cathedral.webp';
 import './cathedral.css';
@@ -122,7 +121,8 @@ function TitleCard({id,used,entering,onTap}) {
   const delta = signed(id);
   const face = <CardFace id={id}/>;
   return <button type="button" className="altarCard" data-delta={delta} disabled={used||entering}
-      data-spent={used||undefined} aria-label={(delta<0?'Black':'Red')+' card, move '+sayDirection(delta)}
+      data-spent={used||undefined} aria-hidden={used||undefined}
+      aria-label={(delta<0?'Black':'Red')+' card, move '+sayDirection(delta)}
       onClick={onTap}>
     {!used ? <span className="titleStock">{face}</span> :
       cardShards.map(({clipPath,dx,dy,turn},i)=>
@@ -146,10 +146,11 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   }
   useLayoutEffect(()=>{
     if(!invited)return;
-    if(reduced()){setCleared(true);return;}
-    // Retire the fragments once the last titleFracture animation finishes.
-    const timer=setTimeout(()=>setCleared(true),700);
-    return ()=>clearTimeout(timer);
+    // Wait only for the shards, never the looping sparks. With reduced
+    // motion there are no animations and the empty hand clears immediately.
+    const shards=root.current.querySelectorAll('.altarCard .titleStock');
+    const fractures=[...shards].flatMap(shard=>shard.getAnimations().map(a=>a.finished));
+    Promise.allSettled(fractures).then(()=>setCleared(true));
   },[invited]);
   const finish=useRef(onEntered);
   finish.current=onEntered;

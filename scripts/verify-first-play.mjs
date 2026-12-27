@@ -19,6 +19,9 @@ try {
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:2});
     await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]);
     const save=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    const shot = async name=>{
+      if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+width+'.jpg'});
+    };
     const altar='.cover button.altarCard[data-delta]';
     const checkTargets=async()=>{
       const targets=await page.$$eval('.cover button:is(.play,.altarCard[data-delta]):enabled',buttons=>buttons.map(el=>{
@@ -89,7 +92,7 @@ try {
       await page.reload();
       await checkCover();
     }
-    if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/cover'+width+'.jpg'});
+    await shot('cover');
     const initialPlay=await page.$eval('.cover .play',button=>{
       const {left,right,width}=button.getBoundingClientRect();
       window.invitations=0;
@@ -97,10 +100,12 @@ try {
         .observe(button,{attributes:true,attributeFilter:['data-invited']});
       return {left,right,width};
     });
-    const checkInvitation=async invited=>{
+    const checkInvitation=async remaining=>{
+      const invited=remaining===0;
       const state=await page.$eval('.cover .play', (button,initial)=>{
         const rect=button.getBoundingClientRect(), y=rect.top+rect.height/2;
         const shade=getComputedStyle(document.querySelector('.cover .titleShade'));
+        const cards=[...document.querySelectorAll('.cover .altarCard:enabled')];
         const extra=initial.width*.035;
         // These points lie inside the enlarged plaque but outside the original.
         const edges=[initial.left-extra,initial.right+extra];
@@ -111,11 +116,11 @@ try {
           shine:getComputedStyle(button,'::after').animationName.includes('playShine'),
           size:rect.width/initial.width,
           edges:edges.every(x=>button.contains(document.elementFromPoint(x,y))),
-          clear:[...document.querySelectorAll('.cover .altarCard:enabled')].every(card=>
-            card.getBoundingClientRect().bottom<=rect.top),
+          remaining:cards.length, clear:cards.every(card=>card.getBoundingClientRect().bottom<=rect.top),
           tap:[edges[0],y]
         };
       },initialPlay);
+      assert.equal(state.remaining,remaining);
       assert.equal(state.invitations,Number(invited),'Play should grow only once');
       assert.equal(state.invited,invited);
       assert.equal(state.pointerEvents,'none');
@@ -130,17 +135,16 @@ try {
       }else assert.ok(Math.abs(state.size-1)<.002);
       return state.tap;
     };
-    await checkInvitation(false);
+    await checkInvitation(3);
     // Follow the rendered pin, not just its intended target. A settled pin
     // stays on the engraved tick; reduced motion skips all intermediate angles.
-    let from=0,lastSpot,lastTap;
-    for(const [delta,target] of [[-2,-2],[6,4],[-3,1]]){
+    let from=0,lastSpot;
+    for(const [delta,target,remaining] of [[-2,-2,2],[6,4,1],[-3,1,0]]){
       const card=await page.waitForSelector(altar+'[data-delta="'+delta+'"]:enabled');
       await page.evaluate(()=>{window.altarSamples=[];});
       const firstSpot=delta===-2&&await card.boundingBox();
-      if(target===1)lastSpot=await card.boundingBox();
+      if(!remaining)lastSpot=await card.boundingBox();
       await card.tap();
-      if(target===1)lastTap=Date.now();
       // A repeat touch on the first shattering card cannot count as a new play.
       if(firstSpot)await page.touchscreen.tap(firstSpot.x+firstSpot.width/2,firstSpot.y+firstSpot.height/2);
       const swing=page.waitForFunction((goal,used)=>{
@@ -150,14 +154,14 @@ try {
           (!used.isConnected||used.disabled)&&Math.abs(angle-goal*6.85)<.8&&
           samples.length>=3&&samples.slice(-3).every(a=>Math.abs(a-angle)<.001);
       },{timeout:900,polling:'raf'},target,card);
-      const invite=target===1&&page.waitForFunction(w=>
+      const invite=!remaining&&page.waitForFunction(w=>
         document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.15&&
         Math.abs(Number(getComputedStyle(document.querySelector('.cover .titleShade')).opacity)-.30)<.05,
         {timeout:1250},initialPlay.width);
-      const cleared=target===1&&page.waitForFunction(()=>!document.querySelector('.cover .altarDeck'),
+      const cleared=!remaining&&page.waitForFunction(()=>!document.querySelector('.cover .altarDeck'),
         {timeout:reduced?200:900});
       await Promise.all([swing,invite,cleared]);
-      await checkInvitation(target===1);
+      await checkInvitation(remaining);
       const samples=await page.evaluate(()=>window.altarSamples);
       const end=samples.at(-1);
       assert.equal(samples.some(a=>Math.abs(a-from)>.01&&Math.abs(a-end)>.01),!reduced,
@@ -167,14 +171,15 @@ try {
     }
     // Wait past the former 1750 ms refill, then tap the now-empty last slot.
     const emptyAltar='.cover .altarDeck,.cover .altarCard';
-    await new Promise(resolve=>setTimeout(resolve,Math.max(0,lastTap+1900-Date.now())));
+    await new Promise(resolve=>setTimeout(resolve,2000));
     assert.equal(await page.$(emptyAltar),null,'Title should deal only one hand');
     await page.touchscreen.tap(lastSpot.x+lastSpot.width/2,lastSpot.y+lastSpot.height/2);
     assert.equal(await page.$(emptyAltar),null);
     assert.equal(await page.$eval('.cathedralDial',el=>Number(el.dataset.position)),1);
     assert.ok(Math.abs(await page.evaluate(()=>window.altarAngle())-from)<.01);
     assert.equal(await save(),null);
-    const play=await checkInvitation(true);
+    await shot('invited');
+    const play=await checkInvitation(0);
     await page.touchscreen.tap(...play);
     await page.waitForSelector('.machine.gate1');
     if(!reduced){
@@ -196,9 +201,6 @@ try {
       await page.waitForFunction(s=>{const e=document.querySelector(s);if(!e)return false;const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));},{},selector);
       if(selector.includes('claimGate'))await page.evaluate(()=>Promise.all(document.querySelector('.gateChoice').getAnimations().map(a=>a.finished)));
       await page.tap(selector);
-    };
-    const shot = async name=>{
-      if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+width+'.jpg'});
     };
     const dismiss = async (id,words)=>{
       const host='.board[data-lesson="'+id+'"]';
@@ -507,11 +509,19 @@ try {
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.phase==='won',{},key);
     const won=await save();
     await page.setOfflineMode(false);
-    await page.goto(base+'?opening=1');
-    await checkCover();
-    await page.tap('.cover .play');
-    await page.waitForSelector('.machine.gate1');
-    assert.deepEqual(await save(),won);
+    // Play also works immediately and during a swing, without touching the saved run.
+    for(const midSwing of reduced?[false]:[false,true]){
+      await page.goto(base+'?opening=1');
+      await checkCover();
+      if(midSwing){
+        await page.tap(altar+'[data-delta="6"]');
+        await page.waitForFunction(()=>window.altarAngle()>.05&&window.altarAngle()<6*6.85-1,{timeout:900});
+      }
+      await page.tap('.cover .play');
+      await page.waitForSelector('.machine.gate1 .fan button:enabled');
+      assert.equal(await page.$eval('.pinPosition b',el=>el.textContent),'0');
+      assert.deepEqual(await save(),won);
+    }
     assert.deepEqual(errors,[]);
     console.log(width,height,'all three gates, resume and isolated preview OK');
     } catch(error) {

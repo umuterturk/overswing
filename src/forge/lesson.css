@@ -352,7 +352,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 .machine.board.teachingFlip[data-lesson]::before {
   background: rgba(6, 4, 10, .42);
 }
-.machine.board.guidedSlots .tray .prompt:has(.goalReached, .flipHint) {
+.machine.board.guidedSlots .tray .prompt:has(.goalReached, .flipHint, .drawHint) {
   display: grid;
   gap: .6cqw;
   font: 5.4cqw/1.05 var(--slab);

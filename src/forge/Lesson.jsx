@@ -3,7 +3,7 @@ import {reduced, useArrival} from './Effects.jsx';
 
 export const lessonMessages = {
   swing: 'Cross zero. Boost your multiplier.',
-  draw: 'Flip to play a card from the deck.',
+  draw: 'Tap Flip to draw a card from the deck.',
   factor: 'Safe Flips on the same side build your multiplier.',
   jackpot: 'Crossing zero with Flip boosts Jackpot.',
   deck: 'Reveal the cards left in the deck.',

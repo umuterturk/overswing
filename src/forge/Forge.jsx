@@ -229,10 +229,7 @@ export function ForgeBoard({
     </>;
     if (teachingFlip) {
       if (choosing) return d.plays ? 'Play your last ace.' : 'Play either ace.';
-      if (flipIntro) return <>
-        <strong className="flipHint">From the deck</strong>
-        <span>Tap Flip to play the top card.</span>
-      </>;
+      if (flipIntro) return <strong className="drawHint">{lessonMessages.draw}</strong>;
       if (factorIntro) return <>
         <strong className="flipHint">Same side · Flip ×2</strong>
         <span>Tap Flip to try for ×3.</span>

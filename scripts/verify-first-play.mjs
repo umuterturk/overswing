@@ -303,7 +303,12 @@ try {
       assert.equal(await page.$eval('.flip .openingCount',el=>el.textContent),'DECK '+(34-i));
       if(!reduced)assert.ok(await page.evaluate(id=>window.impacts.includes(id),step));
       if(!i){
-        await checkCue('.flipHint','From the deck','Tap Flip to play the top card.');
+        const cue=await page.$eval('.gate2 .prompt',el=>{
+          const box=el.getBoundingClientRect(),tray=el.closest('.tray').getBoundingClientRect();
+          return [el.textContent,box.left>=tray.left && box.right<=tray.right,
+            box.height<=parseFloat(getComputedStyle(el).lineHeight)+1 && el.scrollWidth<=el.clientWidth+1];
+        });
+        assert.deepEqual(cue,['Tap Flip to draw a card from the deck.',true,true]);
         assert.equal(await page.$('.tiers .FLIP'),null);
       }else{
         await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');

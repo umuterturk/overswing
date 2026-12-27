@@ -173,6 +173,16 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   gap: 1.2cqw;
   font-weight: inherit;
 }
+.swingPreview .landingGlow { opacity: .56; }
+@media (prefers-reduced-motion: no-preference) {
+  .swingPreview .swingDashes { animation: swingTravel .65s linear infinite; }
+  .swingPreview .landingGlow { animation: swingPulse 1.6s ease-in-out infinite; }
+}
+@keyframes swingTravel { to { stroke-dashoffset: -25; } }
+@keyframes swingPulse {
+  0%, 100% { opacity: .27; }
+  50% { opacity: .8; }
+}
 .pinPosition svg {
   width: 5cqw;
   fill: #ffcf76;
@@ -229,6 +239,48 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   letter-spacing: 0;
   text-wrap: balance;
 }
+.machine.board.guidedSlots .prompt strong,
+.directionCue strong {
+  color: #ffd477;
+  font-weight: inherit;
+}
+.machine.board .directionCue {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: 100cqw;
+  max-width: 100vw;
+  padding: 5cqw 5.5cqw;
+  border: 0;
+  text-align: center;
+  text-wrap: balance;
+  color: #fff2ce;
+  font: 7.5cqw/1.12 var(--slab);
+  text-shadow: 0 .4cqw .8cqw #100503;
+  background: radial-gradient(ellipse at center, #361a10, #140d0cf5 65%, #110c0cd4);
+  box-shadow: 0 0 9cqw #09030699;
+}
+.directionCue::before, .directionCue::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  height: .65cqw;
+  background: linear-gradient(90deg, transparent, #906135 12%, #ffe3a1, #906135 88%, transparent);
+}
+.directionCue::before { top: 0; }
+.directionCue::after { bottom: 0; }
+.directionCue::backdrop {
+  background: rgb(8 6 11 / 48%);
+  -webkit-backdrop-filter: grayscale(.72);
+  backdrop-filter: grayscale(.72);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .directionCue[open] { animation: directionIn .2s ease-out both; }
+  .directionCue[open]::backdrop { animation: moveReceipt .18s ease-out both; }
+}
+@keyframes directionIn {
+  from { opacity: .45; transform: translateY(12dvh) scale(.66); }
+}
 .machine.board.guidedSlots .stack {
   position: absolute;
   right: 2%;
@@ -271,7 +323,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   animation: shade .28s both;
 }
 .machine.board[data-lesson=goal] .goal,
-.machine.board[data-lesson=bank] :is(.goal,.math,footer),
+.machine.board[data-lesson=bank] :is(.goal,.math,.tray,footer),
 .machine.board[data-lesson=draw] footer,
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot]) .instrument,
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot],[data-lesson=factor]) :is(.math,.tiers),
@@ -288,6 +340,10 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   opacity: 1;
   filter: none;
 }
+/* Bank itself is the next action. Leave the button interactive as it lands. */
+.machine.board[data-lesson=bank].zoom .bank { animation: slam .72s both; }
+.machine.board[data-lesson=bank].land .bank { animation: heat .43s; }
+.machine.board[data-lesson=bank] .tray .prompt { font-size: 5cqw; }
 .machine.board[data-lesson=goal] .goal {
   transform: translateY(3cqw) scale(1.24);
   animation: showObjective 2s ease-out both;

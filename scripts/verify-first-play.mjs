@@ -32,9 +32,16 @@ try {
     };
     await page.evaluateOnNewDocument(()=>{
       window.impacts=[];
+      document.addEventListener('click',event=>{
+        if(event.target.closest('[data-hand-card]')) window.cardTap=performance.now();
+      },true);
       new MutationObserver(()=>{
         const id=document.querySelector('.machine.land[data-lesson]:has(.weld)')?.dataset.lesson;
         if(id && !window.impacts.includes(id))window.impacts.push(id);
+        if(window.cardTap && !document.querySelector('.directionCue[open]')){
+          window.playDelay=performance.now()-window.cardTap;
+          window.cardTap=0;
+        }
       }).observe(document,{childList:true,subtree:true});
     });
     await page.goto(base);
@@ -93,14 +100,15 @@ try {
       assert.deepEqual(await save(),before);
     };
     await page.waitForSelector('.board[data-lesson=goal] .goalCaption');
-    assert.match(await page.$eval('.goalCaption',el=>el.innerText),/Reach 12 points/);
+    assert.match(await page.$eval('.goalCaption',el=>el.innerText),/Reach 22 points/);
     assert.equal(await page.$('.fan button,.tiers button,.bank'),null);
     if(process.env.SHOTS&&!reduced)await new Promise(resolve=>setTimeout(resolve,420));
     await shot('objective');
     assert.deepEqual(await page.$$eval('.dial > g > g > text',ticks=>ticks.map(t=>t.textContent)),
       ['10','8','6','4','2','0','2','4','6','8','10']);
-    const deal=width===390?[31,25,11,2,3]:[25,31,2,11,14];
-    const moves=width===390?[-2,-8,-6,-3,1]:[-6,-8,-5,-3,2];
+    const deal=width===390?[31,25,11,2,3]:[25,31,2,11,3];
+    const moves=width===390?[-2,-8,-6,-3,1]:[-6,-8,-5,-3,1];
+    const blackFour='.holding .fan [data-hand-card="23"]';
     for(const [i,id] of deal.entries()){
       const card='.holding .fan [data-hand-card="'+id+'"]:enabled';
       await page.waitForSelector(card);
@@ -127,14 +135,61 @@ try {
       assert.equal(direction.arrow,id<20?1:-1);
       assert.equal(direction.value,String(id%10+1));
       assert.match(direction.label,id<20?/right/:/left/);
-      assert.equal(await page.$$eval('.fan button:enabled',els=>els.length),2-i%2);
+      assert.equal(await page.$$eval('.fan button:enabled',els=>els.length),i===4?1:2-i%2);
       assert.match(await page.$eval('.prompt',el=>el.innerText),i<2?/Black cards.*left/:i<4?/Red cards.*right/:/cross zero/);
       if(!i)assert.ok(await page.$('.fan .finger'));
       if(i===2)assert.equal(await page.$('.fan .finger'),null);
       assert.ok(await page.$eval('.instrument',el=>getComputedStyle(el).opacity==='1'));
+      assert.equal(!!await page.$('.swingPreview'),i===4);
       await shot('pair'+i+'-');
+      const before = await save();
+      if(i===4) {
+        const preview=await page.$eval('.swingPreview',el=>{
+          const path=el.querySelector('.swingDashes');
+          const destination=el.querySelector('.swingLanding').transform.baseVal.getItem(0).angle;
+          return {destination, curve:path.getAttribute('d'), dashes:getComputedStyle(path).strokeDasharray,
+            motion:el.getAnimations({subtree:true}).map(a=>a.animationName).sort()};
+        });
+        assert.match(preview.curve,/A\d+/);
+        assert.notEqual(preview.dashes,'none');
+        assert.ok(Math.abs(preview.destination-7.8)<.01,'Target the first tick right of zero');
+        assert.deepEqual(preview.motion,reduced?[]:['swingPulse','swingTravel']);
+        assert.match(await page.$eval('.furnace',el=>el.getAttribute('aria-label')),/lands 1 right/);
+        assert.ok(await page.$(blackFour+':disabled'));
+        await page.tap(blackFour);
+        await new Promise(r=>setTimeout(r,150));
+        assert.deepEqual(await save(),before,'An early tap on the black 4 must never consume a move');
+        assert.equal(await page.$('.bank,.lessonPause,.directionCue,.os8-steer-flight'),null);
+        assert.ok(await page.$(card+' .finger'));
+        assert.ok(await page.$('.swingPreview'));
+      }
       await tap(card);
+      const teaching = i===0 || i===2;
+      if(teaching){
+        const cue='.directionCue[open]';
+        await page.waitForSelector(cue,{visible:true});
+        const info=await page.$eval(cue,el=>({
+          text:el.textContent, modal:el.matches(':modal'),
+          scale:parseFloat(getComputedStyle(el).fontSize)/parseFloat(getComputedStyle(document.querySelector('.prompt')).fontSize),
+          shade:getComputedStyle(el,'::backdrop').backgroundColor,
+          fits:el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1
+        }));
+        assert.equal(info.text,i===0?'Black cards move the pendulum left.':'Red cards move the pendulum right.');
+        assert.ok(info.modal && info.fits && info.scale>1.4);
+        assert.notEqual(info.shade,'rgba(0, 0, 0, 0)');
+        assert.equal(await page.$('.fan button:enabled,.os8-steer-flight'),null);
+        // Repeated touches on the opposite card cannot change the selection or skip the cue.
+        await page.tap('.fan [data-hand-card="'+deal[i+1]+'"]');
+        await new Promise(r=>setTimeout(r,500));
+        await shot(i===0?'black-cue':'red-cue');
+        assert.deepEqual(await save(),before);
+        assert.equal(await page.$eval('.dial .needle text',el=>Number(el.textContent)),Math.abs(position));
+      }
       await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.plays===n,{},key,i+1);
+      const delay=await page.evaluate(()=>window.playDelay);
+      assert.ok(teaching ? delay>=1950 && delay<3000 : delay<1000,'Play '+(i+1)+' took '+delay+' ms');
+      assert.equal(await page.$('.directionCue'),null);
+      if(i===4)assert.equal(await page.$('.swingPreview'),null);
       const after=await save();
       assert.equal(after.encounter.engineState.deal.S,moves[i]);
       assert.equal(await page.$eval('.dial .needle text',el=>el.textContent),String(Math.abs(moves[i])));
@@ -152,16 +207,36 @@ try {
     assert.equal((await save()).encounter.engineState.deal.W,1);
     assert.equal(await page.$('.pinPosition,.moveResult'),null);
     assert.equal(await page.$eval('.potBreakdown',el=>el.textContent),
-      width===390?'2♣ + 4♥ = 6 in the pot':'6♠ + 5♦ = 11 in the pot');
+      width===390?'2♣ + 4♥ = 6 in the pot':'6♠ + 4♥ = 10 in the pot');
     assert.deepEqual((await save()).encounter.engineState.deal.pot,[deal[0],deal[4]]);
     await dismiss('swing',/Cross zero/);
-    await dismiss('bank',/Bank your points/);
-    await page.waitForSelector('.gate1 .bank:enabled');
+    await page.waitForSelector(blackFour+':enabled');
+    assert.equal(await page.$('.gate1 .bank,.gate1 .flip,.swingPreview'),null);
+    assert.match(await page.$eval('.gate1 .prompt',el=>el.textContent),/Cross back.*black 4.*×3/);
+    assert.match(await page.$eval('.gate1 .math',el=>el.getAttribute('aria-label')),
+      width===390?/multiplier 2, gross payout 12,/:/multiplier 2, gross payout 20,/);
+    if(width===390) {
+      const afterSwing = await save();
+      await page.reload();
+      await page.waitForSelector(blackFour+':enabled');
+      assert.deepEqual(await save(),afterSwing);
+      assert.equal(await page.$('.directionCue,.lessonPause,.bank'),null);
+    }
+    await shot('return');
+    await tap(blackFour+':enabled');
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.plays===6,{},key);
+    if(!reduced)assert.equal(await page.$('.gate1 .bank'),null);
+    const secondCross=(await save()).encounter.engineState.deal;
+    assert.deepEqual([secondCross.S,secondCross.W+1,secondCross.pot],[-3,3,[deal[0],3,23]]);
+    await page.waitForSelector('.gate1.done[data-lesson=bank] .bank:enabled');
+    assert.equal(await page.$('.lessonPause'),null);
+    assert.match(await page.$eval('.gate1 .prompt',el=>el.innerText),/Tap Bank to open the gate/);
+    if(!reduced)assert.ok(await page.evaluate(()=>window.impacts.includes('bank')));
     assert.equal(await page.$('.machine .flip,.tiers .FLIP,.JACKPOT'),null);
     await shot('bank');
     await tap('.bank:enabled');
     await page.waitForSelector('.brokenGate');
-    assert.equal((await save()).encounter.engineState.deal.T,width===390?12:22);
+    assert.equal((await save()).encounter.engineState.deal.T,width===390?30:42);
     assert.equal((await save()).completedEncounters[0].coin,60);
     if(!reduced){
       await page.waitForSelector('.passage button');

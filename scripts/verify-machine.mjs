@@ -104,7 +104,7 @@ try {
     console.log('30 boards OK at ' + width + 'x' + height + ', gate ' + gate);
   }
   // Gate 1 uses hand cards throughout. Sample each real flight, including
-  // discards and the swing, before the short animation can leave the DOM.
+  // discards and both swings, before the short animation can leave the DOM.
   await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'no-preference' }]);
   for (const [width, height] of [[320, 568], [390, 844], [430, 932]]) {
     await page.setViewport({ width, height, isMobile: true, hasTouch: true });
@@ -134,12 +134,18 @@ try {
       const r = el.getBoundingClientRect();
       return [r.left, r.top, r.width, r.height];
     });
-    const order = width === 390 ? [31,25,11,2,3] : [25,31,2,11,14];
+    assert.match(await page.$eval('.gate1 .goal', el => el.textContent), /\/\s*22\b/);
+    const order = width === 390 ? [31,25,11,2,3,23] : [25,31,2,11,3,23];
     for (const [i,id] of order.entries()) {
       const key = width + 'px card ' + id;
       await page.waitForSelector(slot(id) + ':enabled');
       assert.equal(await page.$$eval('.fan > *', els => els.length),6,key);
-      const other = i === 0 || i === 2 ? order[i+1] : null;
+      if (i === 4) await page.waitForSelector(slot(23) + ':disabled', {visible:true});
+      if (i === 5) {
+        assert.equal(await page.$('.gate1 .bank'),null,key);
+        assert.equal(await page.$$eval('.fan button', els => els.length),1,key);
+      }
+      const other = i % 2 === 0 ? order[i+1] : null;
       const before = other === null ? null : await position(other);
       const face = await page.$eval(slot(id)+' .cardFace', el => el.outerHTML);
       await page.tap(slot(id));
@@ -149,19 +155,32 @@ try {
       assert.ok(samples.every(s => s.clearance >= -1 && s.width > 0), key+' overlaps dial');
       assert.ok(samples.at(-1).width < samples[0].width,key);
       await page.waitForSelector('.os8-steer-flight', {hidden:true});
+      if (i === 4) {
+        const swing = '.gate1[data-lesson="swing"] .lessonPause[open] button[aria-disabled=false]';
+        await page.waitForSelector(swing);
+        await page.tap(swing);
+        await page.waitForSelector(slot(23) + ':enabled');
+      }
       if (before) {
         const after = await position(other);
         assert.ok(before.every((v,j) => Math.abs(v-after[j]) < 1),key+' displaced the other card');
       }
     }
-    await page.waitForSelector('.machine[data-lesson="swing"] .lessonPause[open]');
+    await page.waitForSelector('.gate1.done[data-lesson=bank] .bank:enabled');
+    assert.equal(await page.$('.lessonPause[open]'),null);
+    assert.match(await page.$eval('.furnace',el=>el.getAttribute('aria-label')), /Pendulum at 3 left/);
+    assert.match(await page.$eval('.tiers .SWING',el=>el.textContent), /×3/);
+    await page.tap('.gate1 .bank:enabled');
+    await page.waitForSelector('.brokenGate');
     console.log('Opening sockets and card flights OK at ' + width);
   }
   // Switching motion settings mid-game must clear even the old off-centre flame.
+  await page.goto(base + '?showcase=1&gate=3');
   const fire = '.furnace > canvas';
+  const canvas = await page.waitForSelector(fire);
   const lit = (canvas) => canvas.getContext('2d')
     .getImageData(0, 0, canvas.width, canvas.height).data.some(v => v);
-  assert.ok(await page.$eval(fire, lit));
+  await page.waitForFunction(lit, {polling:100}, canvas);
   // Check the actual opacity at draw time across multiple smoke lifetimes.
   const smoke = await page.$eval(fire, async (canvas) => {
     const ctx = canvas.getContext('2d');

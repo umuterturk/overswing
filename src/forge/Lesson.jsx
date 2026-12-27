@@ -3,7 +3,6 @@ import {reduced, useArrival} from './Effects.jsx';
 
 const messages = {
   swing: 'Cross zero. Boost your multiplier.',
-  bank: 'Bank your points to open the gate.',
   draw: 'Flip to play a card from the deck.',
   factor: 'Flip on the same side to build your multiplier.',
   jackpot: 'Flip across zero to boost Jackpot.',
@@ -14,8 +13,40 @@ const messages = {
   polarity: 'Reverse a card’s direction and play it.',
 };
 
+export function DirectionText({black}) {
+  return <>{black ? 'Black' : 'Red'} cards move the pendulum <strong>{black ? 'left' : 'right'}.</strong></>;
+}
+
+// Keep the deal unchanged during the first tap of each color. Native modality
+// absorbs repeat taps. The saved game only advances once the card plays.
+export function DirectionCue({black, play}) {
+  const ref = useRef(null);
+  const next = useRef(play);
+  useLayoutEffect(() => { next.current = play; });
+  useLayoutEffect(() => {
+    const modal = ref.current;
+    modal.showModal();
+    let timer;
+    const start = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(() => next.current(), 2000);
+    };
+    start();
+    document.addEventListener('visibilitychange', start);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', start);
+      modal.close();
+    };
+  }, []);
+  return <dialog ref={ref} className="directionCue" aria-labelledby="directionText"
+    onCancel={event => event.preventDefault()}>
+    <div id="directionText"><DirectionText black={black}/></div>
+  </dialog>;
+}
+
 // One board mounts per gate. A restored position keeps its playable state
-// without re-staging an impact. The fifth move earns two lessons in order.
+// without re-staging an impact. Let the return crossing finish before Bank.
 export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
   const [goal, showGoal] = useState(firstDeal);
   useEffect(() => {
@@ -24,11 +55,18 @@ export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
     return () => clearTimeout(timer);
   }, [goal, covered]);
   const [seen, setSeen] = useState(() => new Set([step, bankReady && 'bank']));
+  const [settled, setSettled] = useState(bankReady);
+  const settling = bankReady && !step && !settled && !reduced();
+  useEffect(() => {
+    if (!settling) return;
+    const timer = setTimeout(() => setSettled(true), 750);
+    return () => clearTimeout(timer);
+  }, [settling]);
   const id = step && step !== 'banked' && !seen.has(step) ? step :
-    bankReady && !seen.has('bank') ? 'bank' : null;
+    bankReady && !settling && !seen.has('bank') ? 'bank' : null;
   const stage = useArrival(id, sound);
   return {
-    goal, id, stage,
+    goal, id, stage, settling,
     advance: () => setSeen(previous => new Set([...previous, id])),
   };
 }
@@ -48,7 +86,7 @@ export function LessonPause({id, stage, advance, children}) {
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
       <span className="lessonCaption">
         {messages[id]}
-          {children}
+        {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
       </span>
     </button>

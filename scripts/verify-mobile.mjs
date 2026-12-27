@@ -83,9 +83,34 @@ async function check(browser,width,height){
   try{
     await page.goto(base+'?level=1');
     await tap('.cover .play');
-    for(const id of [25,31,2,11,3])await tap('.holding .fan [data-hand-card="'+id+'"]:enabled');
-    for(const id of ['swing','bank'])await tap('.board[data-lesson="'+id+'"] .lessonPause button[aria-disabled=false]');
-    await tap('.board .bank');
+    const handCard=id=>'.gate1 .holding .fan [data-hand-card="'+id+'"]:enabled';
+    const order=[25,31,2,11];
+    for(const [i,id] of order.entries()){
+      await tap(handCard(id));
+      if(i===0||i===2){
+        // Each two-second direction cue dismisses itself. Wait for the
+        // remaining card without tapping the cue or consuming a move.
+        await visible(handCard(order[i+1]));
+        const deal=(await save(RUN)).encounter.engineState.deal;
+        assert.equal(deal.plays,i+1);
+        assert.equal(deal.S,i===0?-6:-5);
+      }
+    }
+    await visible(handCard(3));
+    await visible('.gate1 .fan [data-hand-card="23"]:disabled');
+    assert.equal((await save(RUN)).encounter.effectiveTarget,22);
+    await tap(handCard(3));
+    await tap('.gate1[data-lesson=swing] .lessonPause[open] button[aria-disabled=false]');
+    await visible(handCard(23));
+    assert.equal(await page.$('.gate1 .bank'),null);
+    const firstCross=(await save(RUN)).encounter.engineState.deal;
+    assert.deepEqual([firstCross.plays,firstCross.S,firstCross.W+1,firstCross.hand],[5,1,2,[23]]);
+    await tap(handCard(23));
+    await visible('.gate1 .bank:enabled');
+    assert.equal(await page.$('.lessonPause[open]'),null);
+    const secondCross=(await save(RUN)).encounter.engineState.deal;
+    assert.deepEqual([secondCross.plays,secondCross.S,secondCross.W+1],[6,-3,3]);
+    await tap('.gate1 .bank:enabled');
     await visible('.result');
     await capture('gate');
     await tap('.result button.metal');

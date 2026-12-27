@@ -14,57 +14,104 @@ import {
 import { newOverswing, overswingPayout, signed } from '../src/external/engines.js';
 const play = (r, type, index) => stepJourney(r, { type: 'PLAY', action: { type, index } });
 const flips = (r, n) => Array.from({ length: n }).reduce((run) => play(run, 'flip'), r);
-const openHand = seed => [0,0,0,0,0].reduce(r => play(r,'steer',0),startOpening(seed));
+const openHand = seed => [0,0,0,0,0,0].reduce(r => play(r,'steer',0),startOpening(seed));
 const bank = (r) => play(r, 'bank');
 const finish = r => stepJourney(r,{type:'FINISH_GATE'});
 const next = (r) => stepJourney(finish(r), { type: 'SKIP_RELIC' });
 const restore = r => restoreJourneyRun(JSON.parse(JSON.stringify(r)));
 
-test('each of the eight opening paths deals three pairs, crosses on play five and qualifies on Bank', () => {
-  for (const black of [0,1]) for (const red of [0,1]) for (const cross of [0,1]) {
-    let r = startOpening(90);
+// Round-trip after every move, including both automatic refills and every
+// crossing. Saved lessons keep their own deck, legal choices and goal.
+function playPairs(run, black, red, lastPair, endPositions) {
+  let r = run;
+  const prefix = r.encounter.engineState.deal.deck.slice(0,6);
+  const positions = [0,black ? -2 : -6,-8,red ? -6 : -5,-3,...endPositions];
+  const pot = [];
+  for (const index of [black,0,red,0,...lastPair]) {
+    const before = r.encounter.engineState.deal;
+    assert.equal(play(r,'flip'),r);
+    assert.equal(bank(r),r);
+    if (lastPair.length===2 && before.plays===4) {
+      assert.deepEqual(journeyActions(r),[{type:'steer',index:0}]);
+      assert.equal(play(r,'steer',1),r);
+    } else {
+      assert.deepEqual(journeyActions(r),before.hand.map((_,index) => ({type:'steer',index})));
+    }
+    r = restore(play(r,'steer',index));
+    const { deal:d, lastAction:last, lastRefill } = r.encounter.engineState;
+    assert.equal(d.plays,before.plays+1);
+    assert.equal(d.S,positions[d.plays]);
+    assert.equal(last.snap,false);
+    assert.equal(last.zeroBreak,false);
+    assert.equal(last.swung,d.plays>=5);
+    const deposits = d.plays===1 || d.plays>=5;
+    if (deposits) pot.push(before.hand[index]);
+    assert.equal(last.destination,deposits?'pot':'discard');
+    assert.equal(last.addedToPot,deposits?Math.abs(signed(before.hand[index])):0);
+    assert.deepEqual(d.pot,pot);
+    assert.equal(d.W,Math.max(0,d.plays-4));
+    assert.equal(steeringStep(r),d.plays===5?'swing':null);
+    assert.equal(d.T,0);
+    assert.equal(d.handCap,6);
+    assert.equal(d.ordinaryRefills,Math.min(2,Math.floor(d.plays/2)));
+    assert.equal(d.pos,2 + 2*d.ordinaryRefills);
+    const refill = d.plays % 2 ? [] : prefix.slice(d.plays,d.plays+2);
+    assert.deepEqual(lastRefill,refill);
+    assert.deepEqual(d.hand,refill.length ? refill : before.hand.filter((_,i) => i!==index));
+    const physical = [...d.hand,...d.pot,...d.discard,...d.deck.slice(d.pos)];
+    assert.equal(physical.length,40);
+    assert.equal(new Set(physical).size,40);
+    if (d.plays===5 && lastPair.length===2) {
+      assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),black?12:20);
+      assert.deepEqual(d.hand,[23]);
+    }
+  }
+  return r;
+}
+
+function checkOpeningBank(r,payout) {
+  assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),payout);
+  assert.deepEqual(journeyActions(r),[{type:'bank'}]);
+  assert.equal(play(r,'steer',0),r);
+  assert.equal(play(r,'flip'),r);
+  const paid = restore(bank(r));
+  assert.equal(paid.encounter.engineState.deal.T,payout);
+  const done = finish(paid);
+  assert.equal(done.phase,'choosing_relic');
+  assert.equal(done.completedEncounters[0].coin,60);
+  assert.equal(done.completedEncounters[0].target,r.encounter.effectiveTarget);
+}
+
+test('all four opening paths cross right for ×2 and back left for ×3 before Bank', () => {
+  for (const black of [0,1]) for (const red of [0,1]) {
+    const r = startOpening(90);
     const { seed, deal } = r.encounter.engineState;
     const prefix = deal.deck.slice(0,6);
-    assert.deepEqual(prefix.map(signed), [-6,-2,3,2,4,5]);
+    assert.deepEqual(prefix,[25,31,2,11,3,23]);
+    assert.deepEqual(prefix.map(signed), [-6,-2,3,2,4,-4]);
     assert.deepEqual(deal.deck.slice(6), newOverswing({seed}).deal.deck.filter(c => !prefix.includes(c)));
-    assert.equal(journeyGateGoal(r,0),12);
-    assert.equal(r.encounter.effectiveTarget,12);
-    const positions = [0,black ? -2 : -6,-8,red ? -6 : -5,-3,cross ? 2 : 1];
-    for (const index of [black,0,red,0,cross]) {
-      const before = r.encounter.engineState.deal;
-      assert.equal(play(r,'flip'),r);
-      assert.equal(bank(r),r);
-      assert.deepEqual(journeyActions(r),before.hand.map((_,index) => ({type:'steer',index})));
-      r = restore(play(r,'steer',index));
-      const { deal:d, lastAction:last, lastRefill } = r.encounter.engineState;
-      assert.equal(d.plays,before.plays+1);
-      assert.equal(d.S,positions[d.plays]);
-      assert.equal(last.snap,false);
-      assert.equal(last.zeroBreak,false);
-      assert.equal(last.swung,d.plays===5);
-      const deposits = d.plays===1 || d.plays===5;
-      assert.equal(last.destination,deposits?'pot':'discard');
-      assert.equal(last.addedToPot,deposits?Math.abs(signed(before.hand[index])):0);
-      assert.deepEqual(d.pot,d.plays<5?[prefix[black]]:[prefix[black],prefix[4+cross]]);
-      assert.equal(d.W,Number(d.plays===5));
-      assert.equal(d.T,0);
-      assert.equal(d.handCap,6);
-      assert.equal(d.ordinaryRefills,Math.floor(d.plays/2));
-      assert.equal(d.pos,2 + 2*d.ordinaryRefills);
-      const refill = d.plays % 2 ? [] : prefix.slice(d.plays,d.plays+2);
-      assert.deepEqual(lastRefill,refill);
-      assert.deepEqual(d.hand,refill.length ? refill : before.hand.filter((_,i) => i!==index));
-      const physical = [...d.hand,...d.pot,...d.discard,...d.deck.slice(d.pos)];
-      assert.equal(physical.length,40);
-      assert.equal(new Set(physical).size,40);
-    }
-    const payout = ((black ? 2 : 6) + (cross ? 5 : 4))*2;
-    assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),payout);
-    assert.deepEqual(journeyActions(r),[{type:'bank'}]);
-    assert.equal(play(r,'steer',0),r);
-    const paid = restore(bank(r));
-    assert.equal(paid.encounter.engineState.deal.T,payout);
-    assert.equal(finish(paid).phase,'choosing_relic');
+    assert.equal(r.encounter.pairedOpening,true);
+    assert.equal(r.encounter.returnSwing,true);
+    assert.equal(journeyGateGoal(r,0),22);
+    assert.equal(r.encounter.effectiveTarget,22);
+    const ready = playPairs(r,black,red,[0,0],[1,-3]);
+    assert.deepEqual(ready.encounter.engineState.deal.hand,[]);
+    checkOpeningBank(ready,black?30:42);
+  }
+});
+
+test('all eight paths of saved 12-point paired lessons still qualify on the first crossing', () => {
+  for (const black of [0,1]) for (const red of [0,1]) for (const cross of [0,1]) {
+    const r = startOpening(90);
+    const {seed,deal} = r.encounter.engineState;
+    const prefix = [25,31,2,11,3,14];
+    deal.deck = [...prefix,...newOverswing({seed}).deal.deck.filter(c => !prefix.includes(c))];
+    delete r.encounter.returnSwing;
+    r.encounter.effectiveTarget = 12;
+    const saved = restore(r);
+    assert.equal(journeyGateGoal(saved,0),12);
+    const ready = playPairs(saved,black,red,[cross],[cross?2:1]);
+    checkOpeningBank(ready,((black?2:6)+(cross?5:4))*2);
   }
 });
 
@@ -73,6 +120,7 @@ test('older saves finish their original three-card lesson with no pair refills',
   const {seed} = r.encounter.engineState;
   const prefix = [4,29,15,12,3,32];
   const deckOverride = [...prefix,...newOverswing({seed}).deal.deck.filter(c => !prefix.includes(c))];
+  delete r.encounter.returnSwing;
   delete r.encounter.pairedOpening;
   r.encounter.effectiveTarget = 60;
   r.encounter.engineState = newOverswing({seed,deckOverride,initialHandSize:3});
@@ -120,7 +168,7 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
   assert.equal(r.phase, 'won');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
-    [12, 100, 450],
+    [22, 100, 450],
   );
   const claim = { type: 'CHOOSE_WILD', wildId: 'shuffle' };
   const won = stepJourney(restoreJourneyRun(JSON.parse(JSON.stringify(r))), claim);
@@ -140,7 +188,7 @@ function boss(seed) {
 
 test('each gate introduces one factor, and Jackpot returns control after the crossing', () => {
   const first = openHand(7);
-  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)),20);
+  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)),42);
   assert.equal(play(first,'flip'),first);
   let r = next(bank(first));
   for (const n of [2,1]) {
@@ -207,7 +255,7 @@ import { countFrame, steeringStep } from '../src/forge/lesson.js';
 test('opening milestones survive reloads without skipping the next action', () => {
   let r = startOpening(21);
   for(const [action,expected] of [['steer',null],['steer',null],['steer',null],['steer',null],['steer','swing'],
-      ['bank','banked'],['next',null],['steer',null],['steer','draw'],['flip','factor'],['flip',null]]){
+      ['steer',null],['bank','banked'],['next',null],['steer',null],['steer','draw'],['flip','factor'],['flip',null]]){
     r=action==='next'?next(r):play(r,action,0);
     r=restoreJourneyRun(JSON.parse(JSON.stringify(r)));
     assert.equal(steeringStep(r),expected);

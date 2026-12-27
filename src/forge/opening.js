@@ -3,9 +3,9 @@ import { newOverswing, overswingPayout, applySwing, signed } from '../external/e
 
 // Ordinary card IDs, hand first. Keep the seeded order of every other draw.
 const gates = [
-  // Either order in each pair reaches 8 left, then 3 left. Either last
-  // card crosses for ×2. The smallest pot is 2 + 4, enough to bank 12.
-  { hand: [25, 31], draws: [2, 11, 3, 14] },
+  // Both orders reach 8 left, then 3 left. The red four crosses to 1 right
+  // (12 or 20 points). The black four swings back for ×3 (30 or 42).
+  { hand: [25, 31], draws: [2, 11, 3, 23] },
   { hand: [4, 26], draws: [20, 21, 31, 22, 6] },
   { hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
 ];
@@ -17,11 +17,12 @@ export function openingDeal(encounter, index) {
   const deckOverride = [...prefix, ...deal.deck.filter((id) => !prefix.includes(id))];
   const engineState = newOverswing({ seed, deckOverride, initialHandSize: hand.length });
   // The whole six-slot tray is open, but the first lesson deals in pairs.
-  // Store the format with the encounter so existing three-card saves keep
-  // their own action restrictions, target and refill behavior.
+  // Save the lesson format so previous three- and five-play deals keep
+  // their original choices, target and refill behavior.
   const pairedOpening = index === 0;
   if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
-  return { ...encounter, guided: true, pairedOpening, engineState, effectiveTarget: targets[1][index], snapCount: 0 };
+  return { ...encounter, guided: true, pairedOpening, returnSwing: pairedOpening,
+    engineState, effectiveTarget: targets[1][index], snapCount: 0 };
 }
 
 export function openingRules(index, encounter) {
@@ -50,7 +51,11 @@ export function openingActions(run, actions) {
   const ready = d.T + overswingPayout(s, openingRules(index, encounter)) >= effectiveTarget;
   const allowed = actions.filter((a) => {
     if (ready) return a.type === 'bank';
-    if (encounter.pairedOpening && d.hand.length) return a.type === 'steer';
+    if (encounter.pairedOpening && d.hand.length) {
+      if (a.type !== 'steer') return false;
+      // Reserve the black four for the return crossing.
+      return !encounter.returnSwing || d.plays < 4 || applySwing(d.S,d.W,signed(d.hand[a.index])).swung;
+    }
     // Gate 2 and previous saves start right and then cross zero.
     if (d.hand.length && !d.flips && d.startingCapacity <= 3) {
       if (a.type !== 'steer') return false;

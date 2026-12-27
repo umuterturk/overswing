@@ -16,7 +16,7 @@ const point = (angle, r) => [
 
 // The same arc drives the tick positions, the indicator and the steering preview.
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
-export function Dial({ level, position, limit, preview, guide, reaction, view={left:-limit,right:limit} }) {
+export function Dial({ level, position, limit, preview, swingPreview, guide, reaction, view={left:-limit,right:limit} }) {
   const angle = (n) => (n * 78) / limit;
   const cursed = view.id === 'four';
   const onReset = position === 0 || (cursed && fourReset(position));
@@ -158,7 +158,21 @@ export function Dial({ level, position, limit, preview, guide, reaction, view={l
             );
           })}
           {(cursed ? [-4,0,4] : [0]).map(n => <ResetTick key={n} value={n} angle={angle(n)} near={preview===n || Math.abs(position-n)===1}/>)}
-          {preview != null && (
+          {swingPreview && (
+            <g className="swingPreview" pointerEvents="none">
+              <path className="swingDashes"
+                d={`M${point(rotation,282)} A282 282 0 0 1 ${point(angle(preview)-4,282)}`}
+                fill="none" stroke="#ffdf84" strokeWidth="8"
+                strokeLinecap="round" strokeDasharray="9 16" />
+              <g className="swingLanding" transform={`rotate(${angle(preview)})`}>
+                <path d="M0 -340V-295" stroke="#ffdc7f" strokeWidth="5" strokeLinecap="round"/>
+                <ellipse className="landingGlow" cy="-282" rx="57" ry="70" fill="url(#brassGlint)"/>
+                <path className="landingArrow" d="M0 -282L-33 -305L-24 -282L-33 -259Z"
+                  stroke="#361603" strokeWidth="5" strokeLinejoin="round" paintOrder="stroke" fill="#fff4c0"/>
+              </g>
+            </g>
+          )}
+          {preview != null && !swingPreview && (
             <path
               className="route"
               d={

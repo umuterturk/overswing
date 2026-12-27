@@ -26,7 +26,7 @@ import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
 
-import { LessonPause, useOpeningLesson, usePairDeal } from './Lesson.jsx';
+import { DirectionCue, DirectionText, LessonPause, useOpeningLesson, usePairDeal } from './Lesson.jsx';
 import './lesson.css';
 import './combos.css';
 
@@ -62,12 +62,13 @@ function Coin() {
   return <GameIcon kind="gold" className="mint"/>;
 }
 
-export function Furnace({position, limit=10, guide=false, preview, reaction, level, view={left:-limit,right:limit}}) {
+export function Furnace({position, limit=10, guide=false, preview, swingPreview, reaction, level, view={left:-limit,right:limit}}) {
   return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
     role="img" aria-label={'Pendulum at ' + sayDirection(position) + '. Limits ' +
       sayDirection(view.left) + ' and ' + sayDirection(view.right) +
-      '. Landing on zero resets multipliers.' + (view.id === 'four' ? ' Landing on either four also resets multipliers.' : '')}>
-    <Dial {...{position,limit,guide,preview,reaction,level,view}}/>
+      '. Landing on zero resets multipliers.' + (view.id === 'four' ? ' Landing on either four also resets multipliers.' : '') +
+      (swingPreview ? ' The red four crosses zero and lands ' + sayDirection(preview) + '.' : '')}>
+    <Dial {...{position,limit,guide,preview,swingPreview,reaction,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
 }
@@ -118,6 +119,7 @@ export function ForgeBoard({
   summoning,
 }) {
   const [detail, setDetail] = useState('');
+  const [pendingCard, setPendingCard] = useState(null);
   const gate = run.opening ? run.encounterIndex + 1 : 3,
     limit = rules.snapLimit || 10,
     level = run.levelNumber || 1,
@@ -140,6 +142,7 @@ export function ForgeBoard({
   const ready = !cleared && run.opening && canBank && d.T + payout >= goal;
   const step = steeringStep(run);
   const paired = !!run.encounter.pairedOpening;
+  const returnSwing = paired && run.encounter.returnSwing;
   const slots = run.opening && run.encounter.guided;
   const beforeHand = gate === 2 && d.startingCapacity === 2;
   const choosing = guided && (gate === 1 || beforeHand) && !d.flips && !!d.hand.length && !ready;
@@ -149,7 +152,9 @@ export function ForgeBoard({
   const dealing = usePairDeal(refs.hand, pair, covered, sound);
   const reveal = abilityLesson || lesson;
   const arrival = reveal.stage;
-  const locked = !!(lesson.goal || lesson.id || dealing || (slots && (flight || run.phase !== 'playing')));
+  const bankIntro = lesson.id === 'bank';
+  const locked = !!(lesson.goal || (lesson.id && !bankIntro) || pendingCard || dealing ||
+    (slots && (flight || run.phase !== 'playing')));
   const swingIntro = lesson.id === 'swing';
   const flipIntro = step === 'draw';
   const factorIntro = step === 'factor';
@@ -158,8 +163,19 @@ export function ForgeBoard({
     factorIntro ? '.tiers .FLIP' : jackpotIntro ? '.tiers .JACKPOT' : 'footer .bank';
   const potOnly = choosing && gate === 1 && !d.W;
   const teachingPosition = paired && potOnly;
+  function playCard(index, button) {
+    if (teachingPosition && (d.plays === 0 || d.plays === 2)) {
+      sound?.unlock();
+      setPendingCard({index, button, id:d.hand[index]});
+    } else steer(index, button);
+  }
+  function finishDirection() {
+    const {index, button, id} = pendingCard;
+    setPendingCard(null);
+    if (teachingPosition && d.hand[index] === id && button.isConnected) steer(index, button);
+  }
   const showFlip = !choosing && (gate !== 1 || (!ready && !cleared && canFlip));
-  const showBank = !swingIntro && (gate === 3 || canBank || last?.type === 'bank');
+  const showBank = !swingIntro && !lesson.settling && (gate === 3 || canBank || last?.type === 'bank');
   const capacity = Math.max(6, d.handCap + sealed);
   const inset = slots && !lesson.goal && (paired || beforeHand) && d.hand.length
     ? 2 + d.deck.indexOf(d.hand[0]) % 2 : 0;
@@ -184,20 +200,24 @@ export function ForgeBoard({
   const path = tip && tier >= 2 && forecast(view,d.S,move(tip));
   const coach = !flight && !locked && !hint && !jackpotIntro &&
     bankLesson(run, crosses, payout, canBank, multiplier, rules);
-  const crossing = !!path || (choosing && (paired ? d.plays === 4 : d.plays > 0));
+  const crossing = !!path || (choosing && (paired ? d.plays >= 4 : d.plays > 0));
   const point = !ready && gate === 3 && run.opening && elapsed >= 8000
       ? crosses[0]?.index : tier >= 3 && tip && level !== 12 ? tip.index : null;
-  const preview = path ? path.S : null;
+  const swingPreview = returnSwing && choosing && d.plays === 4 && !locked && crosses.length === 1;
+  const preview = swingPreview ? forecast(view,d.S,move(crosses[0])).S : path ? path.S : null;
   const flipCue = guided && canFlip && !ready && !locked &&
     (flipIntro || (elapsed >= 3000 && (gate < 3 || (d.flips < 2 && !crosses.length))));
   const jackpot = gate === 3 && last?.swung && last.type === 'flip';
   function prompt() {
     if (paired && d.T >= goal) return 'Gate opened!';
-    if (lesson.goal || lesson.id) return null;
-    if (paired && ready) return 'Tap Bank to open the gate.';
+    if (lesson.goal || (lesson.id && !bankIntro) || pendingCard) return null;
+    if (lesson.settling) return 'Swing ×' + (d.W + 1);
+    if (bankIntro || (paired && ready)) return 'Tap Bank to open the gate.';
     if (paired && choosing) {
-      if (d.plays < 2) return 'Black cards move the pendulum left.';
-      if (d.plays < 4) return 'Red cards move the pendulum right.';
+      if (d.plays < 4) return <DirectionText black={d.plays < 2}/>;
+      if (returnSwing) return d.plays === 4
+        ? 'Play the red 4 to cross zero.'
+        : 'Cross back with the black 4 for ×3.';
       return 'Play either card to cross zero.';
     }
     if (jackpotIntro && (locked || elapsed < 3000)) return 'JACKPOT ×' + d.jackpotFactor;
@@ -307,6 +327,7 @@ export function ForgeBoard({
       <section className="instrument" ref={refs.meter}>
         <Furnace
           preview={preview}
+          swingPreview={swingPreview}
           level={level}
           reaction={last?.snap && !last.shielded ? 'rage' : last?.swung ? 'hurt' : 'idle'}
           position={d.S}
@@ -436,7 +457,7 @@ export function ForgeBoard({
                 <PlayingCard
                   key={id}
                   mark={mark} cue={point === index || (choosing && !locked && enabled &&
-                    index === 0 && (!d.plays || elapsed >= 5000))}
+                    index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000))}
                   id={id}
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
@@ -449,7 +470,7 @@ export function ForgeBoard({
                     (o.snap ? ' SNAP' : o.resetsFour ? ' resets multipliers' : o.earnsSwing ? ' crossing' : mark==='abyss' ? ' zero' : '')
                   }
                   disabled={!enabled || locked}
-                  onClick={(e) => steer(index, e.currentTarget)}
+                  onClick={(e) => playCard(index, e.currentTarget)}
                 />
               );
             })}
@@ -487,20 +508,24 @@ export function ForgeBoard({
               className="metal bank"
               ref={refs.bank}
               disabled={!canBank || locked}
-              onClick={bank}
+              onClick={() => {
+                if (bankIntro) lesson.advance();
+                bank();
+              }}
             >
               <b>BANK{coach && multiplier > 1 && <span className="bankReset"> <i className="coachArrow" aria-hidden="true"/> ×1</span>}</b>
               <span>
                 {slots ? '✦ ' : <Coin />}+{payout}
               </span>
               {gate === 3 && d.handCap > 2 && <small>−1 HAND SLOT</small>}
-              {ready && !locked && <Finger />}
+              {ready && !locked && (!bankIntro || arrival === 'done') && <Finger />}
             </button>
           )}
         </footer>
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
-      {reveal.id && <LessonPause key={reveal.id} {...reveal}>
+      {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection}/>}
+      {reveal.id && !bankIntro && <LessonPause key={reveal.id} {...reveal}>
         {paired && swingIntro && <span className="potBreakdown">
           {d.pot.map(id => label(id)).join(' + ')} = {pot} in the pot
         </span>}

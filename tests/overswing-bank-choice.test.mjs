@@ -41,7 +41,7 @@ test('a free slot, the hand floor or a departing King prevents an extra break',(
 
 test('only banked Gold qualifies, and the player can continue or leave a Pot behind for the same payout',()=>{
   let run=startOpening(19);
-  for(let i=0;i<5;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
+  for(let i=0;i<6;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
   run=skip(claim(play(run,'bank')));
   for(let i=0;i<2;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
   for(let i=0;i<4;i++)run=play(run,'flip');

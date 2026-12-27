@@ -44,7 +44,7 @@ test('only banked Gold qualifies, and the player can continue or leave a Pot beh
   for(let i=0;i<6;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
   run=skip(claim(play(run,'bank')));
   for(let i=0;i<2;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
-  for(let i=0;i<4;i++)run=play(run,'flip');
+  for(let i=0;i<2;i++)run=play(run,'flip');
   assert.equal(claim(run),run);
   run=play(run,'bank');
   assert.equal(canFinishGate(run),true);

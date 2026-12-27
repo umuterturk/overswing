@@ -34,6 +34,12 @@ try {
       window.impacts=[];
       document.addEventListener('click',event=>{
         if(event.target.closest('[data-hand-card]')) window.cardTap=performance.now();
+        // Measure at the instant of activation, including the button's press travel.
+        const flip=event.target.closest('.gate2 .flip');
+        if(flip){
+          const r=flip.getBoundingClientRect();
+          window.flipOrigin=[r.x+r.width/2,r.y+r.height/2];
+        }
       },true);
       new MutationObserver(()=>{
         const id=document.querySelector('.machine.land[data-lesson]:has(.weld)')?.dataset.lesson;
@@ -230,13 +236,21 @@ try {
     assert.deepEqual([secondCross.S,secondCross.W+1,secondCross.pot],[-3,3,[deal[0],3,23]]);
     await page.waitForSelector('.gate1.done[data-lesson=bank] .bank:enabled');
     assert.equal(await page.$('.lessonPause'),null);
-    const message=await page.$eval('.gate1 .goalReached',el=>{
-      const title=el.getBoundingClientRect(),action=el.nextElementSibling.getBoundingClientRect();
-      const tray=el.closest('.tray').getBoundingClientRect();
-      return [el.textContent,el.nextElementSibling.textContent,title.bottom<=action.top,
-        title.top>=tray.top-1 && action.bottom<=tray.bottom+1];
-    });
-    assert.deepEqual(message,['Goal reached!','Tap Bank to open the gate.',true,true]);
+    const checkCue=async (selector,heading,instruction)=>{
+      const message=await page.$eval(selector,el=>{
+        const line=el.nextElementSibling;
+        const title=el.getBoundingClientRect(),action=line.getBoundingClientRect();
+        const tray=el.closest('.tray').getBoundingClientRect();
+        const fits=(node,box)=>box.left>=tray.left && box.right<=tray.right &&
+          box.height<=parseFloat(getComputedStyle(node).lineHeight)+1 &&
+          parseFloat(getComputedStyle(node).fontSize)>=tray.width*.05;
+        return [el.textContent,line.textContent,title.bottom<=action.top,
+          title.top>=tray.top-1 && action.bottom<=tray.bottom+1, fits(el,title), fits(line,action)];
+      });
+      assert.deepEqual(message,[heading,instruction,true,true,true,true]);
+    };
+    const checkBank=()=>checkCue('.goalReached','Goal reached!','Tap Bank to open the next gate.');
+    await checkBank();
     if(!reduced)assert.ok(await page.evaluate(()=>window.impacts.includes('bank')));
     assert.equal(await page.$('.machine .flip,.tiers .FLIP,.JACKPOT'),null);
     await shot('bank');
@@ -251,34 +265,59 @@ try {
     }
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate2');
-    for(const id of [4,26]){
+    assert.equal((await save()).encounter.effectiveTarget,24);
+    for(const [i,id] of (width===390?[10,0]:[0,10]).entries()){
       const card='.holding .fan [data-hand-card="'+id+'"]:enabled';
       await page.waitForSelector(card);
-      assert.equal(await page.$('.machine .flip, .tiers .FLIP, .JACKPOT'),null);
-      await page.tap(card);
+      assert.equal(await page.$$eval('.fan button:enabled',els=>els.length),2-i);
+      assert.equal(await page.$('.machine .flip,.bank,.tiers .FLIP,.JACKPOT,.lessonPause,.goalReached'),null);
+      assert.match(await page.$eval('.prompt',el=>el.textContent),i?/last ace/:/either ace/);
+      if(!i)await shot('aces');
+      await tap(card);
     }
-    await dismiss('draw',/Flip to play/);
-    await page.waitForSelector('.flip:enabled');
-    await shot('draw');
-    assert.equal(await page.$('.tiers .FLIP'),null);
-    for(let i=1;i<=4;i++){
-      await tap('.machine .flip:enabled');
-      await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===n,{},key,i);
-      if(i===1){
-        await dismiss('factor',/same side/);
-        await page.waitForSelector('.firstFactor .flip:enabled');
-        await shot('factor');
+    for(const [i,step] of ['draw','factor'].entries()){
+      await page.waitForSelector('.gate2.done[data-lesson='+step+'] .flip:enabled');
+      assert.equal(await page.$('.fan button,.lessonPause,.bank,.goalReached,.tiers .JACKPOT'),null);
+      if(!reduced)assert.ok(await page.evaluate(id=>window.impacts.includes(id),step));
+      if(!i){
+        await checkCue('.flipHint','Hand empty','Tap Flip to draw from the deck.');
+        assert.equal(await page.$('.tiers .FLIP'),null);
+      }else{
+        await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');
+        assert.match(await page.$eval('.math',el=>el.getAttribute('aria-label')),/Pot 4, multiplier 2, gross payout 8,/);
+      }
+      await shot(step);
+      if(i && width===390){
         const started=await save();
         await page.reload();
-        await page.waitForSelector('.machine.gate2');
+        await page.waitForSelector('.gate2.firstFactor .flip:enabled');
         assert.deepEqual(await save(),started);
-        assert.equal(await page.$('.firstFactor.zoom'),null);
+        assert.equal(await page.$('.firstFactor.zoom,.lessonPause'),null);
+        await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');
       }
-      assert.equal(await page.$('.tiers .JACKPOT'),null);
+      await tap('.gate2 .flip:enabled');
+      if(!reduced){
+        await page.waitForSelector('.os8-flip-flight-pot');
+        const origin=await page.evaluate(()=>window.flipOrigin);
+        const from=await page.$eval('.os8-flip-flight-pot',el=>[
+          parseFloat(el.style.getPropertyValue('--flip-start-x'))+el.offsetWidth/2,
+          parseFloat(el.style.getPropertyValue('--flip-start-y'))+el.offsetHeight/2
+        ]);
+        assert.ok(from.every((v,n)=>Math.abs(v-origin[n])<1),'Draw from the tapped button '+origin+' vs '+from);
+        assert.equal(await page.$('.gate2 .bank,.gate2 .goalReached'),null);
+      }
+      await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===n,{},key,i+1);
+      const state=(await save()).encounter.engineState;
+      assert.deepEqual([state.lastAction.card,state.deal.S,state.deal.flipFactor],i?[13,9,3]:[2,5,2]);
     }
     await page.waitForSelector('.gate2 .bank:enabled');
-    await shot('limit');
+    assert.equal(await page.$('.gate2 .flip:enabled,.lessonPause,.tiers .JACKPOT'),null);
+    await checkBank();
+    assert.match(await page.$eval('.math',el=>el.getAttribute('aria-label')),/Pot 8, multiplier 3, gross payout 24,/);
+    await shot('gate2-bank');
     await tap('.bank:enabled');
+    await page.waitForSelector('.gateChoice[open]');
+    assert.equal((await save()).encounter.engineState.deal.T,24);
     await tap('.gateChoice[open] .claimGate');
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate3');

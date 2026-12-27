@@ -30,7 +30,8 @@
   color: #fff1c8;
   background: linear-gradient(#050911, #18121c 50%, #08070a);
   grid-template-columns: 100%;
-  grid-template-rows: 5.4% 2.6% 38% 10.45% 6% 6% 16% 15.55%;
+  --prompt-height: 6%;
+  grid-template-rows: 5.4% 2.6% 38% 10.45% 6% var(--prompt-height) calc(22% - var(--prompt-height)) 15.55%;
 }
 .forge.board.machine.campaign {
   grid-template-rows: 5.4% 2.6% 36.5% 10.45% 6% 4.45% 12.6% 22%;

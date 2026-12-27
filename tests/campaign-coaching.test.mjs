@@ -18,7 +18,7 @@ test('boss coaching previews a real crossing after Jackpot',()=>{
   r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
   r=J.stepJourney(r,{type:'SKIP_RELIC'});
   r=play(play(r,'steer',0),'steer',0);
-  for(let i=0;i<4;i++)r=play(r,'flip');
+  for(let i=0;i<2;i++)r=play(r,'flip');
   r=J.stepJourney(J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'}),{type:'SKIP_RELIC'});
   r=play(play(r,'flip'),'flip');
   const before=structuredClone(r),tip=coaching(r);

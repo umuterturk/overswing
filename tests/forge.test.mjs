@@ -168,7 +168,7 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
   assert.equal(r.phase, 'won');
   assert.deepEqual(
     r.completedEncounters.map((e) => e.target),
-    [22, 100, 450],
+    [22, 24, 450],
   );
   const claim = { type: 'CHOOSE_WILD', wildId: 'shuffle' };
   const won = stepJourney(restoreJourneyRun(JSON.parse(JSON.stringify(r))), claim);
@@ -183,18 +183,79 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
 
 function boss(seed) {
   const second = next(bank(openHand(seed)));
-  return next(bank(flips(play(play(second,'steer',0),'steer',0),4)));
+  return next(bank(flips(play(play(second,'steer',0),'steer',0),2)));
 }
 
-test('each gate introduces one factor, and Jackpot returns control after the crossing', () => {
-  const first = openHand(7);
-  assert.equal(overswingPayout(first.encounter.engineState, journeyRules(first)),42);
-  assert.equal(play(first,'flip'),first);
-  let r = next(bank(first));
+test('Gate 2 accepts either red ace first and teaches exactly two flips before Bank', () => {
+  for (const first of [0,1]) {
+    let r = restore(next(bank(openHand(7))));
+    const { seed, deal } = r.encounter.engineState;
+    const prefix = [0,10,2,13];
+    assert.equal(r.encounter.twoFlipOpening,true);
+    assert.equal(journeyGateGoal(r,1),24);
+    assert.equal(r.encounter.effectiveTarget,24);
+    assert.deepEqual(deal.hand,[0,10]);
+    assert.deepEqual(deal.deck.slice(0,4),prefix);
+    assert.deepEqual(deal.deck.slice(4),newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c)));
+
+    const moves = [
+      // Card, position, Flip factor, payout, reveal after reload.
+      [prefix[first],   1, 1,  1, null],
+      [prefix[1-first], 2, 1,  1, 'draw'],
+      [2,               5, 2,  8, 'factor'],
+      [13,              9, 3, 24, null],
+    ];
+    for (const [i,[card,position,factor,payout,reveal]] of moves.entries()) {
+      assert.equal(bank(r),r);
+      if (i<2) {
+        assert.deepEqual(journeyActions(r),r.encounter.engineState.deal.hand.map((_,index)=>({type:'steer',index})));
+        assert.equal(play(r,'flip'),r);
+        r=restore(play(r,'steer',i===0?first:0));
+      } else {
+        assert.deepEqual(journeyActions(r),[{type:'flip'}]);
+        r=restore(play(r,'flip'));
+      }
+      const state=r.encounter.engineState, d=state.deal;
+      assert.equal(state.lastAction.card,card);
+      assert.equal(state.lastAction.snap,false);
+      assert.equal(d.S,position);
+      assert.equal(d.hand.length,i===0?1:0);
+      assert.equal(d.flips,Math.max(0,i-1));
+      assert.equal(d.flipFactor,factor);
+      assert.equal(d.W,0);
+      assert.equal(d.jackpotFactor,1);
+      assert.equal(overswingPayout(state,journeyRules(r)),payout);
+      assert.equal(steeringStep(r),reveal);
+    }
+    assert.deepEqual(journeyActions(r),[{type:'bank'}]);
+    assert.equal(play(r,'flip'),r);
+    assert.equal(finish(r),r);
+    const paid=restore(bank(r));
+    assert.equal(paid.encounter.engineState.deal.T,24);
+    assert.equal(steeringStep(paid),'banked');
+    assert.ok(journeyActions(paid).some(a=>a.type==='flip'));
+    const done=finish(paid);
+    assert.equal(done.completedEncounters[1].coin,150);
+    assert.equal(done.completedEncounters[1].target,24);
+    assert.equal(next(paid).encounterIndex,2);
+  }
+});
+
+test('saved 100-point Gate 2 lessons still cross with the hand and require four flips', () => {
+  let r=next(bank(openHand(7)));
+  const {seed}=r.encounter.engineState;
+  const prefix=[4,26,20,21,31,22,6];
+  const deckOverride=[...prefix,...newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c))];
+  r.encounter.engineState=newOverswing({seed,deckOverride,initialHandSize:2});
+  r.encounter.effectiveTarget=100;
+  delete r.encounter.twoFlipOpening;
+  r=restore(r);
+  assert.equal(journeyGateGoal(r,1),100);
+  assert.equal(play(r,'steer',1),r);
   for (const n of [2,1]) {
     assert.equal(r.encounter.engineState.deal.hand.length,n);
     assert.equal(play(r,'flip'),r);
-    r=play(r,'steer',0);
+    r=restore(play(r,'steer',0));
   }
   for (const score of [24,26,45,68,100]) {
     const state = r.encounter.engineState;
@@ -202,11 +263,18 @@ test('each gate introduces one factor, and Jackpot returns control after the cro
     assert.equal(state.deal.jackpotFactor,1);
     if(score===100)break;
     assert.deepEqual(journeyActions(r),[{type:'flip'}]);
-    r=play(r,'flip');
+    r=restore(play(r,'flip'));
   }
   assert.equal(r.encounter.engineState.deal.S,-10);
   assert.deepEqual(journeyActions(r),[{type:'bank'}]);
-  r=next(bank(r));
+  const paid=restore(bank(r));
+  assert.equal(paid.encounter.engineState.deal.T,100);
+  assert.equal(finish(paid).completedEncounters[1].coin,150);
+  assert.equal(next(paid).encounterIndex,2);
+});
+
+test('Gate 3 introduces Jackpot and returns control after the crossing', () => {
+  let r=boss(7);
   for(let i=0;i<2;i++){
     assert.deepEqual(journeyActions(r),[{type:'flip'}]);
     r=play(r,'flip');

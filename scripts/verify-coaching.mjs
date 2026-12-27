@@ -10,7 +10,7 @@ const play=(r,type,index)=>J.stepJourney(r,{type:'PLAY',action:{type,index}});
 let opening=J.startOpening(21);
 for(const plays of [6,2]){
   for(let i=0;i<plays;i++)opening=play(opening,'steer',0);
-  if(plays===2)for(let i=0;i<4;i++)opening=play(opening,'flip');
+  if(plays===2)for(let i=0;i<2;i++)opening=play(opening,'flip');
   opening=J.stepJourney(play(opening,'bank'),{type:'FINISH_GATE'});
   opening=J.stepJourney(opening,{type:'SKIP_RELIC'});
 }

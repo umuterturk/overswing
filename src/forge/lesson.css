@@ -115,11 +115,11 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   clip-path: polygon(0 36%, 55% 36%, 55% 0, 100% 50%, 55% 100%, 55% 64%, 0 64%);
 }
 
-.machine.flipIntro.zoom footer.solo .flip:disabled {
+.machine.flipIntro.zoom footer.solo .flip {
   animation: slam .72s both;
   filter: none;
 }
-.machine.flipIntro.land footer.solo .flip:disabled {
+.machine.flipIntro.land footer.solo .flip {
   animation: heat .43s;
   filter: none;
 }
@@ -325,6 +325,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 .machine.board[data-lesson=goal] .goal,
 .machine.board[data-lesson=bank] :is(.goal,.math,.tray,footer),
 .machine.board[data-lesson=draw] footer,
+.machine.board.teachingFlip:is([data-lesson=draw],[data-lesson=factor]) :is(.tray,footer,.math,.instrument),
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot]) .instrument,
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot],[data-lesson=factor]) :is(.math,.tiers),
 .machine.board[data-lesson] :is(.os8-abilities,.os8-actions):has([data-arriving]) {
@@ -343,28 +344,36 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 /* Bank itself is the next action. Leave the button interactive as it lands. */
 .machine.board[data-lesson=bank].zoom .bank { animation: slam .72s both; }
 .machine.board[data-lesson=bank].land .bank { animation: heat .43s; }
-.machine.board.guidedSlots .tray .prompt:has(.goalReached) {
+/* Give two-line cues a little more space from the empty hand below. */
+.machine.board.guidedSlots:has(.goalReached),
+.machine.board.teachingFlip:not(:has([data-hand-card])) {
+  --prompt-height: 7.5%;
+}
+.machine.board.teachingFlip[data-lesson]::before {
+  background: rgba(6, 4, 10, .42);
+}
+.machine.board.guidedSlots .tray .prompt:has(.goalReached, .flipHint) {
   display: grid;
   gap: .6cqw;
-  font: 4.7cqw/1.05 var(--slab);
+  font: 5.4cqw/1.05 var(--slab);
 }
-.machine.board.guidedSlots .prompt .goalReached {
+.machine.board.guidedSlots .prompt :is(.goalReached,.flipHint) {
   display: flex;
   align-items: center;
   gap: 2cqw;
-  font: 4.15cqw/1 var(--slab);
+  font: 5.25cqw/1 var(--slab);
   text-transform: uppercase;
   letter-spacing: .35cqw;
   color: #ffcf65;
   text-shadow: 0 0 1.8cqw #ed750066, 0 .25cqw #160800;
 }
-.goalReached::before, .goalReached::after {
+:is(.goalReached,.flipHint)::before, :is(.goalReached,.flipHint)::after {
   content: '';
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, transparent, #e6a64b);
 }
-.goalReached::after { transform: scaleX(-1); }
+:is(.goalReached,.flipHint)::after { transform: scaleX(-1); }
 .machine.board[data-lesson=goal] .goal {
   transform: translateY(3cqw) scale(1.24);
   animation: showObjective 2s ease-out both;

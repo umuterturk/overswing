@@ -300,6 +300,9 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
   const discardTargetRef=useRef(null),handContainerRef=useRef(null);
   const breakCard=useCardBreak(handContainerRef,s.lastAction);
   const steerSourceRef=useRef(null);
+  // Bank can shift Flip to the left when a draw reaches the goal. Launch
+  // the card from the button the player touched, before that layout change.
+  const flipSourceRef=useRef(null);
   const previousFlightAction=useRef(s.lastAction),flightSerial=useRef(0),summonSerial=useRef(0),bankSerial=useRef(0);
   // Enabling reduced motion cancels a running CSS animation without an
   // animationend event. Release the hand even when a flight is interrupted.
@@ -355,9 +358,11 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
       return;
     }
     const event=cardFlightResult(action);
+    const flipSource=flipSourceRef.current;
+    flipSourceRef.current=null;
     if(!event||reduced){setFlight(null);return;}
     const source=event.kind==='flip'?
-      flipButtonRef.current?.getBoundingClientRect():
+      (flipSource ?? flipButtonRef.current?.getBoundingClientRect()):
       steerSourceRef.current?.card===event.card?steerSourceRef.current.rect:null;
     const destination=event.destination==='pot'?
       (potTargetRef.current?.querySelector('[data-pot-card="'+event.card+'"]')||
@@ -720,7 +725,10 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
     summoning={summonFlight?.card} run={journey} sound={sound} onBack={onBack}
     refs={{steer:steerSourceRef,gold:goldTargetRef,meter:meterRef,pot:potSectionRef,cards:potTargetRef,
       discard:discardTargetRef,hand:handContainerRef,flip:flipButtonRef,bank:bankButtonRef}}
-    canFlip={canFlip} canBank={canBank} flip={()=>dispatch({type:'flip'})}
+    canFlip={canFlip} canBank={canBank} flip={event=>{
+      flipSourceRef.current=event.currentTarget.getBoundingClientRect();
+      dispatch({type:'flip'});
+    }}
     bank={bank} steer={doSteer} finishGate={()=>dispatch({type:'finishGate'})}
     quote={quote} pot={pot} multiplier={multiplier} payout={payout} flight={flight} legal={legal} idle={idleHint}>
     <span className="os8-flip-a11y" role="status">{(s.lastAction || !journey.opening) && <Outcome e={s.lastAction}/>}</span>

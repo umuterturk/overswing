@@ -6,7 +6,9 @@ const gates = [
   // Both orders reach 8 left, then 3 left. The red four crosses to 1 right
   // (12 or 20 points). The black four swings back for ×3 (30 or 42).
   { hand: [25, 31], draws: [2, 11, 3, 23] },
-  { hand: [4, 26], draws: [20, 21, 31, 22, 6] },
+  // Either red ace starts the pot. Two safe same-side Flips (3, 4)
+  // bring it to 4 × 2 and then 8 × 3, exactly the goal.
+  { hand: [0, 10], draws: [2, 13] },
   { hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
 ];
 
@@ -22,7 +24,7 @@ export function openingDeal(encounter, index) {
   const pairedOpening = index === 0;
   if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
   return { ...encounter, guided: true, pairedOpening, returnSwing: pairedOpening,
-    engineState, effectiveTarget: targets[1][index], snapCount: 0 };
+    twoFlipOpening: index === 1, engineState, effectiveTarget: targets[1][index], snapCount: 0 };
 }
 
 export function openingRules(index, encounter) {
@@ -56,7 +58,8 @@ export function openingActions(run, actions) {
       // Reserve the black four for the return crossing.
       return !encounter.returnSwing || d.plays < 4 || applySwing(d.S,d.W,signed(d.hand[a.index])).swung;
     }
-    // Gate 2 and previous saves start right and then cross zero.
+    if (encounter.twoFlipOpening) return a.type === (d.hand.length ? 'steer' : 'flip');
+    // Earlier saved lessons start right and then cross zero.
     if (d.hand.length && !d.flips && d.startingCapacity <= 3) {
       if (a.type !== 'steer') return false;
       const value = signed(d.hand[a.index]);

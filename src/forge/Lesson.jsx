@@ -1,11 +1,11 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {reduced, useArrival} from './Effects.jsx';
 
-const messages = {
+export const lessonMessages = {
   swing: 'Cross zero. Boost your multiplier.',
   draw: 'Flip to play a card from the deck.',
-  factor: 'Flip on the same side to build your multiplier.',
-  jackpot: 'Flip across zero to boost Jackpot.',
+  factor: 'Safe Flips on the same side build your multiplier.',
+  jackpot: 'Crossing zero with Flip boosts Jackpot.',
   deck: 'Reveal the cards left in the deck.',
   summon: 'Summon a Royal into an empty slot.',
   shield: 'Shield saves your pot and multipliers on the next snap.',
@@ -81,11 +81,11 @@ export function LessonPause({id, stage, advance, children}) {
     modal.showModal();
     return () => modal.close();
   }, []);
-  return <dialog className="lessonPause" ref={ref} aria-label={messages[id]}
+  return <dialog className="lessonPause" ref={ref} aria-label={lessonMessages[id]}
     onCancel={event => {event.preventDefault(); if (ready) advance();}}>
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
       <span className="lessonCaption">
-        {messages[id]}
+        {lessonMessages[id]}
         {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
       </span>

@@ -26,7 +26,7 @@ import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
 
-import { DirectionCue, DirectionText, LessonPause, useOpeningLesson, usePairDeal } from './Lesson.jsx';
+import { DirectionCue, DirectionText, LessonPause, lessonMessages, useOpeningLesson, usePairDeal } from './Lesson.jsx';
 import './lesson.css';
 import './combos.css';
 
@@ -49,7 +49,7 @@ export function GateResult({ run, sound, onContinue }) {
           ? (run.encounterIndex===0?'Bank before you pass the limit.':'Cross zero to build your multiplier.')
           : run.encounterIndex === 0
             ? 'Next · Draw from the deck'
-            : 'Next · Cross zero with a Flip'}
+            : 'Next · A chance at Jackpot'}
       </small>
       <button className="metal" onClick={onContinue}>
         {lost ? 'TRY AGAIN' : 'ENTER GATE ' + (run.encounterIndex + 2)}
@@ -133,8 +133,8 @@ export function ForgeBoard({
   useBossRite(board,run,sound);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.'],
-    ['FLIP', d.flipFactor, 'Chain safe flips on the same side.'],
-    ['JACKPOT', d.jackpotFactor, 'Flip across zero to raise Jackpot.'],
+    ['FLIP', d.flipFactor, lessonMessages.factor],
+    ['JACKPOT', d.jackpotFactor, lessonMessages.jackpot],
   ];
   const flipsLeft = rules.maxFlips == null ? null : Math.max(0, rules.maxFlips - d.flips);
   const cleared = d.T >= goal && run.phase === 'playing';
@@ -276,10 +276,10 @@ export function ForgeBoard({
       (last.multiplier > 1 && level <= 5 && gate > 1 ? ' · ×1' : '');
     if (choosing) return !d.plays ? 'TAP A RED CARD' : d.S > 0 ? 'CROSS ZERO' : 'CROSS AGAIN';
     if (flipIntro) return locked ? 'HAND EMPTY' : 'FLIP TO DRAW';
-    if (factorIntro) return locked ? 'FLIP ×2' : 'FLIP AGAIN TO BUILD ×3';
+    if (factorIntro) return locked ? 'FLIP ×2' : 'FLIP AGAIN FOR A CHANCE AT ×3';
     if (guided && gate === 2) return 'STAY INSIDE ' + rangeLabel(view);
     if (guided && gate === 3 && d.flips < 2 && !d.bankCount)
-      return d.flips ? 'FLIP ACROSS ZERO' : 'TAP FLIP';
+      return d.flips ? 'Tap Flip again. It may cross zero.' : 'Tap Flip to draw a card.';
     if (jackpotIntro && crosses.length) return 'CROSS WITH A CARD';
     if (coach) return <span className="bankLesson">
       <b>CROSS {moveLabel(coach.value)} · ×{multiplier} <i className="coachArrow" aria-label="to"/> ×{coach.factor}</b>

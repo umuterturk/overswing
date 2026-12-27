@@ -10,9 +10,8 @@ import cathedral from './cathedral.webp';
 import './cathedral.css';
 
 const duration = 880;
-// Each second deal reverses the first. All tap orders stay within the dial,
-// and the pin never has to move on its own to reset between deals.
-const hands = [[21, 5, 32], [1, 25, 12]];
+// One optional hand. Every order ends one tick to the right of zero.
+const titleHand = [21, 5, 32];
 const degreesPerStep = 6.85;
 
 // Fit an enamel strip between the copper edges of the original painting.
@@ -136,26 +135,22 @@ function TitleCard({id,used,entering,onTap}) {
 export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   const root=useRef(null);
   const [missing,setMissing]=useState(false);
-  const [deal,setDeal]=useState(0);
   const [used,setUsed]=useState([]);
-  const [position,setPosition]=useState(0);
-  const hand=hands[deal%hands.length];
-  const invited=deal>0||used.length===hand.length;
+  const [cleared,setCleared]=useState(false);
+  const position=used.reduce((total,id)=>total+signed(id),0);
+  const invited=used.length===titleHand.length;
   function tapCard(id) {
     if(entering||used.includes(id))return;
-    setUsed(ids=>[...ids,id]);
-    setPosition(n=>n+signed(id));
+    setUsed(ids=>ids.includes(id)?ids:[...ids,id]);
     sound.titleSwing(Math.sign(signed(id)));
   }
   useLayoutEffect(()=>{
-    if(entering||used.length!==hand.length)return;
-    // Give Play the stage for the first double beat, then resume normal deals.
-    const timer=setTimeout(()=>{
-      setDeal(deal+1);
-      setUsed([]);
-    },deal===0&&!reduced()?1750:950);
+    if(!invited)return;
+    if(reduced()){setCleared(true);return;}
+    // Retire the fragments once the last titleFracture animation finishes.
+    const timer=setTimeout(()=>setCleared(true),700);
     return ()=>clearTimeout(timer);
-  },[entering,used,hand,deal]);
+  },[invited]);
   const finish=useRef(onEntered);
   finish.current=onEntered;
   useLayoutEffect(()=>{
@@ -208,17 +203,18 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
       </div>
       <TitleScale/>
       <Instrument entering={entering} position={position}/>
+      <div className="titleShade" aria-hidden="true" data-active={invited||undefined}/>
       <button type="button" className="play" data-invited={invited||undefined} style={{'--art':"url("+cathedral+")"}}
         aria-label="Play" disabled={entering} onClick={onPlay}>{missing&&"PLAY"}</button>
-      <div className="altarDeck" role="group" aria-label="Try the pendulum">
-        {hand.map(id=><TitleCard key={id} id={id} used={used.includes(id)}
+      {!cleared&&<div className="altarDeck" role="group" aria-label="Try the pendulum" aria-hidden={invited||undefined}>
+        {titleHand.map(id=><TitleCard key={id} id={id} used={used.includes(id)}
           entering={entering} onTap={()=>tapCard(id)}/>)}
         <svg className="sparkArc" aria-hidden="true" viewBox="0 0 910 340">
           <path id="emberPath" d="M213 86C-34 156 140 274 519 301C790 320 955 169 699 92" fill="none"/>
           {[4,17,33].map((n,i)=><use key={n} href="#emberPath" stroke={i===2?'#ffb245':'#fff3aa'}
             strokeWidth={i+1} strokeDasharray={'1 '+n} strokeLinecap="round" opacity={.5+i*.2}/>)}
         </svg>
-      </div>
+      </div>}
     </div>
     <span className="titleReading" role="status">Pendulum at {sayDirection(position)}</span>
     {!entering&&<Sound sound={sound}/>}

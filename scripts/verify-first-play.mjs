@@ -100,10 +100,12 @@ try {
     const checkInvitation=async invited=>{
       const state=await page.$eval('.cover .play', (button,initial)=>{
         const rect=button.getBoundingClientRect(), y=rect.top+rect.height/2;
+        const shade=getComputedStyle(document.querySelector('.cover .titleShade'));
         const extra=initial.width*.035;
         // These points lie inside the enlarged plaque but outside the original.
         const edges=[initial.left-extra,initial.right+extra];
         return {
+          opacity:Number(shade.opacity),pointerEvents:shade.pointerEvents,
           invitations:window.invitations, invited:button.hasAttribute('data-invited'),
           beat:getComputedStyle(button).animationName.includes('playHeartbeat'),
           shine:getComputedStyle(button,'::after').animationName.includes('playShine'),
@@ -116,6 +118,9 @@ try {
       },initialPlay);
       assert.equal(state.invitations,Number(invited),'Play should grow only once');
       assert.equal(state.invited,invited);
+      assert.equal(state.pointerEvents,'none');
+      if(invited)assert.ok(Math.abs(state.opacity-.30)<.05,'Unexpected title shade opacity '+state.opacity);
+      else assert.equal(state.opacity,0);
       assert.equal(state.beat,invited&&!reduced);
       assert.equal(state.shine,!reduced);
       assert.ok(state.clear,'Play overlaps a title card');
@@ -128,12 +133,14 @@ try {
     await checkInvitation(false);
     // Follow the rendered pin, not just its intended target. A settled pin
     // stays on the engraved tick; reduced motion skips all intermediate angles.
-    let from=0;
+    let from=0,lastSpot,lastTap;
     for(const [delta,target] of [[-2,-2],[6,4],[-3,1]]){
       const card=await page.waitForSelector(altar+'[data-delta="'+delta+'"]:enabled');
       await page.evaluate(()=>{window.altarSamples=[];});
       const firstSpot=delta===-2&&await card.boundingBox();
+      if(target===1)lastSpot=await card.boundingBox();
       await card.tap();
+      if(target===1)lastTap=Date.now();
       // A repeat touch on the first shattering card cannot count as a new play.
       if(firstSpot)await page.touchscreen.tap(firstSpot.x+firstSpot.width/2,firstSpot.y+firstSpot.height/2);
       const swing=page.waitForFunction((goal,used)=>{
@@ -144,9 +151,12 @@ try {
           samples.length>=3&&samples.slice(-3).every(a=>Math.abs(a-angle)<.001);
       },{timeout:900,polling:'raf'},target,card);
       const invite=target===1&&page.waitForFunction(w=>
-        document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.15,
+        document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.15&&
+        Math.abs(Number(getComputedStyle(document.querySelector('.cover .titleShade')).opacity)-.30)<.05,
         {timeout:1250},initialPlay.width);
-      await Promise.all([swing,invite]);
+      const cleared=target===1&&page.waitForFunction(()=>!document.querySelector('.cover .altarDeck'),
+        {timeout:reduced?200:900});
+      await Promise.all([swing,invite,cleared]);
       await checkInvitation(target===1);
       const samples=await page.evaluate(()=>window.altarSamples);
       const end=samples.at(-1);
@@ -155,19 +165,14 @@ try {
       assert.equal(await save(),null);
       from=end;
     }
-    await page.waitForFunction(s=>document.querySelectorAll(s+':enabled').length===3,{timeout:2000},altar);
-    const next=await checkTargets();
+    // Wait past the former 1750 ms refill, then tap the now-empty last slot.
+    const emptyAltar='.cover .altarDeck,.cover .altarCard';
+    await new Promise(resolve=>setTimeout(resolve,Math.max(0,lastTap+1900-Date.now())));
+    assert.equal(await page.$(emptyAltar),null,'Title should deal only one hand');
+    await page.touchscreen.tap(lastSpot.x+lastSpot.width/2,lastSpot.y+lastSpot.height/2);
+    assert.equal(await page.$(emptyAltar),null);
     assert.equal(await page.$eval('.cathedralDial',el=>Number(el.dataset.position)),1);
     assert.ok(Math.abs(await page.evaluate(()=>window.altarAngle())-from)<.01);
-    // Launch during the next swing. The preview must never leak into a save.
-    await checkInvitation(true);
-    const delta=next.find(n=>n<0);
-    await page.tap(altar+'[data-delta="'+delta+'"]:enabled');
-    await page.waitForFunction((start,move,instant)=>{
-      const angle=window.altarAngle();
-      return Number(document.querySelector('.cathedralDial').dataset.position)===1+move&&
-        Math.abs(angle-start)>.05&&(instant||Math.abs(angle-(1+move)*6.85)>1);
-    },{timeout:900},from,delta,reduced);
     assert.equal(await save(),null);
     const play=await checkInvitation(true);
     await page.touchscreen.tap(...play);

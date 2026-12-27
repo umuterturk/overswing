@@ -11,6 +11,11 @@
 .forge.cover .os-sound-controls { width:12cqw; height:12cqw; right:1%; top:.5%; }
 .forge.cover .os-audio-settings-trigger { opacity:.82; border:0; background:transparent; box-shadow:none; }
 .forge.cover .os-audio-settings-trigger span { display:none; }
+.cover .titleShade {
+  position:absolute; inset:0; pointer-events:none; opacity:0;
+  background:radial-gradient(ellipse at 50% 88%,#0c0908,#15161a 60%,#08090d);
+}
+.cover .titleShade[data-active] { opacity:.3; }
 /* The artwork already contains a detailed brass Play plaque. Reuse that
    crop as the actual button, with a larger hit area and a moving glint. */
 .forge.cover .play {
@@ -96,6 +101,8 @@
   .cover .altarCard[data-spent] .titleStock { animation:titleFracture .69s linear both; }
   .cover .sparkArc use { animation:arcTrace 6s linear infinite; }
   .cover .sparkArc use:nth-of-type(2) { animation-direction:reverse; animation-duration:9s; }
+  .cover .altarDeck[aria-hidden] .sparkArc { opacity:0; transition:opacity .45s ease-out; }
+  .cover .titleShade { transition:opacity .4s .53s ease-out; }
   .cover .play:empty::after { animation:playShine 4.4s .18s ease-in-out infinite; }
   /* Let the last shatter clear. Keep the enlarged hit area between beats. */
   .cover .play[data-invited] {

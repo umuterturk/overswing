@@ -1,51 +1,83 @@
 import React, {useLayoutEffect, useRef, useState} from 'react';
 import Sound from '../external/OverswingSoundControls.jsx';
-import {suits} from './CardFace.jsx';
+import {signed} from '../external/engines.js';
+import {CardFace} from './CardFace.jsx';
+import {cardShards} from './CardBreak.jsx';
+import {arrowPath, sayDirection} from './direction.js';
 import {Flame, NeedleFire} from './NeedleFire.jsx';
 import cathedral from './cathedral.webp';
 import './cathedral.css';
 
 const duration = 880;
+// Each second deal reverses the first. All tap orders stay within the dial,
+// and the pin never has to move on its own to reset between deals.
+const hands = [[21, 5, 32], [1, 25, 12]];
+const degreesPerStep = 6.85;
 
-// The painted scale has ten divisions on each side. Keep the reading upright
-// and drive the same flame, draft and welding sparks as the playable needle.
-function Instrument({entering}) {
+// Fit an enamel strip between the copper edges of the original painting.
+// These coordinates follow the artwork's perspective, in its native pixels.
+function TitleScale() {
+  return <svg className="titleScale" viewBox="0 0 910 1727" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="titleEnamel">
+        {['#960500','#480800','#170c09','#0d0807','#181010','#0d0807','#170c09','#480800','#960500']
+          .map((color,i)=><stop key={i} offset={i/8} stopColor={color}/>)}
+      </linearGradient>
+      <linearGradient id="titleEdge" x2="0" y2="1">
+        <stop offset=".92" stopColor="white"/><stop offset="1" stopColor="black"/>
+      </linearGradient>
+      <mask id="titleFiligree">
+        <rect x="70" y="700" width="770" height="285" fill="url(#titleEdge)"/>
+      </mask>
+    </defs>
+    <path mask="url(#titleFiligree)" d="M84 985 A377 335 0 0 1 826 985 L752 985 A302 280 0 0 0 158 985Z"
+      fill="url(#titleEnamel)"/>
+    <g fill="#ffe6aa" textAnchor="middle" fontFamily="Patua, Georgia, serif" fontSize="43">
+      <text x="455" y="744">0</text>
+      {[-1,1].map(side=><g key={side}>
+        <path d={arrowPath} transform={'translate('+(455+side*41)+' 732) scale('+side*.82+' .8)'}/>
+        {[[83,738],[158,768],[233,816],[287,875],[324,949]].map(([dx,y],i)=>
+          <text key={dx} x={455+side*dx} y={y+14}>{(i+1)*2}</text>)}
+      </g>)}
+    </g>
+  </svg>;
+}
+
+function Instrument({entering,position}) {
   const needle = useRef(null);
   const plaque = useRef(null);
-  const angle = useRef(15);
+  const angle = useRef(0);
   useLayoutEffect(()=>{
     const media = matchMedia('(prefers-reduced-motion: reduce)');
-    const start = performance.now();
     const from = angle.current;
-    let frame, previous, last=-Infinity;
+    const to = entering ? 0 : position * degreesPerStep;
+    const start = performance.now();
+    let frame,previous;
     function draw(degrees) {
       angle.current = degrees;
       needle.current.style.transform = 'rotate('+degrees+'deg)';
-      plaque.current.setAttribute('transform','translate(0 -188) rotate('+(-degrees)+')');
-      const n = Math.round(degrees/7.6);
-      if(previous!==n) plaque.current.lastChild.textContent = n>0?'+'+n:String(n).replace('-','−');
+      plaque.current.setAttribute('transform','translate(0 -188) rotate('+(-degrees)+') scale(1 1.15)');
+      const n = Math.round(degrees/degreesPerStep);
+      if(previous===n)return;
       previous = n;
+      const side = Math.sign(n);
+      const [,arrow,text] = plaque.current.children;
+      arrow.setAttribute('transform','translate('+side*15+' 0) scale('+side*.56+' .58)');
+      text.setAttribute('x',-side*13);
+      text.textContent = Math.abs(n);
     }
     function tick(now) {
-      if(!entering && now-last<15) {
-        frame=requestAnimationFrame(tick);
-        return;
-      }
-      last=now;
-      const t = Math.max(0,now-start);
-      if(entering) {
-        const u = Math.min(1,t/510);
-        draw(from*Math.pow(1-u,2)*Math.cos(4*u));
-        if(u===1)return;
-      } else {
-        draw(22.8*Math.cos(t*.00146+.85));
-      }
-      frame=requestAnimationFrame(tick);
+      const t = Math.max(0,Math.min(1,(now-start-(entering?0:65))/(entering?490:585)));
+      // Brief recoil before settling at the exact mark. A new tap can
+      // redirect an unfinished swing from its actual painted angle.
+      const phase = t*t*(3-2*t);
+      draw(t===1 ? to : to + (from-to)*(1-phase)**2 * Math.cos(phase*2.96));
+      if(t<1)frame=requestAnimationFrame(tick);
     }
     function resume() {
       cancelAnimationFrame(frame);
-      if(media.matches)draw(entering?0:15);
-      else if(!document.hidden)tick(performance.now());
+      if(media.matches||document.hidden||from===to)draw(to);
+      else tick(performance.now());
     }
     resume();
     media.addEventListener('change',resume);
@@ -55,9 +87,9 @@ function Instrument({entering}) {
       media.removeEventListener('change',resume);
       document.removeEventListener('visibilitychange',resume);
     };
-  },[entering]);
+  },[entering,position]);
 
-  return <div className="cathedralDial">
+  return <div className="cathedralDial" aria-hidden="true" data-position={position}>
     <svg viewBox="0 114 900 666" preserveAspectRatio="none">
       <defs>
         <linearGradient id="titleBrass">
@@ -70,49 +102,57 @@ function Instrument({entering}) {
         </radialGradient>
       </defs>
       <g transform="translate(450 770) scale(1 .78)">
-        <g ref={needle}>
+        <g ref={needle} data-needle="">
           <path d="M-11 -42L-4 -306H4L11 -42Z" fill="url(#titleBrass)" stroke="#ffc759" strokeWidth="1.8"/>
           <path d="M-4 -49L0 -297" stroke="#fff6bc" strokeWidth="2.5"/>
           <g ref={plaque}>
-            <path d="M-33 -9L-25 -18H25L33 -9V9L25 18H-25L-33 9Z" stroke="url(#titleBrass)" strokeWidth="3" fill="#42190a"/>
-            <text textAnchor="middle" y="11" fontSize="31" fontFamily="Georgia,serif" fontWeight="bold" fill="#ffe7ac">+2</text>
+            <path d="M-37 -9L-28 -19H28L37 -9V9L28 19H-28L-37 9Z" stroke="url(#titleBrass)" strokeWidth="3" fill="#42190a"/>
+            <path d={arrowPath} fill="#ffcf79"/>
+            <text textAnchor="middle" y="10" fontSize="29" fontFamily="Patua,serif" fill="#ffe7ac">0</text>
           </g>
           <g transform="translate(0 153) scale(.83 1.5)"><Flame heatId="titleHeat"/></g>
         </g>
       </g>
     </svg>
-    <NeedleFire needle={needle}/>
+    <NeedleFire needle={needle} title/>
   </div>;
 }
 
-function Ace({red}) {
-  const suit=suits[red?0:2];
-  const id=red?'heart':'spade';
-  return <div className={'altarCard '+id}>
-    <svg viewBox="0 0 120 182">
-      <defs>
-        <linearGradient id={id+'Stock'} x2=".8" y2="1">
-          <stop stopColor="#d99753"/><stop offset=".23" stopColor="#fff2d3"/>
-          <stop offset=".72" stopColor="#ffe7bf"/><stop offset="1" stopColor="#bc702e"/>
-        </linearGradient>
-      </defs>
-      <rect x="2" y="2" width="116" height="178" rx="8" fill={'url(#'+id+'Stock)'} stroke="#ffcf86" strokeWidth="3"/>
-      <rect x="7" y="7" width="106" height="168" rx="4" fill="none" stroke="#bc854c"/>
-      <g fill={red?'#a31c0b':'#20150e'} textAnchor="middle" fontFamily="Patua,serif" fontWeight="bold">
-        {[0,180].map(r=><g key={r} transform={'rotate('+r+' 60 91)'}>
-          <text x="22" y="35" fontSize="30">A</text>
-          <path transform="translate(13 39) scale(1.15)" d={suit}/>
-          <path d="M72 12H108V52M92 12L108 28M99 12L108 21" fill="none" stroke="#c88d51"/>
-        </g>)}
-        <path transform="translate(29 60) scale(3.9)" d={suit}/>
-      </g>
-    </svg>
-  </div>;
+function TitleCard({id,used,entering,onTap}) {
+  const delta = signed(id);
+  const face = <CardFace id={id}/>;
+  return <button type="button" className="altarCard" data-delta={delta} disabled={used||entering}
+      data-spent={used||undefined} aria-label={(delta<0?'Black':'Red')+' card, move '+sayDirection(delta)}
+      onClick={onTap}>
+    {!used ? <span className="titleStock">{face}</span> :
+      cardShards.map(({clipPath,dx,dy,turn},i)=>
+        <span key={i} className="titleStock" style={{clipPath,'--dx':dx,'--dy':dy,'--spin':turn+'deg'}}>
+          {face}
+        </span>)}
+  </button>;
 }
 
 export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   const root=useRef(null);
   const [missing,setMissing]=useState(false);
+  const [deal,setDeal]=useState(0);
+  const [used,setUsed]=useState([]);
+  const [position,setPosition]=useState(0);
+  const hand=hands[deal];
+  function tapCard(id) {
+    if(entering||used.includes(id))return;
+    setUsed(ids=>[...ids,id]);
+    setPosition(n=>n+signed(id));
+    sound.titleSwing(Math.sign(signed(id)));
+  }
+  useLayoutEffect(()=>{
+    if(entering||used.length!==hand.length)return;
+    const timer=setTimeout(()=>{
+      setDeal(1-deal);
+      setUsed([]);
+    },950);
+    return ()=>clearTimeout(timer);
+  },[entering,used,hand,deal]);
   const finish=useRef(onEntered);
   finish.current=onEntered;
   useLayoutEffect(()=>{
@@ -153,7 +193,7 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   },[entering]);
 
   return <main ref={root} className={'forge cover'+(entering?' entering':'')} aria-label="Overswing — The Last Flame">
-    <div className="sanctuary" aria-hidden="true">
+    <div className="sanctuary">
       {missing?<div className="altarFallback">OVERSWING</div>:
         <img src={cathedral} alt="" fetchPriority="high" draggable="false" onError={()=>setMissing(true)}/>}
       <div className="censerMist"/>
@@ -163,18 +203,21 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
         {Array.from({length:17},(_,i)=><i key={i} style={{left:(7+i*53%87)+'%',
           animationDelay:-(i*.53)+'s', animationDuration:4+i%5+'s'}}/>)}
       </div>
-      <Instrument entering={entering}/>
-      <div className="altarDeck">
-        <Ace red/><Ace/>
-        <svg className="sparkArc" viewBox="0 0 910 340">
+      <TitleScale/>
+      <Instrument entering={entering} position={position}/>
+      <button type="button" className="play" style={{'--art':"url("+cathedral+")"}}
+        aria-label="Play" disabled={entering} onClick={onPlay}>{missing&&"PLAY"}</button>
+      <div className="altarDeck" role="group" aria-label="Try the pendulum">
+        {hand.map(id=><TitleCard key={id} id={id} used={used.includes(id)}
+          entering={entering} onTap={()=>tapCard(id)}/>)}
+        <svg className="sparkArc" aria-hidden="true" viewBox="0 0 910 340">
           <path id="emberPath" d="M213 86C-34 156 140 274 519 301C790 320 955 169 699 92" fill="none"/>
           {[4,17,33].map((n,i)=><use key={n} href="#emberPath" stroke={i===2?'#ffb245':'#fff3aa'}
             strokeWidth={i+1} strokeDasharray={'1 '+n} strokeLinecap="round" opacity={.5+i*.2}/>)}
         </svg>
       </div>
     </div>
+    <span className="titleReading" role="status">Pendulum at {sayDirection(position)}</span>
     {!entering&&<Sound sound={sound}/>}
-    <button type="button" className="play" aria-label="Play" disabled={entering}
-      onClick={onPlay}>{missing&&"PLAY"}</button>
   </main>;
 }

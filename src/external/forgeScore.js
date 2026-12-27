@@ -126,10 +126,10 @@ export function createForgeScore(ctx, bus, cache, tone) {
       if (!disposed) sprite = buffer;
     })
     .catch(() => {});
-  function retire(piece, at) {
+  function retire(piece, at, quick = false) {
     if (!piece) return;
-    approach(piece.gain.gain, 0, at, 1.25);
-    for (const source of piece.sources) source.stop(at + 1.42);
+    approach(piece.gain.gain, 0, at, quick ? .18 : 1.25);
+    for (const source of piece.sources) source.stop(at + (quick ? .22 : 1.42));
   }
   function mix(at) {
     if (!playing) return;
@@ -182,6 +182,12 @@ export function createForgeScore(ctx, bus, cache, tone) {
     }
   }
   async function change(next, index = chapter) {
+    // Fade the title during its exit, even if the gate stems are still
+    // decoding. Ordinary map and gate changes keep their long crossfade.
+    if (scene === 'title' && Number.isInteger(next)) {
+      retire(playing, ctx.currentTime, true);
+      playing = null;
+    }
     chapter = index;
     scene = next;
     const id = scoreId(next);

@@ -1,6 +1,6 @@
 .forge.cover { overflow:hidden; background:#100705; text-shadow:none; }
 .forge.cover.entering { position:absolute; inset:0; z-index:80; margin:0 auto; }
-.cover .sanctuary,.cover .sanctuary>img,.cover .cathedralDial svg {
+.cover .sanctuary,.cover .sanctuary>img,.cover .titleScale,.cover .cathedralDial svg {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
 }
 .cover .sanctuary { transform-origin:50% 60.16%; }
@@ -11,13 +11,28 @@
 .forge.cover .os-sound-controls { width:12cqw; height:12cqw; right:1%; top:.5%; }
 .forge.cover .os-audio-settings-trigger { opacity:.82; border:0; background:transparent; box-shadow:none; }
 .forge.cover .os-audio-settings-trigger span { display:none; }
-.cover .play {
-  position:absolute; left:19.4%; top:84.4%; width:61%; height:9%;
-  border-radius:4cqw; touch-action:manipulation;
-  box-shadow:0 1cqw 5cqw #fb63003b;
+/* The artwork already contains a detailed brass Play plaque. Reuse that
+   crop as the actual button, with a larger hit area and a moving glint. */
+.forge.cover .play {
+  position:absolute; left:14%; top:83.55%; width:72%; height:10.45%;
+  pointer-events:auto; touch-action:manipulation; border-radius:5cqw;
+  filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.3cqw #ff8f1166);
 }
-.cover .play:enabled:active { transform:none; background:#ffbc503b; }
-.cover .play:disabled { filter:none; opacity:0; }
+.cover .play:empty::before,.cover .play:empty::after {
+  content:""; position:absolute; inset:0;
+  clip-path:polygon(0 24%,7% 0,93% 0,100% 24%,100% 76%,93% 100%,7% 100%,0 76%);
+}
+.cover .play:empty::before {
+  background:var(--art) 49.25% 92.64% / 166.06% 1143.71%;
+  filter:brightness(1.2) saturate(1.13);
+}
+.cover .play:empty::after {
+  background:linear-gradient(112deg,transparent 40%,#ffda7238 47%,#fffac494 49%,#ffda7238 52%,transparent 57%)
+    no-repeat 100% 0/280% 100%;
+}
+.forge.cover .play:enabled:active { transform:scale(.968); filter:brightness(1.15); }
+.forge.cover .play:disabled { filter:none; pointer-events:none; }
+.cover .titleReading { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
 .cover .guardianGaze,.cover .chapelLight,.cover .censerMist {
   position:absolute; mix-blend-mode:screen;
 }
@@ -38,24 +53,46 @@
     radial-gradient(ellipse 38% 28% at 70% 65%,#ffaf7629,transparent);
   transform:rotate(-7deg);
 }
-.cover .altarDeck { position:absolute; inset:64% 0 auto; height:19.69%; perspective:88cqw; }
-.cover .altarCard { position:absolute; width:15.8%; top:9%; filter:drop-shadow(0 1cqw 1cqw #19080088); }
-.cover .altarCard svg { display:block; width:100%; }
-.cover .heart { left:11%; --turn:48deg; --tilt:-13deg; --roll:-28deg; }
-.cover .spade { right:12%; --turn:-42deg; --tilt:-12deg; --roll:26deg; animation-delay:-2s; }
-.cover .altarCard { transform:rotateZ(var(--roll)) rotateY(var(--turn)) rotateX(var(--tilt)); }
+.cover .altarDeck {
+  position:absolute; inset:63.6% 0 auto; height:19.69%; perspective:105cqw;
+  display:flex; align-items:center; justify-content:center; gap:7.6cqw;
+}
+.forge.cover .altarCard {
+  --roll:0deg; --yaw:0deg;
+  pointer-events:auto; touch-action:manipulation;
+  position:relative; width:16.6%; aspect-ratio:5/7;
+  border-radius:1.35cqw; transform:rotateZ(var(--roll)) rotateY(var(--yaw));
+  -webkit-tap-highlight-color:transparent;
+}
+.cover .altarCard:first-child { --roll:-15deg; --yaw:20deg; }
+.cover .altarCard:nth-child(2) { top:-5%; }
+.cover .altarCard:nth-child(3) { --roll:15deg; --yaw:-20deg; }
+.forge.cover .altarCard:enabled:active { transform:rotateZ(var(--roll)) scale(.94); }
+.forge.cover .altarCard:disabled { filter:none; pointer-events:none; }
+.cover .titleStock {
+  position:absolute; inset:0; padding:.8cqw; border-radius:inherit;
+  background:linear-gradient(130deg,#c18149,#ffedc7 22%,#ffe4b7 60%,#ffefca 85%,#b67035);
+  box-shadow:inset 0 0 0 .38cqw #ffd589,inset 0 0 0 .66cqw #ae682e,
+    inset .4cqw -.5cqw 1cqw #a2441440,0 1.2cqw 2cqw #140202c9,0 0 1.4cqw #ffac4548;
+}
+.cover .altarCard:focus-visible { outline-offset:3px; }
+.cover .altarCard[data-spent] .titleStock { opacity:0; }
 .cover .sparkArc use { stroke-width:3px; }
-.cover .sparkArc { position:absolute; inset:0; width:100%; z-index:-1; filter:drop-shadow(0 0 4px #ff7d1c) drop-shadow(0 0 7px #ff6800); }
+.cover .sparkArc { position:absolute; inset:0; width:100%; z-index:-1; opacity:.6; filter:drop-shadow(0 0 4px #ff7d1c) drop-shadow(0 0 7px #ff6800); }
 @media(prefers-reduced-motion:no-preference) {
   .cover .guardianGaze { animation:gaze 6s ease-in-out infinite; }
   .cover .chapelLight { animation:taper 1.7s ease-in-out infinite alternate; }
   .cover .censerMist { animation:incense 9s ease-in-out infinite alternate; }
-  .cover .altarCard { animation-name:levitate; animation-duration:5.3s; animation-iteration-count:infinite; animation-timing-function:ease-in-out; }
+  .cover .altarCard:enabled { animation:levitate 5.3s ease-in-out infinite alternate; }
+  .cover .altarCard:nth-child(2) { animation-delay:-4s; }
+  .cover .altarCard:nth-child(3) { animation-delay:-1.4s; }
+  .cover .altarCard:enabled .titleStock { animation:titleDeal .28s ease-out both; }
+  .cover .altarCard[data-spent] .titleStock { animation:titleFracture .69s linear both; }
   .cover .sparkArc use { animation:arcTrace 6s linear infinite; }
   .cover .sparkArc use:nth-of-type(2) { animation-direction:reverse; animation-duration:9s; }
   .cover .play { animation:invite 3s ease-in-out infinite; }
-  .cover.entering .heart { animation:dealLeft .56s ease-in forwards; }
-  .cover.entering .spade { animation:dealRight .56s ease-in forwards; }
+  .cover .play:empty::after { animation:playShine 4.7s ease-in-out infinite; }
+  .cover.entering .altarDeck { animation:dealAway .4s ease-in forwards; }
   .cover.entering .sanctuary:before {
     content:''; position:absolute; inset:0; z-index:2;
     background:linear-gradient(#100705 23%,transparent 41% 60%,#100705 76%);
@@ -67,16 +104,24 @@
   }
 }
 @keyframes arcTrace { to { stroke-dashoffset:-1530; } }
-@keyframes invite { 50% { box-shadow:0 0 4cqw #ff6d005e,inset 0 0 3cqw #ffb3403d; } }
+@keyframes invite {
+  50% {filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4.3cqw #ff9011bd);}
+}
+@keyframes playShine { 0%,66% {background-position:100% 0} 94%,100% {background-position:0 0} }
 @keyframes gaze { 0%,35%,85%,100% {opacity:.1} 58% {opacity:1} }
 @keyframes taper { 0%,48% {opacity:.4} 37%,75% {opacity:.93} 100% {opacity:.65} }
 @keyframes incense { from {translate:-12% 3%;opacity:.3} to {translate:12% -8%;opacity:1} }
-@keyframes levitate {
-  50% {transform:translateY(-9%) rotateZ(calc(var(--roll) + 5deg)) rotateY(calc(var(--turn) - 12deg)) rotateX(calc(var(--tilt) + 8deg))}
+@keyframes levitate { to {translate:0 -5%} }
+@keyframes titleDeal { from {opacity:0; transform:translateY(12%) scale(.9)} }
+@keyframes titleFracture {
+  0% {opacity:1;}
+  13% {opacity:1; filter:brightness(1.65); transform:translateY(-6%) scale(1.1);}
+  37% {opacity:1; filter:brightness(1.1); transform:translate(calc(var(--dx)*44%),calc(var(--dy)*32% - 24%)) rotate(calc(var(--spin)*.28));}
+  61% {opacity:.95; transform:translate(calc(var(--dx)*80%),calc(var(--dy)*61% - 23%)) rotate(calc(var(--spin)*.55));}
+  100% {opacity:0; transform:translate(calc(var(--dx)*132%),calc(var(--dy)*90% + 44%)) rotate(var(--spin));}
 }
+@keyframes dealAway { to {opacity:0; transform:translateY(45%) scale(.75)} }
 @keyframes veil { from { opacity:0; } to { opacity:1; } }
-@keyframes dealLeft { to {transform:translate(195%,130%) rotate(155deg) scale(.65)} }
-@keyframes dealRight { to {transform:translate(-195%,130%) rotate(-155deg) scale(.65)} }
 @keyframes kindle { 0%,100% {opacity:0} 54% {opacity:1} }
 
 .cover .altarFallback { margin-top:16%; color:#ffdf94; font:13cqw/1 Forge; }

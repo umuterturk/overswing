@@ -12,6 +12,14 @@ const edges=[
   [[0,84],[0,38],[21,40],[29,52]],
   [[0,38],[0,0]]
 ];
+// The title cards and the Bank penalty break along the same seams.
+export const cardShards=edges.map((edge,i)=>{
+  const points=[[49,46],...edge,...edges[(i+1)%edges.length].slice(2).reverse()];
+  const [a,b]=edge,dx=(a[0]+b[0]-100)/95,dy=(a[1]+b[1]-100)/100;
+  const turn=dx*80+25*(i%2?1:-1);
+  return {clipPath:'polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')',dx,dy,turn};
+});
+
 function snapshot(source){
   const copy=source.cloneNode(false),css=getComputedStyle(source);
   for(const key of css)copy.style.setProperty(key,css.getPropertyValue(key));
@@ -48,13 +56,10 @@ export function useCardBreak(hand,action){
       layer.append(face);
       play(face,[{opacity:1,filter:'brightness(1.6)'},{opacity:0}],{duration:180});
     }else{
-      edges.forEach((edge,i)=>{
+      cardShards.forEach(({clipPath,dx,dy,turn},i)=>{
         const shard=face.cloneNode(true);
-        const points=[[49,46],...edge,...edges[(i+1)%edges.length].slice(2).reverse()];
-        shard.style.clipPath='polygon('+points.map(([x,y])=>x+'% '+y+'%').join(',')+')';
+        shard.style.clipPath=clipPath;
         layer.append(shard);
-        const [a,b]=edge,dx=(a[0]+b[0]-100)/95,dy=(a[1]+b[1]-100)/100;
-        const turn=dx*80+25*(i%2?1:-1);
         const path=t=>'translate('+dx*w*1.65*t+'px,'+h*((dy-1.2)*t+2.7*t*t)+'px) rotate('+turn*t+'deg)';
         const frames=[{transform:'none',offset:0},{transform:'translateY(-6%) scale(1.14)',offset:.14},
           {transform:'translate('+dx*2+'px,'+(dy*2-3)+'px) scale(1.14)',offset:.23}];

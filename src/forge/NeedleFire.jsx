@@ -5,7 +5,7 @@ const defaultRadius = 306;
 
 // The bottom 444 units of the dial viewBox. Leave the SVG flame in place
 // for reduced motion and browsers without a 2D context.
-export function NeedleFire({ needle }) {
+export function NeedleFire({ needle, title = false }) {
   const surface = useRef(null);
   useLayoutEffect(() => {
     const canvas = surface.current;
@@ -14,11 +14,12 @@ export function NeedleFire({ needle }) {
     if (!ctx || !pin) return;
     const flame = pin.querySelector('.liveFlame');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame, last, angle, draft, carry;
+    let frame, last, angle, draft, carry, lastSweep, flare;
     const sparks = [], smoke = [];
 
     function paint(now) {
       frame = requestAnimationFrame(paint);
+      if (title && now - last < 15) return;
       if (now - last < 30 && !sparks.length && !pin.getAnimations().length) return;
       // Read the actual eased angle, including the snap and rebound.
       const m = new DOMMatrixReadOnly(getComputedStyle(pin).transform);
@@ -38,18 +39,31 @@ export function NeedleFire({ needle }) {
       ctx.translate(450, 434);
       ctx.scale(1, .78);
 
-      // Sample across the swept arc so long moves leave a continuous shower.
-      carry += abs(delta) * (22 + 38 * speed);
+      // One ignition per title sweep. The short fan of sparks gives even a
+      // small turn a lift, then the trail follows distance, not frame rate.
+      let burst = 0;
+      if (title) {
+        const motion = min(1, speed * 3);
+        if (motion > .07) {
+          if (now - lastSweep > 180) burst = 15;
+          lastSweep = now;
+        }
+        flare = burst ? 1 : Math.max(flare * Math.exp(-dt * 6), motion * .78);
+        carry += abs(delta) * (74 + 58 * motion);
+      } else {
+        carry += abs(delta) * (22 + 38 * speed);
+      }
       const count = Math.floor(carry);
       carry -= count;
-      for (let i = 0; i < count && sparks.length < 88; i++) {
-        const b = a - delta * (i + Math.random()) / count;
-        const v = -Math.sign(delta) * (90 + Math.random() * 410) * (.6 + speed);
-        const lift = Math.random() * 460 - 170;
+      for (let i = 0; i < count + burst && sparks.length < 88; i++) {
+        const b = a - delta * (i + Math.random()) / (count + burst);
+        const v = -Math.sign(delta) * (90 + Math.random() * 410) * (title ? .72 + flare * .6 : .6 + speed);
+        const lift = title ? Math.random() * 650 - 245 : Math.random() * 460 - 170;
         sparks.push({
           x: radius * sin(b), y: -radius * cos(b),
           vx: cos(b) * v + sin(b) * lift, vy: sin(b) * v - cos(b) * lift - 85,
           life: .22 + Math.random() * .37,
+          trail: title ? .018 + Math.random() * .038 : .036,
         });
       }
       if (!smoke.length || smoke.at(-1).age > .08) {
@@ -82,7 +96,7 @@ export function NeedleFire({ needle }) {
         ctx.globalAlpha = min(1, p.life * 4);
         ctx.beginPath();
         ctx.moveTo(p.x, p.y);
-        ctx.lineTo(p.x - p.vx * .036, p.y - p.vy * .036);
+        ctx.lineTo(p.x - p.vx * p.trail, p.y - p.vy * p.trail);
         ctx.strokeStyle = '#ff530099';
         ctx.lineWidth = 5;
         ctx.stroke();
@@ -102,7 +116,7 @@ export function NeedleFire({ needle }) {
       }
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
-      drawFlame(flame, t, heat, Math.max(-56, min(56, draft)));
+      drawFlame(flame, t, heat, Math.max(-56, min(56, draft * (title ? 1.75 : 1))), flare);
     }
 
     function restart() {
@@ -112,7 +126,8 @@ export function NeedleFire({ needle }) {
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       if (reduced.matches || document.hidden) return;
       sparks.length = smoke.length = 0;
-      angle = carry = draft = last = 0;
+      lastSweep = -Infinity;
+      angle = carry = draft = last = flare = 0;
       paint(performance.now());
 
     }
@@ -126,7 +141,7 @@ export function NeedleFire({ needle }) {
       drawFlame(flame, 0, 0, 0);
       ctx.resetTransform();
     };
-  }, [needle]);
+  }, [needle, title]);
 
   return <canvas ref={surface} width="900" height="444" aria-hidden="true"
     style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', height: '66.6667%', pointerEvents: 'none' }} />;
@@ -161,8 +176,8 @@ function tongues(t, draft) {
   ];
 }
 
-function drawFlame(flame, t, heat, draft) {
-  flame.setAttribute('transform', `translate(${heat * 1.6 * sin(t * 53)} 0) scale(${1+heat*.16} ${1+heat*.08})`);
+function drawFlame(flame, t, heat, draft, flare = 0) {
+  flame.setAttribute('transform', `translate(${heat * 1.6 * sin(t * 53)} 0) scale(${1+heat*.16+flare*.22} ${1+heat*.08+flare*.26})`);
   flame.firstElementChild.setAttribute('r', 78 + 6*sin(18*t));
   tongues(t, draft).forEach((d, i) => flame.children[i+1].setAttribute('d', d));
 }

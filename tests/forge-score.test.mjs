@@ -180,6 +180,26 @@ test('late downloads cannot revive superseded or disposed scores', async () => {
   assert.equal(starts.length, 3);
 });
 
+test('the interactive title uses the existing Ritual and fades it before the gate finishes loading', async () => {
+  const { score, cache, starts, stops, ctx } = graph();
+  await score.change('menu');
+  await score.change('title');
+  assert.equal(starts.length, 3);
+  assert.ok(starts.every(([s]) => s.buffer.name.startsWith('ritual-')));
+  let release;
+  const waiting = new Promise(resolve => { release = resolve; });
+  const get = cache.get;
+  cache.get = async name => { await waiting; return get(name); };
+  const gate = score.change(1);
+  assert.equal(stops.length, 3);
+  assert.ok(stops.every(t => t <= ctx.currentTime + .25));
+  release();
+  await gate;
+  assert.equal(starts.length, 6);
+  assert.ok(starts.slice(3).every(([s]) => s.buffer.name.startsWith('furnace-')));
+  score.dispose();
+});
+
 test('chapter instruments follow every chord cycle and thin out for imminent SNAP', () => {
   const bank = readFileSync(new URL('../public/score/chapters.mp3', import.meta.url));
   assert.equal(bank.subarray(0, 3).toString(), 'ID3');

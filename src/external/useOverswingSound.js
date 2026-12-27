@@ -82,6 +82,13 @@ export default function useOverswingSound(temporary=false){
     persist();
   };
   const play=action=>audioRef.current?.play(action);
+  // Keep the existing Ritual transport if the gesture already unlocked it.
+  // Stale title events must never change the gate's score or play a hinge.
+  const titleSwing=direction=>{
+    if(!['menu','title'].includes(sceneRef.current)||Math.abs(direction)!==1)return;
+    if(sceneRef.current!=='title')setAtmosphere('title');
+    if(unlock())play({type:'titleSwing',direction});
+  };
   const setTension=(value,options={})=>{
     const normalized=Number.isFinite(value)?
       Math.max(0,Math.min(1,value)):.06;
@@ -123,5 +130,5 @@ export default function useOverswingSound(temporary=false){
     };
   },[]);
   return {title:scores[scoreId(scene)].title,musicVolume,sfxVolume,musicOn,sfxOn:sfxVolume>0,
-    setMusicVolume,setSfxVolume,setAtmosphere,unlock,restartAudio,play,setTension};
+    setMusicVolume,setSfxVolume,setAtmosphere,unlock,restartAudio,play,titleSwing,setTension};
 }

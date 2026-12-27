@@ -24,7 +24,7 @@ function fakeAudioHost(){
   class FakeAudioContext{
     constructor(){
       this.state='running';this.currentTime=0;this.sampleRate=8000;
-      this.destination=node();this.gains=[];
+      this.destination=node();this.gains=[];this.sources=[];
       contexts.push(this);
     }
     createGain(){
@@ -32,8 +32,15 @@ function fakeAudioHost(){
     }
     createOscillator(){oscillators++;return node();}
     createDynamicsCompressor(){return node();}
-    createBuffer(){return {getChannelData:()=>new Float32Array(4000)};}
-    createBufferSource(){return {...node(),buffer:null};}
+    createBuffer(channels,frames,rate){
+      const data=new Float32Array(frames);
+      return {duration:frames/rate,getChannelData:()=>data};
+    }
+    createBufferSource(){
+      const source={...node(),buffer:null,playbackRate:param(),stop(at){this.end=at;}};
+      this.sources.push(source);
+      return source;
+    }
     createBiquadFilter(){return {...node(),type:'lowpass'};}
     suspend(){
       this.state='suspended';this.onstatechange?.();return Promise.resolve();
@@ -52,6 +59,41 @@ function fakeAudioHost(){
     contexts,timers,get oscillators(){return oscillators;}
   };
 }
+
+test('title hinge uses a cached, bounded voice and fades on replacement, mute and Play',()=>{
+  const fake=fakeAudioHost();
+  const audio=createOverswingAudio(fake.host);
+  const strike=direction=>audio.play({type:'titleSwing',direction});
+  audio.setScene('title');
+  strike(1);
+  assert.equal(fake.contexts.length,0,'no eager audio');
+  audio.unlock();
+  const ctx=fake.contexts[0];
+  strike(-1);
+  strike(1);
+  const [left,right]=ctx.sources;
+  assert.equal(left.buffer.duration,.65);
+  assert.equal(left.buffer,right.buffer);
+  assert.ok(left.playbackRate.value<right.playbackRate.value);
+  const samples=left.buffer.getChannelData(0);
+  assert.ok(samples.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
+  assert.ok(Math.max(...samples.map(Math.abs))>.6);
+  assert.equal(Math.abs(samples.at(-1)),0);
+  assert.ok(left.end<.03);
+  left.onended();
+  audio.setScene(1);
+  assert.ok(right.end<.03);
+  strike(1);
+  assert.equal(ctx.sources.length,2,'late title tap during play is silent');
+  audio.setScene('title');
+  strike(1);
+  audio.setSfxVolume(0);
+  strike(1);
+  assert.equal(fake.contexts.length,1);
+  assert.equal(ctx.sources.length,3);
+  assert.equal(ctx.state,'closed');
+  audio.dispose();
+});
 
 test('sleep, interrupted output, stale running contexts and retries rebuild safely',async()=>{
   const fake=fakeAudioHost();

@@ -19,18 +19,44 @@ try {
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:2});
     await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]);
     const save=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+    const altar='.cover button.altarCard[data-delta]';
+    const checkTargets=async()=>{
+      const targets=await page.$$eval('.cover button:is(.play,.altarCard[data-delta]):enabled',buttons=>buttons.map(el=>{
+        const r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+        return {delta:Number(el.dataset.delta)||0, name:el.getAttribute('aria-label')||el.textContent,
+          accessible:el.tabIndex>=0&&!el.closest('[inert],[aria-hidden=true]'),
+          tappable:r.width>=44&&r.height>=44&&r.top>=-1&&r.bottom<=innerHeight+1&&
+            r.left>=-1&&r.right<=innerWidth+1&&el.contains(document.elementFromPoint(x,y))};
+      }));
+      assert.equal(targets.length,4);
+      for(const {delta,name,accessible,tappable} of targets){
+        assert.ok(accessible&&tappable,'Unavailable title control: '+name);
+        assert.match(name,delta<0?/left/i:delta>0?/right/i:/play/i);
+        if(delta)assert.ok(name.includes(String(Math.abs(delta))));
+      }
+      return targets.map(t=>t.delta).filter(Boolean);
+    };
     const checkCover=async()=>{
       await page.waitForSelector('.cover .play',{visible:true});
       await page.$eval('.sanctuary img',el=>el.decode());
-      assert.equal(await page.$$eval('.altarCard svg',els=>els.length),2);
-      assert.equal(await page.$$eval('.altarCard path[transform]',els=>els.length),6);
-      assert.ok(await page.$eval('.cover .play',el=>{
-        const r=el.getBoundingClientRect();
-        return r.height>=44 && r.bottom<=innerHeight+1 && r.left>=0 && r.right<=innerWidth+1 &&
-          el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-      }));
+      await page.waitForSelector(altar+':enabled',{visible:true});
+      assert.deepEqual(await checkTargets(),[-2,6,-3]);
+      assert.equal(await page.$eval('.cathedralDial',el=>Number(el.dataset.position)),0);
+      const still=await page.$eval('.cathedralDial [data-needle]',async el=>{
+        for(let n=0;n<6;n++){
+          await new Promise(requestAnimationFrame);
+          if(el.style.transform!=='rotate(0deg)'||Math.abs(window.altarAngle())>.001)return false;
+        }
+        return true;
+      });
+      assert.ok(still,'The title pin must rest at zero before the first tap');
     };
     await page.evaluateOnNewDocument(()=>{
+      window.altarAngle=()=>{
+        const needle=document.querySelector('.cathedralDial [data-needle]');
+        const matrix=new DOMMatrixReadOnly(getComputedStyle(needle).transform);
+        return Math.atan2(matrix.b,matrix.a)*180/Math.PI;
+      };
       window.impacts=[];
       document.addEventListener('click',event=>{
         if(event.target.closest('[data-hand-card]')) window.cardTap=performance.now();
@@ -53,10 +79,6 @@ try {
     await page.goto(base);
     try {
     await checkCover();
-    const rotation=()=>page.$eval('.cathedralDial [style*="rotate"]',el=>el.style.transform);
-    const a=await rotation();
-    await new Promise(r=>setTimeout(r,290));
-    assert.equal(a===await rotation(),reduced);
     assert.equal(await save(),null);
     if(width===390){
       await page.tap('.cover .os-audio-settings-trigger');
@@ -68,7 +90,45 @@ try {
       await checkCover();
     }
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/cover'+width+'.jpg'});
-    await page.tap('.cover .play');
+    // Follow the rendered pin, not just its intended target. A settled pin
+    // stays on the engraved tick; reduced motion skips all intermediate angles.
+    let from=0;
+    for(const [delta,target] of [[-2,-2],[6,4],[-3,1]]){
+      const card=await page.waitForSelector(altar+'[data-delta="'+delta+'"]:enabled');
+      await page.evaluate(()=>{window.altarSamples=[];});
+      await card.tap();
+      await page.waitForFunction((goal,used)=>{
+        const samples=window.altarSamples, angle=window.altarAngle();
+        samples.push(angle);
+        return Number(document.querySelector('.cathedralDial').dataset.position)===goal&&
+          (!used.isConnected||used.disabled)&&Math.abs(angle-goal*6.85)<.8&&
+          samples.length>=3&&samples.slice(-3).every(a=>Math.abs(a-angle)<.001);
+      },{timeout:900,polling:'raf'},target,card);
+      const samples=await page.evaluate(()=>window.altarSamples);
+      const end=samples.at(-1);
+      assert.equal(samples.some(a=>Math.abs(a-from)>.01&&Math.abs(a-end)>.01),!reduced,
+        'Unexpected title motion for '+delta);
+      assert.equal(await save(),null);
+      from=end;
+    }
+    await page.waitForFunction(s=>document.querySelectorAll(s+':enabled').length===3,{},altar);
+    const next=await checkTargets();
+    assert.equal(await page.$eval('.cathedralDial',el=>Number(el.dataset.position)),1);
+    assert.ok(Math.abs(await page.evaluate(()=>window.altarAngle())-from)<.01);
+    // Launch during the next swing. The preview must never leak into a save.
+    const play=await page.$eval('.cover .play',el=>{
+      const r=el.getBoundingClientRect();
+      return [r.left+r.width/2,r.top+r.height/2];
+    });
+    const delta=next.find(n=>n<0);
+    await page.tap(altar+'[data-delta="'+delta+'"]:enabled');
+    await page.waitForFunction((start,move,instant)=>{
+      const angle=window.altarAngle();
+      return Number(document.querySelector('.cathedralDial').dataset.position)===1+move&&
+        Math.abs(angle-start)>.05&&(instant||Math.abs(angle-(1+move)*6.85)>1);
+    },{timeout:900},from,delta,reduced);
+    assert.equal(await save(),null);
+    await page.touchscreen.tap(...play);
     await page.waitForSelector('.machine.gate1');
     if(!reduced){
       assert.ok(await page.$('.cover.entering'));
@@ -81,6 +141,8 @@ try {
     const first=await save();
     assert.ok(first.opening);
     assert.equal(first.encounter.engineState.deal.flips,0);
+    assert.equal(first.encounter.engineState.deal.S,0);
+    assert.equal(first.encounter.engineState.deal.plays,0);
     assert.equal(await page.$('.machine .flip'),null);
     const tap = async selector=>{
       await page.waitForSelector(selector,{visible:true});

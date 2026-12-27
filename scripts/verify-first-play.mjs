@@ -266,12 +266,12 @@ try {
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate2');
     assert.equal((await save()).encounter.effectiveTarget,24);
-    const kept=[25,31,24,37];
+    const kept=[25,31];
     const slots=()=>page.$$eval('.gate2 .fan > *',els=>els.map(el=>
       el.hasAttribute('data-hand-card') ? Number(el.dataset.handCard) : null));
     const checkKept=async ()=>{
-      assert.deepEqual(await slots(),[25,31,null,null,24,37]);
-      assert.equal(await page.$$eval('.gate2 .fan button:disabled',els=>els.length),4);
+      assert.deepEqual(await slots(),[25,null,null,31]);
+      assert.equal(await page.$$eval('.gate2 .fan button:disabled',els=>els.length),kept.length);
       assert.deepEqual((await save()).encounter.engineState.deal.hand,kept);
       const before=await save();
       await page.tap('.gate2 .fan button:disabled');
@@ -284,7 +284,7 @@ try {
       assert.equal(await page.$$eval('.fan button:enabled',els=>els.length),2-i);
       assert.equal(await page.$('.machine .flip,.bank,.tiers .FLIP,.JACKPOT,.lessonPause,.goalReached'),null);
       assert.match(await page.$eval('.prompt',el=>el.textContent),i?/last ace/:/either ace/);
-      const layout=[25,31,0,10,24,37];
+      const layout=[25,0,10,31];
       if(i)layout[layout.indexOf(aces[0])]=null;
       assert.deepEqual(await slots(),layout);
       assert.equal(await page.$('.directionCue'),null);
@@ -300,7 +300,7 @@ try {
       await page.waitForSelector('.gate2.done[data-lesson='+step+'] .flip:enabled');
       assert.equal(await page.$('.lessonPause,.bank,.goalReached,.tiers .JACKPOT'),null);
       await checkKept();
-      assert.equal(await page.$eval('.flip .openingCount',el=>el.textContent),'DECK '+(34-i));
+      assert.equal(await page.$eval('.flip .openingCount',el=>el.textContent),'DECK '+(36-i));
       if(!reduced)assert.ok(await page.evaluate(id=>window.impacts.includes(id),step));
       if(!i){
         const cue=await page.$eval('.gate2 .prompt',el=>{
@@ -359,6 +359,9 @@ try {
     assert.equal(await page.$eval('.result small',el=>el.textContent),'Next · A chance at Jackpot');
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate3');
+    assert.equal((await save()).encounter.effectiveTarget,450);
+    const bossHand=()=>page.$$eval('.gate3 .fan > *',els=>els.map(el=>Number(el.dataset.handCard)));
+    assert.deepEqual(await bossHand(),[6,23,15,34]);
     await tap('.gate3 .flip:enabled');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.flips===1,{},key);
     assert.equal(await page.$('.tiers .JACKPOT'),null);
@@ -369,6 +372,7 @@ try {
       return [el.textContent,line.top>=tray.top-1 && line.bottom<=tray.bottom+1,line.right<deck.left];
     });
     assert.deepEqual(chance,['Tap Flip again. It may cross zero.',true,true]);
+    assert.equal(await page.$('.gate3 .fan .good,.gate3 .fan button:enabled'),null);
     await shot('chance');
     await tap('.gate3 .flip:enabled');
     await dismiss('jackpot',/Crossing zero with Flip boosts Jackpot\./);
@@ -378,11 +382,18 @@ try {
     await tap('.tiers .JACKPOT');
     assert.equal(await page.$eval('.tiers aside',el=>el.textContent),'Crossing zero with Flip boosts Jackpot.');
     await tap('.tiers .JACKPOT');
-    for(const id of [6,29,18])await tap('.fan [data-hand-card="'+id+'"]:enabled');
+    assert.deepEqual(await bossHand(),[6,23,15,34]);
+    const [firstRed,lastRed]=width===390 ? [15,6] : [6,15];
+    const black=width===320 ? 23 : 34;
+    assert.deepEqual(await page.$$eval('.gate3 .fan .good:enabled',
+      els=>els.map(el=>Number(el.dataset.handCard))),[6,15]);
+    for(const id of [firstRed,black,lastRed])await tap('.fan [data-hand-card="'+id+'"]:enabled');
     await tap('.gate3 .bank:enabled');
     await page.waitForSelector('.gateChoice[open]');
     const banked=await save();
-    assert.ok(banked.encounter.engineState.deal.T>=450);
+    assert.equal(banked.encounter.engineState.deal.T,black===23?540:560);
+    assert.equal(banked.encounter.engineState.deal.handCap,3);
+    assert.ok(banked.encounter.engineState.deal.T>=banked.encounter.effectiveTarget);
     await tap('.claimGate');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.phase==='won',{},key);
     const won=await save();

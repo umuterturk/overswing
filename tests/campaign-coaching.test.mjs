@@ -17,16 +17,19 @@ test('boss coaching previews a real crossing after Jackpot',()=>{
 
   r=J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'});
   r=J.stepJourney(r,{type:'SKIP_RELIC'});
-  r=play(play(r,'steer',2),'steer',2);
+  r=play(play(r,'steer',1),'steer',1);
   for(let i=0;i<2;i++)r=play(r,'flip');
   r=J.stepJourney(J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'}),{type:'SKIP_RELIC'});
   r=play(play(r,'flip'),'flip');
-  const before=structuredClone(r),tip=coaching(r);
-  assert.ok(tip.factor>8);
-  assert.deepEqual(r,before);
-  r=play(r,'steer',tip.index);
-  assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
-  r=play(play(r,'steer',2),'steer',3);
+  for(let i=0;i<3;i++){
+    const before=structuredClone(r),tip=coaching(r);
+    assert.ok(tip.factor>overswingMultiplier(r.encounter.engineState.deal));
+    assert.deepEqual(r,before);
+    r=play(r,'steer',tip.index);
+    assert.equal(r.encounter.engineState.lastAction.swung,true);
+    assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
+  }
+  assert.ok(overswingPayout(r.encounter.engineState,J.journeyRules(r))>=r.encounter.effectiveTarget);
   assert.equal(coaching(r),null);
 });
 test('rank-based fees survive campaign reloads and daily fees are unchanged',()=>{

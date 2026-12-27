@@ -9,12 +9,12 @@ const runKey='card-game-lab.overswing.journey.v1',profile='card-game-lab.overswi
 const play=(r,type,index)=>J.stepJourney(r,{type:'PLAY',action:{type,index}});
 let opening=J.startOpening(21);
 for(const plays of [6,2]){
-  for(let i=0;i<plays;i++)opening=play(opening,'steer',plays===2?2:0);
+  for(let i=0;i<plays;i++)opening=play(opening,'steer',plays===2?1:0);
   if(plays===2)for(let i=0;i<2;i++)opening=play(opening,'flip');
   opening=J.stepJourney(play(opening,'bank'),{type:'FINISH_GATE'});
   opening=J.stepJourney(opening,{type:'SKIP_RELIC'});
 }
-opening=play(play(play(opening,'flip'),'flip'),'steer',3);
+opening=play(play(play(opening,'flip'),'flip'),'steer',0);
 const early=play(play(J.stepJourney(J.levelPreview('?level=2',21).run,{type:'SKIP_RELIC'}),'flip'),'flip');
 try{
  for(const [width,height] of [[320,568],[390,844],[430,932]]){

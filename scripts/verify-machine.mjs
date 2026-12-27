@@ -93,8 +93,8 @@ try {
       assert.equal(state.king, level >= 7, key);
       if (level > 1) assert.ok(state.cards + state.locks >= 6 && state.tiers === 3, key);
       if (level === 1) {
-        assert.equal(state.slots, 6, key);
-        assert.equal(state.cards, gate === 3 ? 6 : 2, key);
+        assert.equal(state.slots, gate === 1 ? 6 : 4, key);
+        assert.equal(state.cards, gate === 1 ? 2 : 4, key);
         assert.equal(state.tiers, gate - 1, key);
       }
       if (level === 30 && gate === 3) assert.equal(state.boss, 1);

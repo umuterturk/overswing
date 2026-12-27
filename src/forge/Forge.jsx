@@ -145,7 +145,7 @@ export function ForgeBoard({
   const returnSwing = paired && run.encounter.returnSwing;
   const slots = run.opening && run.encounter.guided;
   const teachingFlip = guided && run.encounter.twoFlipOpening && !d.bankCount;
-  const fixedHand = teachingFlip && d.startingCapacity === 6;
+  const fixedHand = teachingFlip && d.startingCapacity > 2;
   const beforeHand = gate === 2 && d.startingCapacity === 2;
   const choosing = guided && !ready && (teachingFlip
     ? d.plays < 2 : (gate === 1 || beforeHand) && !d.flips && !!d.hand.length);
@@ -184,7 +184,8 @@ export function ForgeBoard({
   }
   const showFlip = !choosing && !lastAceInFlight && (gate !== 1 || (!ready && !cleared && canFlip));
   const showBank = !resolvingFlip && !swingIntro && !lesson.settling && (gate === 3 || canBank || last?.type === 'bank');
-  const capacity = Math.max(6, d.handCap + sealed);
+  const smallHand = slots && gate > 1 && d.startingCapacity === 4;
+  const capacity = smallHand ? d.handCap : Math.max(6, d.handCap + sealed);
   const inset = slots && !lesson.goal && (paired || beforeHand) && d.hand.length
     ? 2 + d.deck.indexOf(d.hand[0]) % 2 : 0;
   // A played ace leaves a hole in the original deal. Look up legal actions
@@ -459,7 +460,7 @@ export function ForgeBoard({
               </>
             )}
           </div>
-          <div className="fan" style={{"--capacity":capacity}} ref={refs.hand}>
+          <div className="fan" data-small-hand={smallHand || undefined} style={{"--capacity":capacity}} ref={refs.hand}>
             {Array.from({length:inset},(_,i)=><span className="emptySocket" key={'left'+i} aria-hidden="true"/>)}
             {!lesson.goal && displayedHand.map((id, slot) => {
               const index = fixedHand ? d.hand.indexOf(id) : slot;
@@ -471,14 +472,14 @@ export function ForgeBoard({
                 view.zero && o.S===0 ? 'abyss' :
                 view.id==='scar' && index>=d.handCap-(2-view.scars) ? 'scar' : null;
 
-              const kind = o.snap
-                  ? 'unsafe'
-                  : !teachingFlip && !o.resetsFour && o.earnsSwing && (gate === 3 || idle)
-                    ? 'good'
-                    : '';
               const enabled = legal.some((a) =>
                 a.type === 'steer' && a.index === index,
               );
+              const kind = o.snap
+                  ? 'unsafe'
+                  : enabled && !o.resetsFour && o.earnsSwing && (gate === 3 || idle)
+                    ? 'good'
+                    : '';
               return (
                 <PlayingCard
                   key={id}

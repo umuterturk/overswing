@@ -8,8 +8,10 @@ const gates = [
   { hand: [25, 31], draws: [2, 11, 3, 23] },
   // Either red ace starts the pot. Two safe same-side Flips (3, 4)
   // bring it to 4 × 2 and then 8 × 3, exactly the goal.
-  { hand: [25, 31, 0, 10, 24, 37], draws: [2, 13] },
-  { hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
+  { hand: [25, 0, 10, 31], draws: [2, 13] },
+  // Jackpot lands at 4 left. Either red, either black, then the other
+  // red crosses on every play and beats 450 without another Flip.
+  { hand: [6, 23, 15, 34], draws: [2, 26, 21, 37] },
 ];
 
 export function openingDeal(encounter, index) {
@@ -30,7 +32,7 @@ export function openingDeal(encounter, index) {
 export function openingRules(index, encounter) {
   const pairs = index === 0 && encounter?.pairedOpening && encounter.engineState.deal.pos < 6;
   // Two-ace saves from the earlier lesson must keep their original draw order.
-  const fullHand = encounter?.twoFlipOpening && encounter.engineState.deal.startingCapacity === 6;
+  const fullHand = encounter?.twoFlipOpening && encounter.engineState.deal.startingCapacity > 2;
   return {
     maxFlips: index === 2 ? 8 : null,
     enableHandRefill: index === 2 || !!pairs || !!fullHand,
@@ -61,7 +63,7 @@ export function openingActions(run, actions) {
       return !encounter.returnSwing || d.plays < 4 || applySwing(d.S,d.W,signed(d.hand[a.index])).swung;
     }
     if (encounter.twoFlipOpening) {
-      // Keep four real hand cards in place while Flip plays the top of the deck.
+      // The aces teach movement. The other cards stay in hand during both Flips.
       if (d.plays < 2) return a.type === 'steer' && signed(d.hand[a.index]) === 1;
       return a.type === 'flip';
     }

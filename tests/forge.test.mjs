@@ -20,6 +20,14 @@ const finish = r => stepJourney(r,{type:'FINISH_GATE'});
 const next = (r) => stepJourney(finish(r), { type: 'SKIP_RELIC' });
 const restore = r => restoreJourneyRun(JSON.parse(JSON.stringify(r)));
 
+function savedHand(run, hand, draws) {
+  const {seed}=run.encounter.engineState;
+  const prefix=[...hand,...draws];
+  const deckOverride=[...prefix,...newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c))];
+  run.encounter.engineState=newOverswing({seed,deckOverride,initialHandSize:hand.length});
+  return restore(run);
+}
+
 // Round-trip after every move, including both automatic refills and every
 // crossing. Saved lessons keep their own deck, legal choices and goal.
 function playPairs(run, black, red, lastPair, endPositions) {
@@ -141,17 +149,78 @@ test('older saves finish their original three-card lesson with no pair refills',
   }
 });
 
-test('boss keeps a complete deck and loses a slot on Bank', () => {
-  let r = flips(boss(90),2);
-  assert.equal(r.encounterIndex, 2);
-  assert.equal(overswingPayout(r.encounter.engineState, journeyRules(r)), 80);
-  r = play(r, 'steer', 1);
-  r = play(r, 'steer', 2);
-  for (const id of r.encounter.engineState.deal.deck) assert.ok(id >= 0 && id < 40);
-  assert.equal(new Set(r.encounter.engineState.deal.deck).size, 40);
-  r = bank(r);
-  assert.equal(r.encounter.engineState.deal.handCap, 5);
+test('Gate 3 keeps a complete deck and Bank shrinks the hand to a two-slot floor', () => {
+  let r = boss(90);
+  assert.equal(r.encounterIndex,2);
+  const {seed,deal}=r.encounter.engineState;
+  const prefix=[6,23,15,34,2,26,21,37];
+  assert.deepEqual(deal.deck.slice(0,8),prefix);
+  assert.deepEqual(deal.deck.slice(8),newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c)));
+  assert.deepEqual(deal.hand,prefix.slice(0,4));
+  assert.equal(deal.startingCapacity,4);
+  assert.equal(deal.handCap,4);
+  for (const cap of [3,2,2]) {
+    r=restore(flips(r,2));
+    const before=r.encounter.engineState.deal;
+    const payout=overswingPayout(r.encounter.engineState,journeyRules(r));
+    assert.ok(payout>0);
+    r=restore(bank(r));
+    const {deal:d,lastAction}=r.encounter.engineState;
+    assert.equal(d.T,before.T+payout);
+    assert.equal(d.handCap,cap);
+    assert.equal(d.hand.length,cap);
+    if (before.handCap>cap) assert.ok(before.hand.includes(lastAction.dropped));
+    else assert.equal(lastAction.dropped,null);
+    const physical=[...d.hand,...d.discard,...d.deck.slice(d.pos)];
+    assert.equal(physical.length,40);
+    assert.equal(new Set(physical).size,40);
+  }
 });
+
+test('all four red, black, red Gate 3 paths clear 450 after two Flips', () => {
+  for (const [first,last] of [[6,15],[15,6]]) for (const black of [23,34]) {
+    let r=restore(boss(74));
+    assert.equal(r.encounter.effectiveTarget,450);
+    for (const position of [3,-4]) {
+      r=restore(play(r,'flip'));
+      assert.equal(r.encounter.engineState.deal.S,position);
+    }
+    assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),80);
+    for (const card of [first,black,last]) {
+      const index=r.encounter.engineState.deal.hand.indexOf(card);
+      r=restore(play(r,'steer',index));
+      const {lastAction}=r.encounter.engineState;
+      assert.equal(lastAction.card,card);
+      assert.equal(lastAction.swung,true);
+      assert.equal(lastAction.snap,false);
+    }
+    const payout=black===23?540:560;
+    assert.equal(overswingPayout(r.encounter.engineState,journeyRules(r)),payout);
+    const paid=restore(bank(r));
+    assert.equal(paid.encounter.engineState.deal.T,payout);
+    assert.equal(paid.encounter.engineState.deal.handCap,3);
+    assert.equal(paid.encounter.engineState.lastAction.dropped,null);
+    assert.equal(finish(paid).phase,'won');
+
+    // The last hand card refills four slots before Bank and three after.
+    for (const [run,cap] of [[r,4],[paid,3]]) {
+      const {deal,lastRefill}=restore(play(run,'steer',0)).encounter.engineState;
+      assert.equal(deal.ordinaryRefills,1);
+      assert.deepEqual(lastRefill,deal.deck.slice(6,6+cap));
+      assert.deepEqual(deal.hand,lastRefill);
+    }
+  }
+});
+
+test('a saved six-card Gate 3 keeps its winning line and original capacity', () => {
+  let r=savedHand(boss(74),[29,14,33,6,25,18],[2,26,21,37]);
+  r=restore(flips(r,2));
+  for (const index of [3,0,3]) r=restore(play(r,'steer',index));
+  r=restore(bank(r));
+  assert.equal(r.encounter.engineState.deal.handCap,5);
+  assert.equal(finish(r).phase,'won');
+});
+
 test('a failed lesson offers the same deal again without a fee', () => {
   const start = boss(1);
   let r = start;
@@ -163,7 +232,9 @@ test('a failed lesson offers the same deal again without a fee', () => {
 });
 test('a fresh player can claim the win and reload without a card prompt', () => {
   let r = boss(74);
-  r = bank(play(play(play(flips(r, 2), 'steer', 3), 'steer', 0), 'steer', 3));
+  r = flips(r,2);
+  for (let i=0;i<3;i++) r=play(r,'steer',0);
+  r = bank(r);
   r = finish(r);
   assert.equal(r.phase, 'won');
   assert.deepEqual(
@@ -183,7 +254,7 @@ test('a fresh player can claim the win and reload without a card prompt', () => 
 
 function boss(seed) {
   const second = next(bank(openHand(seed)));
-  return next(bank(flips(play(play(second,'steer',2),'steer',2),2)));
+  return next(bank(flips(play(play(second,'steer',1),'steer',1),2)));
 }
 
 function playTwoFlips(run, first, hand) {
@@ -195,6 +266,7 @@ function playTwoFlips(run, first, hand) {
   assert.equal(journeyGateGoal(r,1),24);
   assert.equal(r.encounter.effectiveTarget,24);
   assert.equal(deal.startingCapacity,hand.length);
+  assert.equal(deal.handCap,hand.length);
   assert.deepEqual(deal.hand,hand);
   assert.deepEqual(deal.deck.slice(0,prefix.length),prefix);
   assert.deepEqual(deal.deck.slice(prefix.length),newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c)));
@@ -248,38 +320,50 @@ function playTwoFlips(run, first, hand) {
   return paid;
 }
 
-test('Gate 2 keeps four black cards through either ace order, two Flips and Bank', () => {
+function checkGateTwoRefill(run, kept, cap) {
+  let r=run;
+  const drawFrom=r.encounter.engineState.deal.pos;
+  assert.deepEqual(r.encounter.engineState.deal.hand,kept);
+  // Keep Playing restores steering and automatic refills.
+  for (const card of kept) {
+    const hand=r.encounter.engineState.deal.hand;
+    assert.deepEqual(journeyActions(r).filter(a=>a.type==='steer'),
+      hand.map((_,index)=>({type:'steer',index})));
+    r=restore(play(r,'steer',0));
+    assert.equal(r.encounter.engineState.lastAction.card,card);
+  }
+  const {deal,lastRefill}=r.encounter.engineState;
+  assert.equal(deal.handCap,cap);
+  assert.equal(deal.ordinaryRefills,1);
+  assert.deepEqual(lastRefill,deal.deck.slice(drawFrom,drawFrom+cap));
+  assert.deepEqual(deal.hand,lastRefill);
+  assert.equal(journeyActions(r).filter(a=>a.type==='steer').length,cap);
+  assert.equal(finish(r).completedEncounters[1].coin,150);
+  return r;
+}
+
+test('Gate 2 keeps two black cards through either ace order, both Flips and Bank', () => {
   for (const first of [0,10]) {
     const start=next(bank(openHand(7)));
-    let r=playTwoFlips(start,first,[25,31,0,10,24,37]);
-    const kept=[25,31,24,37];
-    assert.deepEqual(r.encounter.engineState.deal.hand,kept);
-    // Keep Playing restores full steering and automatic hand refills. Even
-    // a SNAP while consuming the four black cards cannot undo the win.
-    for (const card of kept) {
-      const hand=r.encounter.engineState.deal.hand;
-      assert.deepEqual(journeyActions(r).filter(a=>a.type==='steer'),
-        hand.map((_,index)=>({type:'steer',index})));
-      r=restore(play(r,'steer',0));
-      assert.equal(r.encounter.engineState.lastAction.card,card);
-    }
-    const {deal,lastRefill}=r.encounter.engineState;
-    assert.equal(r.encounter.snapCount,1);
-    assert.equal(deal.ordinaryRefills,1);
-    assert.deepEqual(lastRefill,deal.deck.slice(8,8+deal.handCap));
-    assert.deepEqual(deal.hand,lastRefill);
-    assert.equal(journeyActions(r).filter(a=>a.type==='steer').length,deal.handCap);
-    assert.equal(finish(r).completedEncounters[1].coin,150);
+    const paid=playTwoFlips(start,first,[25,0,10,31]);
+    const refill=checkGateTwoRefill(paid,[25,31],4);
+    assert.equal(refill.encounter.snapCount,0);
+  }
+});
+
+test('saved six-card Gate 2 lessons keep their full refill even after a SNAP', () => {
+  const hand=[25,31,0,10,24,37];
+  for (const first of [0,10]) {
+    const start=savedHand(next(bank(openHand(7))),hand,[2,13]);
+    const paid=playTwoFlips(start,first,hand);
+    const refill=checkGateTwoRefill(paid,[25,31,24,37],6);
+    assert.equal(refill.encounter.snapCount,1);
   }
 });
 
 test('saved two-ace Gate 2 lessons continue to teach both Flips with an empty hand', () => {
   for (const first of [0,10]) {
-    const r=next(bank(openHand(7)));
-    const {seed}=r.encounter.engineState;
-    const prefix=[0,10,2,13];
-    const deckOverride=[...prefix,...newOverswing({seed}).deal.deck.filter(c=>!prefix.includes(c))];
-    r.encounter.engineState=newOverswing({seed,deckOverride,initialHandSize:2});
+    const r=savedHand(next(bank(openHand(7))),[0,10],[2,13]);
     playTwoFlips(r,first,[0,10]);
   }
 });
@@ -336,6 +420,10 @@ test('boss gives eight flips and can finish from the hand without dead ends', ()
       assert.ok(actions.length);
       const action = actions.find((a) => a.type === 'bank') || actions[0];
       r = stepJourney(r, { type: 'PLAY', action });
+      const {deal,lastRefill}=r.encounter.engineState;
+      assert.ok(deal.handCap<=4);
+      assert.ok(deal.hand.length<=deal.handCap);
+      assert.ok(lastRefill.length<=deal.handCap);
     }
     assert.ok(['won', 'retry_offer'].includes(r.phase));
   }
@@ -367,7 +455,7 @@ test('opening milestones survive reloads without skipping the next action', () =
   let r = startOpening(21);
   for(const [action,expected] of [['steer',null],['steer',null],['steer',null],['steer',null],['steer','swing'],
       ['steer',null],['bank','banked'],['next',null],['steer',null],['steer','draw'],['flip','factor'],['flip',null]]){
-    r=action==='next'?next(r):play(r,action,r.encounterIndex===1?2:0);
+    r=action==='next'?next(r):play(r,action,r.encounterIndex===1?1:0);
     r=restoreJourneyRun(JSON.parse(JSON.stringify(r)));
     assert.equal(steeringStep(r),expected);
   }

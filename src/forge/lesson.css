@@ -296,6 +296,14 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   color: #d5ad70;
   letter-spacing: .36cqw;
 }
+/* Keep the four-card lessons centered at playing-card proportions, even
+   when Bank costs a slot. */
+.machine.board.guidedSlots .fan[data-small-hand] {
+  gap: 2cqw;
+}
+.machine.board.guidedSlots .fan[data-small-hand] > :is(.paper,.emptySocket) {
+  flex: 0 0 clamp(15cqw, 8.3dvh, 18cqw);
+}
 .machine.board.guidedSlots .emptySocket {
   opacity: .55;
 }

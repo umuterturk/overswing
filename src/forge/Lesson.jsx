@@ -35,7 +35,7 @@ export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
 
 // Let the full-screen native dialog absorb the tap (including keyboard and
 // back-button dismissal). No tap may also play the control underneath it.
-export function LessonPause({id, stage, advance}) {
+export function LessonPause({id, stage, advance, children}) {
   const ref = useRef(null);
   const ready = stage === 'done';
   useLayoutEffect(() => {
@@ -48,6 +48,7 @@ export function LessonPause({id, stage, advance}) {
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
       <span className="lessonCaption">
         {messages[id]}
+          {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
       </span>
     </button>

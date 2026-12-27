@@ -5,7 +5,7 @@ import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt} from './Outcomes.jsx';
 import {useBoardMotion} from './BoardMotion.js';
 import {CardFace} from './CardFace.jsx';
-import {moveLabel, sayDirection} from './direction.js';
+import {arrowPath, moveLabel, sayDirection} from './direction.js';
 import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
@@ -157,6 +157,7 @@ export function ForgeBoard({
   const impactTarget = swingIntro ? '.tiers .SWING' : flipIntro ? 'footer .flip' :
     factorIntro ? '.tiers .FLIP' : jackpotIntro ? '.tiers .JACKPOT' : 'footer .bank';
   const potOnly = choosing && gate === 1 && !d.W;
+  const teachingPosition = paired && potOnly;
   const showFlip = !choosing && (gate !== 1 || (!ready && !cleared && canFlip));
   const showBank = !swingIntro && (gate === 3 || canBank || last?.type === 'bank');
   const capacity = Math.max(6, d.handCap + sealed);
@@ -328,11 +329,19 @@ export function ForgeBoard({
         className={potOnly ? 'math potOnly' : 'math'}
         data-shield={run.wildShieldArmed?'active':last?.shielded?'saved':undefined}
         role="group"
-        aria-label={potOnly ? 'Pot ' + pot : 'Pot ' + pot + ', multiplier ' + multiplier + ', gross payout ' + pot * multiplier + ', bank ' + payout}
+        aria-label={teachingPosition ? 'Position ' + sayDirection(d.S) : potOnly ? 'Pot ' + pot : 'Pot ' + pot + ', multiplier ' + multiplier + ', gross payout ' + pot * multiplier + ', bank ' + payout}
       >
-        <Score value={pot} emphasis={level === 1}>
+        {teachingPosition ? <span className="pinPosition">
+          <small>POSITION</small>
+          <b key={d.S} aria-hidden="true">
+            {d.S !== 0 && <svg viewBox="-20 -16 40 32" style={{order:Math.sign(d.S)}}>
+              <path d={arrowPath} transform={'scale('+Math.sign(d.S)+' 1)'}/>
+            </svg>}
+            {Math.abs(d.S)}
+          </b>
+        </span> : <Score value={pot} emphasis={level === 1}>
           <small ref={run.opening && !slots ? null : refs.cards}>{run.wildShieldArmed&&<AbilityIcon kind="shield"/>}POT</small>
-        </Score>
+        </Score>}
         ×
         <Score
           value={multiplier}
@@ -347,6 +356,11 @@ export function ForgeBoard({
         </Score>
       </div>
       <div className="tiers">
+        {teachingPosition && last?.type === 'steer' &&
+          <div className="moveResult" key={last.card} role="status">
+            <b ref={refs.cards} data-red={signed(last.card)>0 || undefined}>{label(last.card)}</b>
+            {last.destination === 'pot' ? ' starts your pot.' : ' moves the pin only.'}
+          </div>}
         {factors.map(
           ([title, n, help], i) =>
             ((!run.opening || (i === 0 && (gate > 1 || d.W > 0)) ||
@@ -486,7 +500,11 @@ export function ForgeBoard({
         </footer>
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
-      {reveal.id && <LessonPause key={reveal.id} {...reveal}/>}
+      {reveal.id && <LessonPause key={reveal.id} {...reveal}>
+        {paired && swingIntro && <span className="potBreakdown">
+          {d.pot.map(id => label(id)).join(' + ')} = {pot} in the pot
+        </span>}
+      </LessonPause>}
       {children}
     </main>
   );

@@ -154,7 +154,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
   to { transform: scale(3.4); opacity: 0; }
 }
 
-/* Keep the pot in the middle of the brass plate until the first crossing. */
+/* Center a single readout until the first crossing reveals the equation. */
 .machine.board .math.potOnly {
   color: transparent;
   text-shadow: none;
@@ -167,6 +167,47 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 .machine.board .math.potOnly > span:not(:first-child) {
   visibility: hidden;
 }
+.machine.board .pinPosition b {
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  font-weight: inherit;
+}
+.pinPosition svg {
+  width: 5cqw;
+  fill: #ffcf76;
+}
+.machine.board .moveResult {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  color: #f2d6aa;
+  font: 4cqw/1 var(--slab);
+}
+.moveResult b {
+  color: #211b1c;
+  background: linear-gradient(#fffaf0, #ffe9c2);
+  border: .28cqw solid #d49d55;
+  border-radius: .8cqw;
+  padding: .65cqw 1cqw;
+  font-weight: inherit;
+  text-shadow: none;
+}
+.moveResult b[data-red] { color: #ae171c; }
+.lessonCaption .potBreakdown {
+  display: block;
+  font-size: 4.35cqw;
+  margin-block: 1cqw 2cqw;
+  color: #ffdc95;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pinPosition b { animation: pinReadout .34s ease-out; }
+  .moveResult { animation: moveReceipt .22s .17s both; }
+}
+@keyframes pinReadout {
+  45% { transform: scale(1.12); color: #fff8c2; text-shadow: 0 0 2cqw #ff9816; }
+}
+@keyframes moveReceipt { from { opacity: 0; } }
 .machine.firstJackpot .tiers .JACKPOT {
   position: relative;
 }

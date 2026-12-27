@@ -104,6 +104,19 @@ try {
     for(const [i,id] of deal.entries()){
       const card='.holding .fan [data-hand-card="'+id+'"]:enabled';
       await page.waitForSelector(card);
+      // A non-scoring hand card still changes the readout. The first and
+      // crossing cards alone must supply the subsequent scoring equation.
+      const position = i ? moves[i-1] : 0;
+      assert.equal(await page.$eval('.pinPosition b',el=>Number(el.textContent)),Math.abs(position));
+      assert.equal(await page.$eval('.math',el=>el.getAttribute('aria-label')),
+        i ? 'Position '+Math.abs(position)+' left' : 'Position zero');
+      if (i) {
+        const played = deal[i-1];
+        const rank = played%10 + 1;
+        const text = await page.$eval('.moveResult',el=>el.textContent);
+        assert.equal(text,rank+'♥♦♠♣'[Math.floor(played/10)]+(i===1?' starts your pot.':' moves the pin only.'));
+        assert.deepEqual((await save()).encounter.engineState.deal.pot,[deal[0]]);
+      }
       assert.equal(await page.$('.machine .flip,.tiers button,.bank'),null);
       assert.equal(await page.$$eval('.holding .fan > *',els=>els.length),6);
       const direction=await page.$eval(card,el=>({
@@ -119,7 +132,7 @@ try {
       if(!i)assert.ok(await page.$('.fan .finger'));
       if(i===2)assert.equal(await page.$('.fan .finger'),null);
       assert.ok(await page.$eval('.instrument',el=>getComputedStyle(el).opacity==='1'));
-      if(i===0||i===2||i===4)await shot('pair'+i+'-');
+      await shot('pair'+i+'-');
       await tap(card);
       await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.plays===n,{},key,i+1);
       const after=await save();
@@ -137,6 +150,10 @@ try {
     await page.waitForSelector('.firstSwing .lessonPause');
     assert.equal(await page.$('.bank'),null);
     assert.equal((await save()).encounter.engineState.deal.W,1);
+    assert.equal(await page.$('.pinPosition,.moveResult'),null);
+    assert.equal(await page.$eval('.potBreakdown',el=>el.textContent),
+      width===390?'2♣ + 4♥ = 6 in the pot':'6♠ + 5♦ = 11 in the pot');
+    assert.deepEqual((await save()).encounter.engineState.deal.pot,[deal[0],deal[4]]);
     await dismiss('swing',/Cross zero/);
     await dismiss('bank',/Bank your points/);
     await page.waitForSelector('.gate1 .bank:enabled');

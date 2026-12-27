@@ -42,6 +42,10 @@ test('each of the eight opening paths deals three pairs, crosses on play five an
       assert.equal(last.snap,false);
       assert.equal(last.zeroBreak,false);
       assert.equal(last.swung,d.plays===5);
+      const deposits = d.plays===1 || d.plays===5;
+      assert.equal(last.destination,deposits?'pot':'discard');
+      assert.equal(last.addedToPot,deposits?Math.abs(signed(before.hand[index])):0);
+      assert.deepEqual(d.pot,d.plays<5?[prefix[black]]:[prefix[black],prefix[4+cross]]);
       assert.equal(d.W,Number(d.plays===5));
       assert.equal(d.T,0);
       assert.equal(d.handCap,6);

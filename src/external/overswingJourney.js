@@ -7,7 +7,7 @@ import {resolveEncounter,encounterRules} from './overswingEncounters.js';
 import {draftPool,draftOffers} from './overswingDraft.js';
 import {recoveryDeck,recoveryTier} from '../forge/deals.js';
 import {campaignGoal,bossPenalty} from './overswingCampaign.js';
-import {openingDeal,openingRules,openingActions} from '../forge/opening.js';
+import {openingGoal,openingDeal,openingRules,openingActions} from '../forge/opening.js';
 import {newOverswing,overswingActions,stepOverswing,overswingFinal,overswingPayout} from './engines.js';
 import {LAST_FLAME} from './overswingJourneyContent.js';
 import {ROYAL_NAMES,ROYAL_REWARD_LEVEL,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
@@ -63,7 +63,7 @@ function priceBasis(run,index){
   return run.mode==='endless'?Math.round(base*(1+.12*(run.wave-1))):base;
 }
 export function journeyGateGoal(run,index){
-  if(run.opening)return run.encounterIndex===index ? run.encounter.effectiveTarget : targetFor(1,index);
+  if(run.opening)return run.encounterIndex===index ? run.encounter.effectiveTarget : openingGoal(index);
   if(run.balance71)return targetFor(run.levelNumber,index,run.gateLosses?.[index]);
   const level=comboLevel(run);
   const base=priceBasis(run,index);
@@ -661,6 +661,8 @@ function restoreGateRelicState(run){
 export function restoreJourneyRun(value,progress=EMPTY_JOURNEY_PROGRESS){
   if(isValidJourney(value)){
     let saved=restoreGateRelicState(value);
+    if(saved.opening&&saved.phase==='playing'&&saved.encounterIndex===2&&saved.encounter.effectiveTarget===450)
+      saved={...saved,encounter:{...saved.encounter,effectiveTarget:openingGoal(2)}};
     if(!saved.wildPurchases&&progress?.wildPurchases)
       saved={...saved,wildPurchases:{...progress.wildPurchases}};
     // V5 gate-only saves keep their existing inventory and settled purchases.

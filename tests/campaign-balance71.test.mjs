@@ -37,13 +37,14 @@ for(let l=1;l<=30;l++){
       let r=start(p,l,1000+l);
       for(let i=0;i<g;i++)r=win(r);
       r=enter(r);
-      assert.equal(r.encounter.effectiveTarget,targets[l][g]);
+      const goal=l===1?[22,24,100][g]:targets[l][g];
+      assert.equal(r.encounter.effectiveTarget,goal);
       if(l===1){
         const lost=lose(r);
         const next=cmd(lost,'REPLAY_GATE');
         assert.equal(next.phase,'playing');
         assert.equal(J.journeyGoldBalance(next),J.journeyGoldBalance(r));
-        assert.equal(next.encounter.effectiveTarget,targets[l][g]);
+        assert.equal(next.encounter.effectiveTarget,goal);
         continue;
       }
       for(const [i,percent] of [90,65,40].entries()){

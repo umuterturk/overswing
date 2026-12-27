@@ -21,7 +21,7 @@ export function GateChoice({run,finish}){
     el.showModal();
     return ()=>el.close();
   },[open]);
-  const canContinue = !run.opening || run.encounterIndex !== 0;
+  const canContinue = !run.opening;
   const more=()=>{setFirst(false);setOpen(false);};
   return <>
     <button type="button" className="cashGate" onClick={()=>setOpen(true)}>FINISH GATE ›</button>
@@ -40,7 +40,7 @@ export function GateChoice({run,finish}){
         {fee>0&&<small>{gold.toLocaleString('en-US')} BANKED − {Math.min(fee,gold)} SUMMON FEES</small>}
         <p>{run.balance71?'Extra points do not increase gold.':d.pot.length?'Unbanked Pot will be lost.':'Your gold is safe.'}</p>
         <button type="button" className="claimGate" onClick={finish}>FINISH GATE ›</button>
-        {canContinue && <button type="button" className="moreGold" onClick={more}>{run.balance71||run.opening?'KEEP PLAYING':'PLAY FOR MORE GOLD'}</button>}
+        {canContinue && <button type="button" className="moreGold" onClick={more}>{run.balance71?'KEEP PLAYING':'PLAY FOR MORE GOLD'}</button>}
       </div>
     </dialog>
   </>;

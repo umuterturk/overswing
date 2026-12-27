@@ -39,7 +39,7 @@ test('a free slot, the hand floor or a departing King prevents an extra break',(
   }
 });
 
-test('only banked Gold qualifies, and the player can continue or leave a Pot behind for the same payout',()=>{
+test('tutorial Bank secures the gate and blocks extra play even after reload',()=>{
   let run=startOpening(19);
   for(let i=0;i<6;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
   run=skip(claim(play(run,'bank')));
@@ -51,16 +51,12 @@ test('only banked Gold qualifies, and the player can continue or leave a Pot beh
   assert.equal(journeyEarnedGold(run),60);
   const saved=restoreJourneyRun(JSON.parse(JSON.stringify(run)));
   const extra=play(saved,'flip');
-  assert.equal(extra.encounter.engineState.deal.pot.length,1);
-  const done=claim(extra);
+  assert.equal(extra,saved);
+  const done=claim(saved);
   assert.equal(journeyGoldBalance(done),210);
   assert.equal(claim(done),done);
   assert.equal(done.treasuryEvents.length,2);
-  const bonus=play(play(extra,'flip'),'bank');
-  assert.ok(bonus.encounter.engineState.deal.T>24);
-  assert.equal(canFinishGate(bonus),true);
-  assert.equal(journeyEarnedGold(claim(bonus)),210);
-  assert.equal(canFinishGate(skip(claim(bonus))),false);
+  assert.equal(canFinishGate(skip(done)),false);
 });
 
 test('a boss SNAP during extra play cannot revoke a cleared gate or duplicate a reward',()=>{

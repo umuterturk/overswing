@@ -21,14 +21,14 @@ test('boss coaching previews a real crossing after Jackpot',()=>{
   for(let i=0;i<2;i++)r=play(r,'flip');
   r=J.stepJourney(J.stepJourney(play(r,'bank'),{type:'FINISH_GATE'}),{type:'SKIP_RELIC'});
   r=play(play(r,'flip'),'flip');
-  for(let i=0;i<3;i++){
-    const before=structuredClone(r),tip=coaching(r);
-    assert.ok(tip.factor>overswingMultiplier(r.encounter.engineState.deal));
-    assert.deepEqual(r,before);
-    r=play(r,'steer',tip.index);
-    assert.equal(r.encounter.engineState.lastAction.swung,true);
-    assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
-  }
+  assert.equal(coaching(r),null); // The guided crossing has no early Bank option.
+  r.encounter.guided=false;
+  const before=structuredClone(r),tip=coaching(r);
+  assert.ok(tip.factor>overswingMultiplier(r.encounter.engineState.deal));
+  assert.deepEqual(r,before);
+  r=play(r,'steer',tip.index);
+  assert.equal(r.encounter.engineState.lastAction.swung,true);
+  assert.equal(overswingMultiplier(r.encounter.engineState.deal),tip.factor);
   assert.ok(overswingPayout(r.encounter.engineState,J.journeyRules(r))>=r.encounter.effectiveTarget);
   assert.equal(coaching(r),null);
 });

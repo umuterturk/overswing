@@ -9,10 +9,11 @@ const gates = [
   // Either red ace starts the pot. Two safe same-side Flips (3, 4)
   // bring it to 4 × 2 and then 8 × 3, exactly the goal.
   { hand: [25, 0, 10, 31], draws: [2, 13] },
-  // Jackpot lands at 4 left. Either red, either black, then the other
-  // red crosses on every play and beats 450 without another Flip.
+  // Jackpot leaves 80 points at 4 left. Either red crosses for the win.
   { hand: [6, 23, 15, 34], draws: [2, 26, 21, 37] },
 ];
+
+export const openingGoal = index => index === 2 ? 100 : targets[1][index];
 
 export function openingDeal(encounter, index) {
   const { hand, draws } = gates[index];
@@ -26,7 +27,7 @@ export function openingDeal(encounter, index) {
   const pairedOpening = index === 0;
   if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
   return { ...encounter, guided: true, pairedOpening, returnSwing: pairedOpening,
-    twoFlipOpening: index === 1, engineState, effectiveTarget: targets[1][index], snapCount: 0 };
+    twoFlipOpening: index === 1, engineState, effectiveTarget: openingGoal(index), snapCount: 0 };
 }
 
 export function openingRules(index, encounter) {
@@ -44,19 +45,25 @@ export function openingRules(index, encounter) {
   };
 }
 
-// Limit the boss opener to two draws. The crossing earns Jackpot, then all
-// ordinary moves are available, including early banking and extra play.
 export function openingActions(run, actions) {
   const { encounterIndex: index, encounter } = run;
   if (!encounter.guided) return actions;
   const { engineState: s, effectiveTarget } = encounter;
   const d = s.deal;
-  if (d.T >= effectiveTarget) return actions;
-  if (index === 2) return d.flips < 2 && d.plays === d.flips && !d.bankCount
-    ? actions.filter(a => a.type === 'flip') : actions;
-  const ready = d.T + overswingPayout(s, openingRules(index, encounter)) >= effectiveTarget;
+  if (d.T >= effectiveTarget) return [];
+  if (d.T + overswingPayout(s, openingRules(index, encounter)) >= effectiveTarget)
+    return actions.filter(a => a.type === 'bank');
+  if (index === 2) {
+    if (!d.bankCount && d.plays === d.flips) {
+      if (d.flips < 2) return actions.filter(a => a.type === 'flip');
+      if (d.flips === 2 && d.jackpotFactor > 1) {
+        const crosses = actions.filter(a => a.type === 'steer' && applySwing(d.S,d.W,signed(d.hand[a.index])).swung);
+        if (crosses.length) return crosses;
+      }
+    }
+    return actions;
+  }
   const allowed = actions.filter((a) => {
-    if (ready) return a.type === 'bank';
     if (encounter.pairedOpening && d.hand.length) {
       if (a.type !== 'steer') return false;
       // Reserve the black four for the return crossing.

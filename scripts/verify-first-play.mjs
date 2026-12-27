@@ -523,18 +523,15 @@ try {
     await tap('.bank:enabled');
     await page.waitForSelector('.gateChoice[open]');
     assert.equal((await save()).encounter.engineState.deal.T,24);
-    if(reduced){
-      await tap('.gateChoice[open] .moreGold');
-      await page.waitForSelector('.gate2 .flip:enabled');
-      assert.deepEqual(await page.$$eval('.gate2 .fan button:enabled',els=>els.map(e=>Number(e.dataset.handCard))),kept);
-      await tap('.gate2 .cashGate');
-    }
+    assert.equal(await page.$('.gateChoice .moreGold'),null);
+    await page.keyboard.press('Escape');
+    assert.ok(await page.$('.gateChoice[open]'));
     await tap('.gateChoice[open] .claimGate');
     await page.waitForSelector('.result button.metal');
     assert.equal(await page.$eval('.result small',el=>el.textContent),'Next · A chance at Jackpot');
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate3');
-    assert.equal((await save()).encounter.effectiveTarget,450);
+    assert.equal((await save()).encounter.effectiveTarget,100);
     const bossHand=()=>page.$$eval('.gate3 .fan > *',els=>els.map(el=>Number(el.dataset.handCard)));
     assert.deepEqual(await bossHand(),[6,23,15,34]);
     await tap('.gate3 .flip:enabled');
@@ -558,11 +555,11 @@ try {
     }else assert.equal(await page.$eval('.openingProduct',el=>el.getAnimations({subtree:true}).length),0);
     await dismiss('jackpot',/Your Flip crossed zero\. Swing and Jackpot both grew\./);
     await page.waitForSelector('.firstJackpot .JACKPOT');
-    await page.waitForSelector('.gate3 .bank:enabled');
+    await page.waitForSelector('.gate3 .fan .good:enabled');
     if(width===390){
       const resolved=await save();
       await page.reload();
-      await page.waitForSelector('.gate3 .bank:enabled');
+      await page.waitForSelector('.gate3 .fan .good:enabled');
       assert.deepEqual(await save(),resolved);
       assert.equal(await page.$('.lessonPause,.openingProduct'),null);
       await checkEquation([2,2,2],8);
@@ -572,19 +569,20 @@ try {
     assert.equal(await page.$eval('.tiers aside',el=>el.textContent),'Crossing zero with Flip boosts Jackpot.');
     await tap('.tiers .JACKPOT');
     assert.deepEqual(await bossHand(),[6,23,15,34]);
-    const [firstRed,lastRed]=width===390 ? [15,6] : [6,15];
-    const black=width===320 ? 23 : 34;
+    const firstRed=width===390 ? 15 : 6;
+    assert.equal(await page.$('.gate3 .bank:enabled,.gate3 .flip:enabled'),null);
     assert.deepEqual(await page.$$eval('.gate3 .fan .good:enabled',
       els=>els.map(el=>Number(el.dataset.handCard))),[6,15]);
     await tap('.fan [data-hand-card="'+firstRed+'"]:enabled');
     await page.waitForSelector('.gate3 .bank:enabled');
     await checkEquation([3,2,2],12);
     assert.equal(await page.$('.lessonPause,.openingProduct'),null);
-    for(const id of [black,lastRed])await tap('.fan [data-hand-card="'+id+'"]:enabled');
+    assert.equal(await page.$('.gate3 .fan button:enabled,.gate3 .flip:enabled'),null);
     await tap('.gate3 .bank:enabled');
     await page.waitForSelector('.gateChoice[open]');
     const banked=await save();
-    assert.equal(banked.encounter.engineState.deal.T,black===23?540:560);
+    assert.equal(await page.$('.gateChoice .moreGold'),null);
+    assert.equal(banked.encounter.engineState.deal.T,firstRed===6?204:192);
     assert.equal(banked.encounter.engineState.deal.handCap,3);
     assert.ok(banked.encounter.engineState.deal.T>=banked.encounter.effectiveTarget);
     await tap('.claimGate');

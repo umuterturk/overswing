@@ -83,7 +83,7 @@ export default function useOverswingSound(temporary=false){
   };
   const play=action=>audioRef.current?.play(action);
   // Keep the existing Ritual transport if the gesture already unlocked it.
-  // Stale title events must never change the gate's score or play a hinge.
+  // Stale title events must never change the gate's score or play the sweep.
   const titleSwing=direction=>{
     if(!['menu','title'].includes(sceneRef.current)||Math.abs(direction)!==1)return;
     if(sceneRef.current!=='title')setAtmosphere('title');

@@ -4,6 +4,7 @@ import {signed} from '../external/engines.js';
 import {CardFace} from './CardFace.jsx';
 import {cardShards} from './CardBreak.jsx';
 import {arrowPath, sayDirection} from './direction.js';
+import {reduced} from './Effects.jsx';
 import {Flame, NeedleFire} from './NeedleFire.jsx';
 import cathedral from './cathedral.webp';
 import './cathedral.css';
@@ -138,7 +139,8 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   const [deal,setDeal]=useState(0);
   const [used,setUsed]=useState([]);
   const [position,setPosition]=useState(0);
-  const hand=hands[deal];
+  const hand=hands[deal%hands.length];
+  const invited=deal>0||used.length===hand.length;
   function tapCard(id) {
     if(entering||used.includes(id))return;
     setUsed(ids=>[...ids,id]);
@@ -147,10 +149,11 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
   }
   useLayoutEffect(()=>{
     if(entering||used.length!==hand.length)return;
+    // Give Play the stage for the first double beat, then resume normal deals.
     const timer=setTimeout(()=>{
-      setDeal(1-deal);
+      setDeal(deal+1);
       setUsed([]);
-    },950);
+    },deal===0&&!reduced()?1750:950);
     return ()=>clearTimeout(timer);
   },[entering,used,hand,deal]);
   const finish=useRef(onEntered);
@@ -205,7 +208,7 @@ export default function ForgeHome({sound,entering,onPlay,onEntered}) {
       </div>
       <TitleScale/>
       <Instrument entering={entering} position={position}/>
-      <button type="button" className="play" style={{'--art':"url("+cathedral+")"}}
+      <button type="button" className="play" data-invited={invited||undefined} style={{'--art':"url("+cathedral+")"}}
         aria-label="Play" disabled={entering} onClick={onPlay}>{missing&&"PLAY"}</button>
       <div className="altarDeck" role="group" aria-label="Try the pendulum">
         {hand.map(id=><TitleCard key={id} id={id} used={used.includes(id)}

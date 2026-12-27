@@ -16,18 +16,24 @@
 .forge.cover .play {
   position:absolute; left:14%; top:83.55%; width:72%; height:10.45%;
   pointer-events:auto; touch-action:manipulation; border-radius:5cqw;
-  filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.3cqw #ff8f1166);
+  transform-origin:50% 32%;
+  filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.8cqw #ff8f118c);
+}
+.forge.cover .play[data-invited] {
+  scale:1.16;
+  filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4cqw #ff9011c9);
 }
 .cover .play:empty::before,.cover .play:empty::after {
   content:""; position:absolute; inset:0;
   clip-path:polygon(0 24%,7% 0,93% 0,100% 24%,100% 76%,93% 100%,7% 100%,0 76%);
 }
 .cover .play:empty::before {
-  background:var(--art) 49.25% 92.64% / 166.06% 1143.71%;
+  background:linear-gradient(116deg,transparent 12%,#fff2ae36 29%,transparent 43%),
+    var(--art) 49.25% 92.64% / 166.06% 1143.71%;
   filter:brightness(1.2) saturate(1.13);
 }
 .cover .play:empty::after {
-  background:linear-gradient(112deg,transparent 40%,#ffda7238 47%,#fffac494 49%,#ffda7238 52%,transparent 57%)
+  background:linear-gradient(112deg,transparent 40%,#ffda7245 46%,#fffac4b3 49%,#ffda7238 52%,transparent 57%)
     no-repeat 100% 0/280% 100%;
 }
 .forge.cover .play:enabled:active { transform:scale(.968); filter:brightness(1.15); }
@@ -90,8 +96,15 @@
   .cover .altarCard[data-spent] .titleStock { animation:titleFracture .69s linear both; }
   .cover .sparkArc use { animation:arcTrace 6s linear infinite; }
   .cover .sparkArc use:nth-of-type(2) { animation-direction:reverse; animation-duration:9s; }
-  .cover .play { animation:invite 3s ease-in-out infinite; }
-  .cover .play:empty::after { animation:playShine 4.7s ease-in-out infinite; }
+  .cover .play:empty::after { animation:playShine 4.4s .18s ease-in-out infinite; }
+  /* Let the last shatter clear. Keep the enlarged hit area between beats. */
+  .cover .play[data-invited] {
+    animation:playLift .4s .53s cubic-bezier(.15,.8,.25,1) backwards,
+      playHeartbeat 3.25s .93s ease-in-out infinite;
+  }
+  .cover .play[data-invited]:empty::after {
+    animation:playShineBeat 3.25s .68s ease-in-out infinite;
+  }
   .cover.entering .altarDeck { animation:dealAway .4s ease-in forwards; }
   .cover.entering .sanctuary:before {
     content:''; position:absolute; inset:0; z-index:2;
@@ -104,10 +117,17 @@
   }
 }
 @keyframes arcTrace { to { stroke-dashoffset:-1530; } }
-@keyframes invite {
-  50% {filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4.3cqw #ff9011bd);}
+@keyframes playShine { 0% {background-position:100% 0} 26%,100% {background-position:0 0} }
+@keyframes playShineBeat { 0% {background-position:100% 0} 27%,100% {background-position:0 0} }
+@keyframes playLift {
+  from {scale:1; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 2.8cqw #ff8f118c);}
 }
-@keyframes playShine { 0%,66% {background-position:100% 0} 94%,100% {background-position:0 0} }
+@keyframes playHeartbeat {
+  0%,9%,24%,100% {scale:1.16;}
+  4% {scale:1.215; filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 5cqw #ffb927ed);}
+  14% {scale:1.194;}
+  24% {filter:drop-shadow(0 .9cqw 1cqw #130200) drop-shadow(0 0 4cqw #ff9011c9);}
+}
 @keyframes gaze { 0%,35%,85%,100% {opacity:.1} 58% {opacity:1} }
 @keyframes taper { 0%,48% {opacity:.4} 37%,75% {opacity:.93} 100% {opacity:.65} }
 @keyframes incense { from {translate:-12% 3%;opacity:.3} to {translate:12% -8%;opacity:1} }

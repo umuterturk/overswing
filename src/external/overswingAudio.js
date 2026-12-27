@@ -1,5 +1,5 @@
 import {createFoley,relicThemes} from './forgeFoley.js';
-import {createTitleHinge} from './titleHinge.js';
+import {createTitleSweep} from './titleSweep.js';
 import {royalRank} from './overswingRoyals.js';
 import {createForgeScore,createScoreCache} from './forgeScore.js';
 // Audio starts solely after a player's gesture and is cleaned up on unmount.
@@ -73,10 +73,10 @@ export function scoreNoteAt(step,trackId=0){
 export function createOverswingAudio(host=typeof window!=='undefined'?window:null,{adaptive=false}={}){
   const cache=adaptive?createScoreCache(host):null;
   const effectsCache=adaptive&&host?.OfflineAudioContext&&host?.fetch?createScoreCache(host):null;
-  let score=null,scene='home',chapter=0,foley=null,hinge=null;
-  function releaseHinge(){
-    hinge?.stop();
-    hinge=null;
+  let score=null,scene='home',chapter=0,foley=null,sweep=null;
+  function releaseSweep(){
+    sweep?.stop();
+    sweep=null;
   }
   function syncEffects(){
     if(!effectsCache||!context||!sfxOn||backgrounded||context.state!=='running')return;
@@ -87,7 +87,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     foley.change(scene,chapter);
   }
   function setScene(next,index=0){
-    if(next!=='title')releaseHinge();
+    if(next!=='title')releaseSweep();
     scene=next;
     chapter=Number.isInteger(index)&&index>=0&&index<5?index:0;
     score?.change(scene,chapter);
@@ -106,7 +106,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     // iOS may close a context during a long sleep or an audio interruption.
     // Recreate its nodes on the next gesture, keeping the user's mix/track.
     if(context?.state==='closed'){
-      hinge=null;
+      sweep=null;
       clearScheduler();score?.dispose();score=null;foley?.dispose();foley=null;
       context=null;master=null;musicBus=null;sfxBus=null;
       trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
@@ -172,7 +172,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   }
   function releaseContext(){
     const old=context;
-    hinge=null;
+    sweep=null;
     foley?.dispose();foley=null;
     clearScheduler();
     score?.dispose();score=null;
@@ -651,7 +651,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       sfxBus.gain.setTargetAtTime(sfxGainForVolume(sfxVolume),
         context.currentTime,.035);
     }
-    if(!sfxOn){releaseHinge();foley?.dispose();foley=null;}
+    if(!sfxOn){releaseSweep();foley?.dispose();foley=null;}
     else syncEffects();
     return sfxVolume;
   }
@@ -673,8 +673,8 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     if(backgrounded||!action)return;
     if(action.type==='titleSwing'){
       if(scene!=='title'||!sfxOn||!context||context.state==='closed')return;
-      hinge??=createTitleHinge(context,sfxBus);
-      hinge.strike(action.direction);
+      sweep??=createTitleSweep(context,sfxBus);
+      sweep.play(action.direction);
       return;
     }
     if(action.type==='curse'){

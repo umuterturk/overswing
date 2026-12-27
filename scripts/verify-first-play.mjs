@@ -90,20 +90,64 @@ try {
       await checkCover();
     }
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/cover'+width+'.jpg'});
+    const initialPlay=await page.$eval('.cover .play',button=>{
+      const {left,right,width}=button.getBoundingClientRect();
+      window.invitations=0;
+      new MutationObserver(changes=>{window.invitations+=changes.length;})
+        .observe(button,{attributes:true,attributeFilter:['data-invited']});
+      return {left,right,width};
+    });
+    const checkInvitation=async invited=>{
+      const state=await page.$eval('.cover .play', (button,initial)=>{
+        const rect=button.getBoundingClientRect(), y=rect.top+rect.height/2;
+        const extra=initial.width*.035;
+        // These points lie inside the enlarged plaque but outside the original.
+        const edges=[initial.left-extra,initial.right+extra];
+        return {
+          invitations:window.invitations, invited:button.hasAttribute('data-invited'),
+          beat:getComputedStyle(button).animationName.includes('playHeartbeat'),
+          shine:getComputedStyle(button,'::after').animationName.includes('playShine'),
+          size:rect.width/initial.width,
+          edges:edges.every(x=>button.contains(document.elementFromPoint(x,y))),
+          clear:[...document.querySelectorAll('.cover .altarCard:enabled')].every(card=>
+            card.getBoundingClientRect().bottom<=rect.top),
+          tap:[edges[0],y]
+        };
+      },initialPlay);
+      assert.equal(state.invitations,Number(invited),'Play should grow only once');
+      assert.equal(state.invited,invited);
+      assert.equal(state.beat,invited&&!reduced);
+      assert.equal(state.shine,!reduced);
+      assert.ok(state.clear,'Play overlaps a title card');
+      if(invited){
+        assert.ok(state.size>=1.15&&state.size<=(reduced?1.17:1.23),'Unexpected Play scale '+state.size);
+        assert.ok(state.edges,'The enlarged area must be tappable on both sides');
+      }else assert.ok(Math.abs(state.size-1)<.002);
+      return state.tap;
+    };
+    await checkInvitation(false);
     // Follow the rendered pin, not just its intended target. A settled pin
     // stays on the engraved tick; reduced motion skips all intermediate angles.
     let from=0;
     for(const [delta,target] of [[-2,-2],[6,4],[-3,1]]){
       const card=await page.waitForSelector(altar+'[data-delta="'+delta+'"]:enabled');
       await page.evaluate(()=>{window.altarSamples=[];});
+      const firstSpot=delta===-2&&await card.boundingBox();
       await card.tap();
-      await page.waitForFunction((goal,used)=>{
+      // A repeat touch on the first shattering card cannot count as a new play.
+      if(firstSpot)await page.touchscreen.tap(firstSpot.x+firstSpot.width/2,firstSpot.y+firstSpot.height/2);
+      const swing=page.waitForFunction((goal,used)=>{
         const samples=window.altarSamples, angle=window.altarAngle();
         samples.push(angle);
         return Number(document.querySelector('.cathedralDial').dataset.position)===goal&&
           (!used.isConnected||used.disabled)&&Math.abs(angle-goal*6.85)<.8&&
           samples.length>=3&&samples.slice(-3).every(a=>Math.abs(a-angle)<.001);
       },{timeout:900,polling:'raf'},target,card);
+      const invite=target===1&&page.waitForFunction(w=>
+        document.querySelector('.cover .play[data-invited]')?.getBoundingClientRect().width>=w*1.15,
+        {timeout:1250},initialPlay.width);
+      await Promise.all([swing,invite]);
+      await checkInvitation(target===1);
       const samples=await page.evaluate(()=>window.altarSamples);
       const end=samples.at(-1);
       assert.equal(samples.some(a=>Math.abs(a-from)>.01&&Math.abs(a-end)>.01),!reduced,
@@ -111,15 +155,12 @@ try {
       assert.equal(await save(),null);
       from=end;
     }
-    await page.waitForFunction(s=>document.querySelectorAll(s+':enabled').length===3,{},altar);
+    await page.waitForFunction(s=>document.querySelectorAll(s+':enabled').length===3,{timeout:2000},altar);
     const next=await checkTargets();
     assert.equal(await page.$eval('.cathedralDial',el=>Number(el.dataset.position)),1);
     assert.ok(Math.abs(await page.evaluate(()=>window.altarAngle())-from)<.01);
     // Launch during the next swing. The preview must never leak into a save.
-    const play=await page.$eval('.cover .play',el=>{
-      const r=el.getBoundingClientRect();
-      return [r.left+r.width/2,r.top+r.height/2];
-    });
+    await checkInvitation(true);
     const delta=next.find(n=>n<0);
     await page.tap(altar+'[data-delta="'+delta+'"]:enabled');
     await page.waitForFunction((start,move,instant)=>{
@@ -128,6 +169,7 @@ try {
         Math.abs(angle-start)>.05&&(instant||Math.abs(angle-(1+move)*6.85)>1);
     },{timeout:900},from,delta,reduced);
     assert.equal(await save(),null);
+    const play=await checkInvitation(true);
     await page.touchscreen.tap(...play);
     await page.waitForSelector('.machine.gate1');
     if(!reduced){

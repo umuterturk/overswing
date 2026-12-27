@@ -60,7 +60,7 @@ function fakeAudioHost(){
   };
 }
 
-test('title hinge uses a cached, bounded voice and fades on replacement, mute and Play',()=>{
+test('title sweep uses a soft, cached voice and fades on replacement, mute and Play',()=>{
   const fake=fakeAudioHost();
   const audio=createOverswingAudio(fake.host);
   const strike=direction=>audio.play({type:'titleSwing',direction});
@@ -72,12 +72,14 @@ test('title hinge uses a cached, bounded voice and fades on replacement, mute an
   strike(-1);
   strike(1);
   const [left,right]=ctx.sources;
-  assert.equal(left.buffer.duration,.65);
+  assert.equal(left.buffer.duration,.72);
   assert.equal(left.buffer,right.buffer);
   assert.ok(left.playbackRate.value<right.playbackRate.value);
   const samples=left.buffer.getChannelData(0);
   assert.ok(samples.every(n=>Number.isFinite(n)&&Math.abs(n)<1));
-  assert.ok(Math.max(...samples.map(Math.abs))>.6);
+  const peak=Math.max(...samples.map(Math.abs));
+  assert.ok(peak>.20&&peak<.36,'a quiet sweep with no sharp attack');
+  assert.equal(Math.abs(samples[0]),0);
   assert.equal(Math.abs(samples.at(-1)),0);
   assert.ok(left.end<.03);
   left.onended();

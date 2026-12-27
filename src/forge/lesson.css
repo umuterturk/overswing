@@ -325,7 +325,7 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 .machine.board[data-lesson=goal] .goal,
 .machine.board[data-lesson=bank] :is(.goal,.math,.tray,footer),
 .machine.board[data-lesson=draw] footer,
-.machine.board.teachingFlip:is([data-lesson=draw],[data-lesson=factor]) :is(.tray,footer,.math,.instrument),
+.machine.board.teachingFlip:is([data-lesson=draw],[data-lesson=factor]) :is(.tray,footer,.math,.instrument,.holding),
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot]) .instrument,
 .machine.board:is([data-lesson=swing],[data-lesson=jackpot],[data-lesson=factor]) :is(.math,.tiers),
 .machine.board[data-lesson] :is(.os8-abilities,.os8-actions):has([data-arriving]) {
@@ -344,9 +344,9 @@ body:has(.firstSwing) .os8-steer-flight.os8-flip-flight-pot {
 /* Bank itself is the next action. Leave the button interactive as it lands. */
 .machine.board[data-lesson=bank].zoom .bank { animation: slam .72s both; }
 .machine.board[data-lesson=bank].land .bank { animation: heat .43s; }
-/* Give two-line cues a little more space from the empty hand below. */
+/* Reserve room for two lines without moving the cards between Flips. */
 .machine.board.guidedSlots:has(.goalReached),
-.machine.board.teachingFlip:not(:has([data-hand-card])) {
+.machine.board.guidedSlots.teachingFlip {
   --prompt-height: 7.5%;
 }
 .machine.board.teachingFlip[data-lesson]::before {

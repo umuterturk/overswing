@@ -266,21 +266,44 @@ try {
     await tap('.result button.metal');
     await page.waitForSelector('.machine.gate2');
     assert.equal((await save()).encounter.effectiveTarget,24);
-    for(const [i,id] of (width===390?[10,0]:[0,10]).entries()){
+    const kept=[25,31,24,37];
+    const slots=()=>page.$$eval('.gate2 .fan > *',els=>els.map(el=>
+      el.hasAttribute('data-hand-card') ? Number(el.dataset.handCard) : null));
+    const checkKept=async ()=>{
+      assert.deepEqual(await slots(),[25,31,null,null,24,37]);
+      assert.equal(await page.$$eval('.gate2 .fan button:disabled',els=>els.length),4);
+      assert.deepEqual((await save()).encounter.engineState.deal.hand,kept);
+      const before=await save();
+      await page.tap('.gate2 .fan button:disabled');
+      assert.deepEqual(await save(),before,'Dimmed hand cards cannot interrupt Flip or Bank');
+    };
+    const aces=width===390?[10,0]:[0,10];
+    for(const [i,id] of aces.entries()){
       const card='.holding .fan [data-hand-card="'+id+'"]:enabled';
       await page.waitForSelector(card);
       assert.equal(await page.$$eval('.fan button:enabled',els=>els.length),2-i);
       assert.equal(await page.$('.machine .flip,.bank,.tiers .FLIP,.JACKPOT,.lessonPause,.goalReached'),null);
       assert.match(await page.$eval('.prompt',el=>el.textContent),i?/last ace/:/either ace/);
-      if(!i)await shot('aces');
+      const layout=[25,31,0,10,24,37];
+      if(i)layout[layout.indexOf(aces[0])]=null;
+      assert.deepEqual(await slots(),layout);
+      assert.equal(await page.$('.directionCue'),null);
+      if(!i){
+        await shot('aces');
+        const before=await save();
+        await page.tap('.gate2 .fan button:disabled');
+        assert.deepEqual(await save(),before);
+      }
       await tap(card);
     }
     for(const [i,step] of ['draw','factor'].entries()){
       await page.waitForSelector('.gate2.done[data-lesson='+step+'] .flip:enabled');
-      assert.equal(await page.$('.fan button,.lessonPause,.bank,.goalReached,.tiers .JACKPOT'),null);
+      assert.equal(await page.$('.lessonPause,.bank,.goalReached,.tiers .JACKPOT'),null);
+      await checkKept();
+      assert.equal(await page.$eval('.flip .openingCount',el=>el.textContent),'DECK '+(34-i));
       if(!reduced)assert.ok(await page.evaluate(id=>window.impacts.includes(id),step));
       if(!i){
-        await checkCue('.flipHint','Hand empty','Tap Flip to draw from the deck.');
+        await checkCue('.flipHint','From the deck','Tap Flip to play the top card.');
         assert.equal(await page.$('.tiers .FLIP'),null);
       }else{
         await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');
@@ -292,6 +315,7 @@ try {
         await page.reload();
         await page.waitForSelector('.gate2.firstFactor .flip:enabled');
         assert.deepEqual(await save(),started);
+        await checkKept();
         assert.equal(await page.$('.firstFactor.zoom,.lessonPause'),null);
         await checkCue('.flipHint','Same side · Flip ×2','Tap Flip to try for ×3.');
       }
@@ -311,6 +335,7 @@ try {
       assert.deepEqual([state.lastAction.card,state.deal.S,state.deal.flipFactor],i?[13,9,3]:[2,5,2]);
     }
     await page.waitForSelector('.gate2 .bank:enabled');
+    await checkKept();
     assert.equal(await page.$('.gate2 .flip:enabled,.lessonPause,.tiers .JACKPOT'),null);
     await checkBank();
     assert.match(await page.$eval('.math',el=>el.getAttribute('aria-label')),/Pot 8, multiplier 3, gross payout 24,/);
@@ -318,6 +343,12 @@ try {
     await tap('.bank:enabled');
     await page.waitForSelector('.gateChoice[open]');
     assert.equal((await save()).encounter.engineState.deal.T,24);
+    if(reduced){
+      await tap('.gateChoice[open] .moreGold');
+      await page.waitForSelector('.gate2 .flip:enabled');
+      assert.deepEqual(await page.$$eval('.gate2 .fan button:enabled',els=>els.map(e=>Number(e.dataset.handCard))),kept);
+      await tap('.gate2 .cashGate');
+    }
     await tap('.gateChoice[open] .claimGate');
     await page.waitForSelector('.result button.metal');
     assert.equal(await page.$eval('.result small',el=>el.textContent),'Next · A chance at Jackpot');

@@ -95,7 +95,7 @@ export function LessonPause({id, stage, advance, children}) {
 
 // Deal into fixed sockets. Picking the left card must never move the right
 // card into its place. The next pair follows the outgoing card's flight.
-export function usePairDeal(handRef, pair, covered, sound) {
+export function useOpeningDeal(handRef, pair, covered, sound) {
   const audio = useRef(sound);
   audio.current = sound;
   const [settled, settle] = useState(pair === 1 ? 0 : pair);
@@ -115,7 +115,7 @@ export function usePairDeal(handRef, pair, covered, sound) {
         {transform:'none', opacity:1},
       ], {duration:325, delay:start, easing:'cubic-bezier(.2,.7,.3,1)', fill:'backwards'});
     });
-    timers.push(setTimeout(() => settle(pair), delay + 420));
+    timers.push(setTimeout(() => settle(pair), delay + (cards.length - 1) * 90 + 330));
     return () => {
       motions.forEach(motion => motion.cancel());
       timers.forEach(clearTimeout);

@@ -8,7 +8,7 @@ const gates = [
   { hand: [25, 31], draws: [2, 11, 3, 23] },
   // Either red ace starts the pot. Two safe same-side Flips (3, 4)
   // bring it to 4 × 2 and then 8 × 3, exactly the goal.
-  { hand: [0, 10], draws: [2, 13] },
+  { hand: [25, 31, 0, 10, 24, 37], draws: [2, 13] },
   { hand: [29, 14, 33, 6, 25, 18], draws: [2, 26, 21, 37] },
 ];
 
@@ -29,9 +29,11 @@ export function openingDeal(encounter, index) {
 
 export function openingRules(index, encounter) {
   const pairs = index === 0 && encounter?.pairedOpening && encounter.engineState.deal.pos < 6;
+  // Two-ace saves from the earlier lesson must keep their original draw order.
+  const fullHand = encounter?.twoFlipOpening && encounter.engineState.deal.startingCapacity === 6;
   return {
     maxFlips: index === 2 ? 8 : null,
-    enableHandRefill: index === 2 || !!pairs,
+    enableHandRefill: index === 2 || !!pairs || !!fullHand,
     ...(pairs ? { handRefillSize: 2 } : {}),
     enableSwingFactor: true,
     enableJackpotFactor: index === 2,
@@ -58,7 +60,11 @@ export function openingActions(run, actions) {
       // Reserve the black four for the return crossing.
       return !encounter.returnSwing || d.plays < 4 || applySwing(d.S,d.W,signed(d.hand[a.index])).swung;
     }
-    if (encounter.twoFlipOpening) return a.type === (d.hand.length ? 'steer' : 'flip');
+    if (encounter.twoFlipOpening) {
+      // Keep four real hand cards in place while Flip plays the top of the deck.
+      if (d.plays < 2) return a.type === 'steer' && signed(d.hand[a.index]) === 1;
+      return a.type === 'flip';
+    }
     // Earlier saved lessons start right and then cross zero.
     if (d.hand.length && !d.flips && d.startingCapacity <= 3) {
       if (a.type !== 'steer') return false;

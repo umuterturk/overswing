@@ -26,7 +26,7 @@ import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
 
-import { DirectionCue, DirectionText, LessonPause, lessonMessages, useOpeningLesson, usePairDeal } from './Lesson.jsx';
+import { DirectionCue, DirectionText, LessonPause, lessonMessages, useOpeningLesson, useOpeningDeal } from './Lesson.jsx';
 import './lesson.css';
 import './combos.css';
 
@@ -145,12 +145,15 @@ export function ForgeBoard({
   const returnSwing = paired && run.encounter.returnSwing;
   const slots = run.opening && run.encounter.guided;
   const teachingFlip = guided && run.encounter.twoFlipOpening && !d.bankCount;
+  const fixedHand = teachingFlip && d.startingCapacity === 6;
   const beforeHand = gate === 2 && d.startingCapacity === 2;
-  const choosing = guided && (gate === 1 || beforeHand) && !d.flips && !!d.hand.length && !ready;
+  const choosing = guided && !ready && (teachingFlip
+    ? d.plays < 2 : (gate === 1 || beforeHand) && !d.flips && !!d.hand.length);
   const firstDeal = guided && gate === 1 && !d.plays && !d.bankCount;
-  const lesson = useOpeningLesson(step, gate === 1 && ready, firstDeal, covered, sound);
+  const lastAceInFlight = teachingFlip && step === 'draw' && flight?.kind === 'steer';
+  const lesson = useOpeningLesson(lastAceInFlight ? null : step, gate === 1 && ready, firstDeal, covered, sound);
   const pair = choosing && !lesson.goal && d.hand.length === 2 && (paired || beforeHand) ? d.pos / 2 : 0;
-  const dealing = usePairDeal(refs.hand, pair, covered, sound);
+  const dealing = useOpeningDeal(refs.hand, fixedHand && !d.plays ? 1 : pair, covered, sound);
   const reveal = abilityLesson || lesson;
   const arrival = reveal.stage;
   const bankIntro = lesson.id === 'bank';
@@ -179,12 +182,15 @@ export function ForgeBoard({
     setPendingCard(null);
     if (teachingPosition && d.hand[index] === id && button.isConnected) steer(index, button);
   }
-  const showFlip = !choosing && (gate !== 1 || (!ready && !cleared && canFlip));
+  const showFlip = !choosing && !lastAceInFlight && (gate !== 1 || (!ready && !cleared && canFlip));
   const showBank = !resolvingFlip && !swingIntro && !lesson.settling && (gate === 3 || canBank || last?.type === 'bank');
   const capacity = Math.max(6, d.handCap + sealed);
   const inset = slots && !lesson.goal && (paired || beforeHand) && d.hand.length
     ? 2 + d.deck.indexOf(d.hand[0]) % 2 : 0;
-  const empty = slots ? capacity - d.hand.length - inset : d.handCap - d.hand.length;
+  // A played ace leaves a hole in the original deal. Look up legal actions
+  // by current hand index even when the displayed slot is different.
+  const displayedHand = fixedHand ? d.deck.slice(0, d.startingCapacity) : d.hand;
+  const empty = slots ? capacity - displayedHand.length - inset : d.handCap - d.hand.length;
   const tier = run.encounter.recoveryTier || 0;
   const elapsed = useHint([d.pos, d.hand.join(','), d.T, run.wildUsedIds].join('/'), !!(run.opening || tier));
   const move = a => a.direction ? 12 * a.direction : signed(d.hand[a.index]);
@@ -215,7 +221,7 @@ export function ForgeBoard({
   const jackpot = gate === 3 && last?.swung && last.type === 'flip';
   function prompt() {
     if (paired && d.T >= goal) return 'Gate opened!';
-    if (lesson.goal || pause || pendingCard || resolvingFlip) return null;
+    if (lesson.goal || pause || pendingCard || resolvingFlip || lastAceInFlight) return null;
     if (lesson.settling) return 'Swing ×' + (d.W + 1);
     if (bankIntro || ((paired || teachingFlip) && ready)) return <>
       <strong className="goalReached">Goal reached!</strong>
@@ -224,8 +230,8 @@ export function ForgeBoard({
     if (teachingFlip) {
       if (choosing) return d.plays ? 'Play your last ace.' : 'Play either ace.';
       if (flipIntro) return <>
-        <strong className="flipHint">Hand empty</strong>
-        <span>Tap Flip to draw from the deck.</span>
+        <strong className="flipHint">From the deck</strong>
+        <span>Tap Flip to play the top card.</span>
       </>;
       if (factorIntro) return <>
         <strong className="flipHint">Same side · Flip ×2</strong>
@@ -458,7 +464,9 @@ export function ForgeBoard({
           </div>
           <div className="fan" style={{"--capacity":capacity}} ref={refs.hand}>
             {Array.from({length:inset},(_,i)=><span className="emptySocket" key={'left'+i} aria-hidden="true"/>)}
-            {!lesson.goal && d.hand.map((id, index) => {
+            {!lesson.goal && displayedHand.map((id, slot) => {
+              const index = fixedHand ? d.hand.indexOf(id) : slot;
+              if (index < 0) return <span className="emptySocket" key={'played'+id} aria-hidden="true"/>;
               const mirror = royalRank(id) === 'Q';
               const value = mirror ? 12*(mirrorAutoDirection(d.S,limit,id,view) ?? 1) : signed(id);
               const o = forecast(view,d.S,value);
@@ -468,7 +476,7 @@ export function ForgeBoard({
 
               const kind = o.snap
                   ? 'unsafe'
-                  : !o.resetsFour && o.earnsSwing && (gate === 3 || idle)
+                  : !teachingFlip && !o.resetsFour && o.earnsSwing && (gate === 3 || idle)
                     ? 'good'
                     : '';
               const enabled = legal.some((a) =>
@@ -478,7 +486,8 @@ export function ForgeBoard({
                 <PlayingCard
                   key={id}
                   mark={mark} cue={point === index || (choosing && !locked && enabled &&
-                    index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000))}
+                    (fixedHand ? index === legal[0]?.index :
+                      index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000)))}
                   id={id}
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
@@ -513,7 +522,7 @@ export function ForgeBoard({
         </section>
       )}
       {campaignControls || (
-        <footer className={gate === 1 || (beforeHand && !showBank) ? 'solo' : ''}>
+        <footer className={gate === 1 || ((beforeHand || teachingFlip) && !showBank) ? 'solo' : ''}>
           {showFlip && <button
             className="metal flip"
             aria-label={flipsLeft == null ? "FLIP" : "Flip, " + flipsLeft + " remaining"}
@@ -521,7 +530,7 @@ export function ForgeBoard({
             disabled={!canFlip || locked}
             onClick={flip}
           >
-            <b>FLIP</b><span className="openingCount">{flipsLeft != null ? flipsLeft+' LEFT' : 'DRAW'}</span>
+            <b>FLIP</b><span className="openingCount">{flipsLeft != null ? flipsLeft+' LEFT' : fixedHand ? 'DECK '+(d.deck.length-d.pos) : 'DRAW'}</span>
             {flipCue && <Finger />}
           </button>}
           {showBank && (

@@ -43,7 +43,7 @@ test('only banked Gold qualifies, and the player can continue or leave a Pot beh
   let run=startOpening(19);
   for(let i=0;i<6;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
   run=skip(claim(play(run,'bank')));
-  for(let i=0;i<2;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:0}});
+  for(let i=0;i<2;i++)run=stepJourney(run,{type:'PLAY',action:{type:'steer',index:2}});
   for(let i=0;i<2;i++)run=play(run,'flip');
   assert.equal(claim(run),run);
   run=play(run,'bank');
@@ -56,9 +56,8 @@ test('only banked Gold qualifies, and the player can continue or leave a Pot beh
   assert.equal(journeyGoldBalance(done),210);
   assert.equal(claim(done),done);
   assert.equal(done.treasuryEvents.length,2);
-  const d=extra.encounter.engineState.deal;
-  d.deck[d.pos]=1;
   const bonus=play(play(extra,'flip'),'bank');
+  assert.ok(bonus.encounter.engineState.deal.T>24);
   assert.equal(canFinishGate(bonus),true);
   assert.equal(journeyEarnedGold(claim(bonus)),210);
   assert.equal(canFinishGate(skip(claim(bonus))),false);

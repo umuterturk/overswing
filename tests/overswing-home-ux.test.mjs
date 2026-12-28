@@ -14,7 +14,11 @@ test('all thirty three-gate levels have unique enemies and unique portrait files
   assert.match(map,/ocm-opponent-art/);
   assert.doesNotMatch(map,/ocm-path|ocm-node|M22 88/);
   assert.match(map,/trailPlay/);
-  assert.match(map,/onSelect\(selected-1\)/);
+  // Prior levels are selected directly on the route instead of using a back arrow.
+  assert.match(map,/routeViewport/);
+  assert.match(map,/<CopperPipe\b/);
+  assert.match(map,/onSelect\(item\.number\)/);
+  assert.match(map,/aria-current=\{[^}]*['"]step['"]/);
 });
 
 test('portrait assets resolve from document root, not stylesheet /assets folder',()=>{

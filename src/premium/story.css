@@ -135,3 +135,6 @@
   72% {opacity:.58;transform:scale(.83)}
   100% {opacity:.38;transform:scale(.7)}
 }
+.daybreak .storyWindow .chapterScene:nth-child(2) > div {
+  background:url(../external/journey-art/6.webp) center 28% / cover;
+}

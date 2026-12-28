@@ -162,7 +162,7 @@ async function check(browser,width,height){
         const rect=el.getBoundingClientRect();
         return Math.abs(rect.width-rect.height)<1&&rect.width>24?el.dataset.symbol:'distorted';
       })),icons);
-      await visible(".rivalStage .oe-sprite.lit");
+      await visible('.trailProgress button[aria-current="step"] .ocm-opponent-art .oe-sprite.lit');
       await capture('map'+level+'-');
     }
     await tap('.trailHead .os-audio-settings-trigger');

@@ -13,95 +13,6 @@
 .trailHead .os-audio-settings-trigger{opacity:1!important;background:#26060d!important;border:2px ridge #c37943!important}
 .trailHead .os-audio-settings-trigger span{display:none}
 .trailHead .os-audio-settings-trigger svg{width:6cqw;height:6cqw;color:#ffd786}
-.trail .trailLevels {
-  display:grid;
-  grid-template-rows:13.5cqw minmax(0,1fr) 17cqw 20cqw;
-  min-height:0;
-}
-.trail button.trailBook {
-  display:flex;gap:2cqw;align-items:center;
-  color:#ffefd1;
-  font:5.55cqw/1 Forge;
-  letter-spacing:.07cqw;
-  border-top:1px solid #ae5d30;
-  background:linear-gradient(90deg,transparent,#2e0e11a3 25% 75%,transparent);
-}
-.trail .trailBook svg {width:6.3cqw;color:#ffd287}
-.trail .trailBook span {margin-left:auto;color:#ffc886;font:4.5cqw/1 Forge}
-.trail button.trailBook:disabled {opacity:1;filter:none;justify-content:center}
-.rivalStage {
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  border:3px ridge #c87637;
-  border-radius:9cqw 9cqw 2cqw 2cqw;
-  box-shadow:0 0 0 3px #2d0806,0 0 14px #ff510060;
-  background:#210808;
-  container-type:size;
-}
-.rivalStage .chapterScene {z-index:-2}
-.rivalStage .chapterScene::after {
-  content:"";position:absolute;inset:0;
-  box-shadow:inset 0 0 13cqw #140008d9;
-  background:linear-gradient(#0c020d35,#50100024 60%,#160008);
-}
-.rivalStage .ocm-opponent-art {
-  position:absolute;inset:0;width:100%;height:100%;z-index:-1;
-  mask-image:linear-gradient(black 64%,transparent 96%);
-  animation:rivalBreath 5s ease-in-out infinite alternate;
-}
-.rivalStage .oe-sprite {
-  width:min(102cqw,106cqh);
-  left:50%;translate:-50% 0;top:2%;
-  filter:drop-shadow(0 0 3cqw #ff79195e)
-}
-.rivalStage button {
-  position:absolute;top:38%;width:13cqw;height:16cqw;font:11cqw/.85 Forge;
-  background:#26080ccb;border:2px ridge #ffc269;color:#ffda8e;border-radius:1.6cqw;z-index:1
-}
-.rivalStage button:first-of-type {left:2%}
-.rivalStage button:last-of-type {right:2%}
-.rivalStage button:disabled {opacity:.35}
-.rivalName {
-  position:absolute;inset:auto 0 0;padding:12cqw 0 4cqw;
-  background:linear-gradient(transparent,#170306ed 37%,#11030a);
-}
-.rivalName small {font:5.1cqw/1 Forge;letter-spacing:.26cqw;color:#ffbc65}
-.rivalName h2 {font:9.4cqw/1 Forge;margin:1.2cqw 0 2cqw;color:#fff0bc;text-shadow:0 3px #7a1c09,0 0 13px #fc5a1f80}
-.rivalName p {margin:0;font:4.7cqw/1 Forge;color:#efbd9d}
-.trailProgress {display:grid;grid-template-columns:repeat(6,1fr);position:relative}
-.trailProgress::before {
-  content:"";position:absolute;inset:calc(50% - 1px) 5% auto;
-  height:2px;background:linear-gradient(90deg,#875035,#e2a260,#875035);
-}
-.trailProgress button,.challengePause {display:grid;place-items:center;color:#ffd595;font:5.8cqw/1 Forge}
-.trailProgress button span {
-  position:relative;display:grid;place-items:center;
-  width:11.3cqw;aspect-ratio:1;border-radius:50%;
-  background:radial-gradient(ellipse at 50% 100%,#6c341d,#250610 68%);
-  border:.53cqw solid #bf7840;box-shadow:inset 0 0 0 .55cqw #1b0206,0 0 0 .6cqw #1a080b;
-}
-.trailProgress button:disabled {
-  opacity:1;filter:none;
-}
-.trailProgress button:disabled:not(.defeated):not([aria-current]) span {
-  color:#ad9085;background:#291318;border-color:#624445;
-}
-.trailProgress button.defeated span {
-  background:linear-gradient(#95411d,#501017);color:#ffde9c;border-color:#f59846;
-}
-.trailProgress button.defeated span::after {
-  content:"";position:absolute;bottom:-4%;left:calc(50% - .85cqw);width:1.7cqw;aspect-ratio:1;
-  transform:rotate(45deg);background:#ffea9e;box-shadow:0 0 2px #de520b;
-}
-.trailProgress button[aria-current] span {
-  width:13cqw;
-  border-color:#ffe698;
-  color:#fff2d9;
-  background:linear-gradient(#ff9a25,#b63509 64%,#791307);
-  box-shadow:inset 0 0 0 .55cqw #a63d0e,0 0 .8cqw #ff771d,0 0 4cqw #ff680088;
-  font-size:6.7cqw;
-}
 .trail .chapterBook {
   margin:auto;padding:0;
   border:2px ridge #d78c49;
@@ -177,8 +88,7 @@
   border:4px ridge #ffc460;border-radius:2cqw;box-shadow:inset 0 0 0 2px #6e2609,0 4px #400c04,0 0 14px #ff58004a;
   text-shadow:0 3px #661907
 }
-@keyframes rivalBreath{to{transform:scale(1.035) translateY(-1%);filter:brightness(1.1)}}
-@media(prefers-reduced-motion:reduce){.trail .rivalStage .oe-portrait{animation:none}}
+
 .board header .leaveLabel{display:grid;place-items:center;position:absolute;inset:15% 10%;background:#250b10;color:#ffdc96;font:5cqw/1 Forge}
 .storyExit{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,calc(50vw - min(28vh,264px)));
   border:2px ridge #bb743c;background:#25050a;color:#ffdeb3;font:21px Forge;z-index:3010;min-width:68px;min-height:44px;cursor:pointer}
@@ -192,10 +102,129 @@
 .exitLevel button{cursor:pointer;color:#ffe6bf;width:100%;margin-top:3cqw;min-height:46px;padding:3cqw 1cqw}
 .exitLevel .endRun{color:#ffad88;border-color:#a33e24}
 
-/* Fade with the square portrait itself even above the taller early-game footer. */
-.rivalStage .oe-sprite {
-  mask-image:linear-gradient(#000 72%,#000b 85%,transparent 99.5%);
+/* The route scrolls independently underneath a fixed title and action deck. */
+.forge.trail:has(.routeViewport) {
+  --deck:42cqw;
+  --bronze:linear-gradient(130deg,#542613,#ffc76c 17%,#6a3211 35%,#ffc477 56%,#833b12 74%,#ffdb86);
+  display:block;padding:0;background:#0c090d;
 }
-.trail.minimal .rivalStage .oe-sprite {
-  width:min(116cqw,105cqh);
+.forge.trail:has(.trailTools button:nth-child(2)){--deck:60cqw}
+.forge.trail .trailHead {
+  position:absolute;z-index:4;inset:0 0 auto;height:13cqw;padding:0 3cqw;
+  background:linear-gradient(#040409ef,transparent)
+}
+.forge.trail .trailHead h1 {position:absolute;left:50%;translate:-50%;font:7.4cqw Georgia,serif;color:#ffdf90;text-shadow:0 2px #803511,0 3px 4px #000}
+.forge.trail .trailHead h1 span{color:inherit}
+.trail .trailLevels {position:absolute;inset:0}
+.trail .routeViewport {
+  position:absolute;inset:0 0 var(--deck);overflow-y:auto;scrollbar-width:none;
+  overscroll-behavior:contain;touch-action:pan-y;overflow-anchor:none;padding-top:36cqw;scroll-padding-top:30cqw;
+}
+.routeViewport::-webkit-scrollbar{display:none}
+.trail .trailProgress {position:relative;width:100%;aspect-ratio:400/867;isolation:isolate;user-select:none}
+.trailProgress .worldArt {display:block;width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
+.trailProgress .routeFog {
+  position:absolute;top:0;width:100%;pointer-events:none;
+  background:radial-gradient(ellipse at 60% 80%,#bccfe36b,transparent 54%),linear-gradient(#0b13265c,#8ea4b66c 75%,transparent);
+  mask-image:linear-gradient(transparent,#000 28% 62%,transparent);
+}
+.trail .trailProgress button {
+  display:grid;place-items:center;position:absolute;translate:-50% -50%;
+  width:14cqw;height:14cqw;filter:none;opacity:1;outline-offset:1cqw;
+}
+.trail .trailProgress button span {
+  display:grid;place-items:center;position:relative;
+  width:11cqw;aspect-ratio:1;border-radius:50%;color:#ffdc92;
+  background:radial-gradient(#482411,#170d0b) padding-box,var(--bronze) border-box;
+  border:.75cqw solid transparent;box-shadow:0 0 0 .5cqw #2a1106,0 1cqw 1.8cqw #000,inset 0 0 0 .48cqw #120603,inset 0 0 0 .67cqw #965326;
+}
+.trailProgress button.defeated:not([aria-current]) span::after{
+  content:'';position:absolute;bottom:15%;width:2.4cqw;height:1.3cqw;
+  border:solid #ffbd42;border-width:0 0 .65cqw .65cqw;transform:rotate(-45deg);filter:drop-shadow(0 0 1cqw orange)
+}
+.trail .trailProgress button.defeated:not([aria-current]) span {padding-bottom:2.4cqw;box-shadow:0 0 2cqw #ff8722,inset 0 0 2cqw #100604}
+.trail .trailProgress button.sealed span {
+  background:radial-gradient(#324354,#070912) padding-box,linear-gradient(135deg,#fff,#445168,#adb8c1,#1a2336) border-box;
+  box-shadow:0 .8cqw 1.4cqw #09050f,inset 0 0 0 .5cqw #0e101a
+}
+.trail .trailProgress button.sealed .insignia{width:7cqw;filter:grayscale(1) brightness(1.6)}
+.trail .trailProgress button.sentinel.sealed span{background:radial-gradient(#731e0c,#100613) padding-box,var(--bronze) border-box;width:9.5cqw;color:#ffe7c2}
+.trailProgress .apparition{
+  position:absolute;width:26cqw;aspect-ratio:1;bottom:62%;filter:grayscale(.65) brightness(.56);opacity:.78;
+  mask-image:linear-gradient(black 40%,transparent 96%)
+}
+.trail .trailProgress button[aria-current] {z-index:2}
+.trailProgress .ocm-opponent-art {
+  position:absolute;width:31cqw;aspect-ratio:1;bottom:27%;border-radius:50%;
+  background:radial-gradient(#fff38f,#d63207 45%,#380604 66%) padding-box,var(--bronze) border-box;
+  border:1.2cqw solid transparent;
+  box-shadow:0 0 0 .6cqw #451a04,0 0 0 .86cqw #ff982b,0 2cqw 3cqw #030103,0 0 5cqw #ff781c,inset 0 0 0 .6cqw #4a1903
+}
+.trailProgress .ocm-opponent-art::after{
+  content:'';position:absolute;inset:0;border-radius:inherit;
+  box-shadow:inset 0 0 0 .45cqw #4e1a04,inset 0 0 0 .65cqw #f8b656,inset 0 0 2cqw .8cqw #270900;
+}
+.trailProgress .ocm-opponent-art .oe-sprite{width:123%;left:-11.5%;top:2%}
+.trail .trailProgress button[aria-current] span{
+  width:10.5cqw;box-shadow:0 0 0 .5cqw #2a1106,0 .7cqw 1cqw #090301,0 0 2cqw #ff9b17;
+}
+.trail .trailLevels button.trailBook {
+  position:absolute;z-index:3;inset:13cqw 0 auto;width:100%;height:14cqw;
+  background:none;display:block;text-align:center;border:none;filter:none;opacity:1;
+  color:#ffe5ac;font:6.35cqw/1.1 Georgia,serif;letter-spacing:.35cqw;text-shadow:0 2px 3px black,0 0 2cqw black;
+}
+.trailLevels::before {
+  content:'';pointer-events:none;position:absolute;z-index:2;inset:0 0 auto;height:40cqw;
+  background:linear-gradient(#05060cde,#040810d9 61%,transparent)
+}
+.trailBook small{display:flex;align-items:center;justify-content:center;gap:2cqw;font:bold 3cqw/1.4 Georgia;letter-spacing:.8cqw;color:#ffc360}
+.trailBook small::before,.trailBook small::after{content:'';width:16cqw;height:1px;background:linear-gradient(90deg,transparent,#edb24c,transparent)}
+.trailBook .insignia{position:absolute;right:3%;top:14%;filter:drop-shadow(0 2px 2px black)}
+.trail .trailLevels .rivalName {
+  position:absolute;inset:auto 0 0;height:var(--deck);padding:2cqw 3cqw;
+  background:linear-gradient(#2e130ec9,#11090efc 46%),url(../forge/forge.webp) center/cover;
+  border-top:1cqw ridge #e3a54b;box-shadow:0 -1.2cqw 4cqw #100509;
+  display:grid;grid-template-columns:41% 59%;grid-template-rows:8cqw 9cqw;align-items:center;
+}
+.trailLevels .rivalName::before{
+  content:'◆';position:absolute;left:50%;top:0;translate:-50% -78%;font:4cqw Georgia;color:#ffbf58;
+  text-shadow:0 0 2px #ff460a,0 0 1cqw #170204
+}
+.trail .trailLevels .rivalName h2{grid-column:1/-1;font:6cqw/1 Georgia,serif;margin:0;letter-spacing:.25cqw;color:#ffe2ac}
+.trail .trailLevels .rivalName p{margin:0;padding:0 1cqw;border-left:1px solid #db8a41;font:600 3.25cqw/1.15 var(--hall-text);text-wrap:balance}
+.routeGates{display:flex;gap:2.4cqw;justify-content:center}
+.routeGates i{
+  width:7.8cqw;height:7.4cqw;border-radius:5cqw 5cqw .5cqw .5cqw;border:.75cqw ridge #ab6933;
+  background:repeating-linear-gradient(90deg,#41210e 0 .7cqw,#120609 .7cqw 1.8cqw);box-shadow:inset 0 0 0 .4cqw #0c0504;
+}
+.routeGates i.burning{background:repeating-linear-gradient(90deg,#762705 0 .7cqw,transparent .7cqw 1.8cqw),radial-gradient(ellipse at bottom,#fffcc4,#ffaf19 55%,#ba2602);box-shadow:0 0 2cqw #ff5906}
+.trail .trailActions{position:absolute;top:calc(100% - var(--deck) + 21cqw);height:17cqw;left:3%;right:3%;padding:0}
+.trail:has(.trailTools button:only-child) .trailActions{left:27%}
+.forge.trail .trailTools.hallNav{position:absolute;bottom:3cqw;left:3%;right:3%;height:17cqw;padding:0}
+.forge.trail .trailTools.hallNav:has(button:only-child){right:auto;width:21%;grid-auto-columns:100%;height:17cqw;bottom:4cqw}
+.forge.trail .trailTools.hallNav button:only-child{width:100%;font:3.4cqw/1 var(--hall-type);gap:0;padding:0;display:flex;flex-direction:column}
+.forge.trail .trailTools.hallNav button:only-child:before,.forge.trail .trailTools.hallNav button:only-child:after{display:none}
+.forge.trail .trailTools.hallNav button:only-child .insignia{width:10cqw;height:10cqw}
+.forge.trail .trailActions .trailPlay{
+  font: bold 5.7cqw/1 Georgia,serif;color:#ffe4a7;letter-spacing:.12cqw;
+  border:1.25cqw solid transparent;border-radius:3cqw;
+  background:radial-gradient(ellipse at 50% 0,#bd330f,#770907 67%,#360502) padding-box,var(--bronze) border-box;
+  box-shadow:inset 0 0 0 .5cqw #410a04,inset 0 0 0 .8cqw #ed952e,inset 0 0 2cqw 1cqw #400409,0 .8cqw 1cqw #000
+}
+@media(prefers-reduced-motion:no-preference){
+  .arriving .routeFog{animation:liftMist 1.15s ease-out both;transform-origin:top}
+  .arriving .ocm-opponent-art{animation:arrival .55s .68s both}
+  .apparition{animation:arrival 1.6s both}
+}
+@keyframes liftMist{from{transform:scaleY(1.35);opacity:.96}to{opacity:.7}}
+@keyframes arrival{from{opacity:0;translate:0 3cqw}}
+.trailProgress::before{
+  content:'';position:absolute;left:0;right:0;bottom:100%;height:36cqw;
+  transform:scaleY(-1);background:linear-gradient(transparent,#090a10),var(--painting) top/100% auto
+}
+.forge.trail .trailTools.hallNav button .insignia {width:9cqw;height:9cqw}
+.forge.trail .trailTools.hallNav button:not(:only-child){padding:0;gap:.45cqw;font-size:3.65cqw}
+
+@media(prefers-reduced-motion:reduce){
+  .trailProgress .oe-sprite.lit{transition:none}
 }

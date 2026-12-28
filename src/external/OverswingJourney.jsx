@@ -199,6 +199,11 @@ function Campaign({fullView,debug,simulation,reset}){
     return ()=>{delete document.documentElement.dataset.finish;};
   },[progress.finishId]);
   const [run,setRun]=useState(()=>preview?preview.run||null:restoreJourneyRun(readSaved(RUN_KEY),progress));
+  // Ephemeral cue only. Never infer a new victory from a restored frontier.
+  const [arrival,setArrival]=useState(null);
+  useEffect(()=>{
+    if(view!=='map')setArrival(null);
+  },[view]);
   const [selectedLevel,setSelectedLevel]=useState(()=>
     campaignNextLevel(progress.clearedChapterIds));
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
@@ -265,7 +270,9 @@ function Campaign({fullView,debug,simulation,reset}){
   useEffect(()=>{
     if(run)setProgress(current=>chronicle(recordJourneyGold(current,run),run,journeyRunScore(run)));
   },[run]);
+  const freshWin=useRef(false);
   useEffect(()=>{
+    freshWin.current=run?.phase==='won'&&run.levelNumber===campaignNextLevel(progress.clearedChapterIds);
     if(run&&['won','lost','abandoned'].includes(run.phase)){
       setProgress(current=>recordJourneyProgress(current,run));
     }
@@ -433,7 +440,12 @@ function Campaign({fullView,debug,simulation,reset}){
     setProgress(p=>({...p,lastTrialDay:today}));
   },[view,access.daily,today]);
   const complete=progress.clearedChapterIds.includes('the_last_flame');
-  const map=()=>{setRun(null);setView('map')};
+  const map=()=>{
+    if(run?.phase==='won'&&!challenge&&run.levelNumber+1===frontier&&freshWin.current)
+      setArrival(frontier);
+    setRun(null);
+    setView('map');
+  };
   const advance=next=>{
     const n=run.levelNumber,id=victories[n]||(n===6?'chapter2':null);
     const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex',dawn:'codex'})[id];
@@ -511,8 +523,9 @@ function Campaign({fullView,debug,simulation,reset}){
       {preview?.showcase?<a className="leaveShowcase" href="./">PREVIEW · EXIT</a>:<h1>OVER<span>SWING</span></h1>}
       <OverswingSoundControls sound={sound}/>
     </header>
-    <OverswingCampaignMap sound={sound} progress={progress} selected={selectedLevel}
+    <OverswingCampaignMap arrival={arrival} gateIndex={run?.encounterIndex} sound={sound} progress={progress} selected={selectedLevel}
       onSelect={level=>{
+        setArrival(null);
         const chapter=Math.ceil(level/6);
         if(chapter!==Math.ceil(selectedLevel/6))show('chapter'+chapter,()=>setSelectedLevel(level));
         else setSelectedLevel(level);

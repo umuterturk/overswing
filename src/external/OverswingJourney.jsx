@@ -523,7 +523,7 @@ function Campaign({fullView,debug,simulation,reset}){
       {preview?.showcase?<a className="leaveShowcase" href="./">PREVIEW · EXIT</a>:<h1>OVER<span>SWING</span></h1>}
       <OverswingSoundControls sound={sound}/>
     </header>
-    <OverswingCampaignMap arrival={arrival} gateIndex={run?.encounterIndex} sound={sound} progress={progress} selected={selectedLevel}
+    <OverswingCampaignMap arrival={arrival} sound={sound} progress={progress} selected={selectedLevel}
       onSelect={level=>{
         setArrival(null);
         const chapter=Math.ceil(level/6);
@@ -537,8 +537,8 @@ function Campaign({fullView,debug,simulation,reset}){
       {access.heroes&&<button data-tab="heroes" type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
         <Insignia kind="heroes"/>HEROES
       </button>}
-      {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
-        <Insignia kind="trials"/>TRIALS
+      {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} aria-label={access.endless?"Daily and Endless trials":"Daily trial"} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
+        <Insignia kind="trials"/>DAILY
       </button>}
       {access.codex&&<button data-tab="codex" type="button" onClick={()=>setView('codex')}>
         <Insignia kind="codex"/>CODEX

@@ -35,7 +35,7 @@ function inspectMap() {
     const r = el.getBoundingClientRect();
     const name = el.getAttribute('aria-label') || el.textContent;
     if (r.left < -1 || r.top < -1 || r.right > innerWidth+1 || r.bottom > innerHeight+1)
-      issue.push('clipped: '+name);
+      issue.push('clipped: '+name+' '+JSON.stringify(r));
     if (Math.min(r.width,r.height) < 36) issue.push('small: '+name);
     if (!el.disabled && !el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))
       issue.push('covered: '+name);
@@ -44,12 +44,15 @@ function inspectMap() {
   if (face.y < document.querySelector('.trailBook').getBoundingClientRect().bottom-1 ||
       face.bottom > document.querySelector('.rivalName').getBoundingClientRect().top)
     issue.push('portrait covered by header or action panel');
-  if(all('.routeGates i').length!==3)issue.push('gate count');
+  if(all('.routeGates,.rivalName p').length)issue.push('unexpected briefing');
+  const plaque=document.querySelector('button[aria-current] .rivalName').getBoundingClientRect();
+  if(plaque.left<0 || plaque.right>innerWidth || plaque.bottom>Math.min(...all('.trailTools,.trailActions').map(el=>el.getBoundingClientRect().top)))
+    issue.push('nameplate clipped or covered');
   const art=document.querySelector('.worldArt');
   if(!art.naturalWidth)issue.push('painting did not load');
   // Font ascenders can extend above the line box. Compare the painted text
   // to the surrounding panel, rather than requiring padded heading elements.
-  for (const el of all('.rivalName h2,.rivalName p,.trailPlay,.trailTools button')) {
+  for (const el of all('.rivalName,.trailPlay,.trailTools button')) {
     const text = document.createRange();
     text.selectNodeContents(el);
     const ink = text.getBoundingClientRect();

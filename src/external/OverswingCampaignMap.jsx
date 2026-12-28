@@ -1,9 +1,9 @@
-import {heroCost,stageRules,bosses} from './campaignBalance.js';
+import {heroCost,bosses} from './campaignBalance.js';
 import Atmosphere from '../premium/Atmosphere.jsx';
 import Insignia from '../forge/Insignia.jsx';
 import CopperPipe from "./CopperPipe.jsx";
 import React, {useLayoutEffect, useEffect, useRef, useState} from 'react';
-import {CAMPAIGN_LEVELS,campaignNextLevel,campaignRuleLabels} from './overswingCampaign.js';
+import {CAMPAIGN_LEVELS,campaignNextLevel} from './overswingCampaign.js';
 import {opponentForLevel} from './overswingEnemies.js';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {CHAPTERS,storyChapter} from '../premium/story.js';
@@ -72,7 +72,7 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
   useLayoutEffect(()=>{
     const el=viewport.current;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    const offset=i=>Math.max(0,(points[i][1]+144)*el.clientWidth/400-el.clientHeight*.63);
+    const offset=i=>Math.max(0,(points[i][1]+144)*el.clientWidth/400-el.clientHeight*(next >= 7 ? .54 : .59));
     function align(){el.scrollTop=offset(selected);}
     let frame;
     if(animate && selected && !motion.matches){
@@ -96,7 +96,7 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
       el.removeEventListener('wheel',stop);
       window.removeEventListener('resize',align);
     };
-  },[points,selected,animate]);
+  },[points,selected,animate,next]);
   const image=restored?6:chapter.index+1;
   return <div className="routeViewport" ref={viewport} style={{'--painting':'url('+paintings['./journey-art/'+image+'.webp']+')'}}>
     <div className={'trailProgress'+(animate?' arriving':'')} role="group" aria-label={'Level '+level.number+' of '+CAMPAIGN_LEVELS.length}>
@@ -119,6 +119,7 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
           onClick={()=>onSelect(item.number)}>
           {current?<EnemyPortrait level={item.number} className="ocm-opponent-art" alt=""/>:
             boss&&locked&&item.number-next<=2?<EnemyPortrait level={item.number} className="apparition" alt=""/>:null}
+          {current&&<b className="rivalName" aria-live="polite">{opponentForLevel(item.number).name}</b>}
           <span>{locked&&!boss?<Insignia kind="lock"/>:item.number}</span>
         </button>;
       })}
@@ -126,25 +127,16 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
   </div>;
 }
 
-function GateMarkers({gate}){
-  return <div className="routeGates" role="img" aria-label={'Gate '+gate+' of 3'}>
-    {[1,2,3].map(n=><i key={n} className={n<=gate?'burning':''}/>)}
-  </div>;
-}
-
-export default function OverswingCampaignMap({arrival,gateIndex,progress,selected,onSelect,onStart,activeRun,pausedLevel,onExit,challenge,wave,sound}){
+export default function OverswingCampaignMap({arrival,progress,selected,onSelect,onStart,activeRun,pausedLevel,onExit,challenge,wave,sound}){
   const [book,setBook] = useState(false);
   const cleared=new Set(progress.clearedChapterIds);
   if(cleared.has('last_flame_v1'))cleared.add(CAMPAIGN_LEVELS[0].id);
   const next=campaignNextLevel([...cleared]);
   const level=CAMPAIGN_LEVELS[(activeRun?pausedLevel:selected)-1]||CAMPAIGN_LEVELS[next-1];
   const chapter=storyChapter(level.number);
-  const enemy=opponentForLevel(level.number);
   const replay=cleared.has(level.id);
   const challengeName=activeRun&&(challenge==='daily'?'DAILY CHALLENGE':challenge==='endless'?'ENDLESS · WAVE '+wave:'');
   const restored=chapter.index===0&&cleared.has(CAMPAIGN_LEVELS.at(-1).id);
-  const rule=level.number===1?'Learn the swing':bosses[level.number]?.[1]||
-    campaignRuleLabels({rules:stageRules[level.number]}).join(' · ').replace(/LIMIT ←(\d+)→/,'Swing limit ±$1');
   return <section className="trailLevels" aria-label="Choose level">
     <Route chapter={chapter} level={level} next={next} cleared={cleared} onSelect={onSelect}
       activeRun={activeRun} challenge={challengeName} animate={arrival===level.number} restored={restored}/>
@@ -152,13 +144,8 @@ export default function OverswingCampaignMap({arrival,gateIndex,progress,selecte
       aria-label={challengeName || 'Choose chapter · '+chapter.title}>
       <small>{challengeName||'CHAPTER '+chapter.numeral}</small>
       {chapter.title.toUpperCase()}
-      {!activeRun&&next>=7&&<Insignia kind="chapters"/>}
+
     </button>
-    <div className="rivalName" aria-live="polite">
-      <h2>{enemy.name}</h2>
-      <GateMarkers gate={activeRun?1+(gateIndex||0):replay?3:1}/>
-      <p>{challengeName?'RUN PAUSED':rule}</p>
-    </div>
     <div className="trailActions">
       <button className="trailPlay" type="button" onClick={activeRun||onStart}>
         {challengeName?'RESUME RUN':(activeRun?'RESUME':replay?'REPLAY':'PLAY')+' LEVEL '+level.number}{!activeRun&&level.number>1&&heroCost[progress.heroId]>0?(progress.lifetimeGold>=heroCost[progress.heroId]?' · '+heroCost[progress.heroId]+'G':' · WARDEN'):''} ›

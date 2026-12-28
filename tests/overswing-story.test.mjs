@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {CAMPAIGN_LEVELS, campaignNextLevel} from '../src/external/overswingCampaign.js';
-import {CHAPTERS, DAWN, storyChapter, storyPreview, victoryLine} from '../src/premium/story.js';
+import {CHAPTERS, DAWN, PROLOGUE, storyChapter, storyPreview, victoryLine} from '../src/premium/story.js';
 
 test('every level advances the story, including existing saves at the former ending',()=>{
   assert.deepEqual(CHAPTERS.map(c=>c.last),[6,12,18,24,30]);
@@ -35,9 +35,12 @@ test('chapter paintings are an offline 3 × 2 atlas including a dedicated dawn s
   assert.equal(DAWN.heading,'Breakfast');
 });
 
-test('story previews only accept real chapter endpoints',()=>{
+test('story previews accept only the prologue and real chapter endpoints',()=>{
+  assert.equal(storyPreview('?story=1'),1);
+  assert.match(PROLOGUE.paragraphs[0],/breakfast/);
+  assert.match(PROLOGUE.paragraphs[1],/Linn/);
   for(const {last} of CHAPTERS)assert.equal(storyPreview('?story='+last),last);
-  for(const value of ['','5','31','06','6.0','30abc','0x1e']){
+  for(const value of ['','5','31','01','06','6.0','30abc','0x1e']){
     assert.equal(storyPreview('?story='+value),undefined);
   }
   assert.equal(storyPreview('?level=30'),undefined);

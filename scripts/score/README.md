@@ -21,7 +21,8 @@ Run `python scripts/score/foley.py` with NumPy, SciPy and FFmpeg to regenerate
 Each chapter has a 12-second mono bed with a one-second equal-power splice.
 The five beds follow the story chapter order. The effects slider controls both
 the beds and physical cues. The music slider controls the stems and responses.
-The beds fade underneath significant actions and stop outside playable gates.
+The beds fade underneath significant actions. They play during gates and
+illustrated story scenes, then fade away on the map.
 
 The mobile playback check covers music-only, effects-only, fully muted and
 combined playback. Set `AUDIO_BROWSERS=webkit` or `AUDIO_BROWSERS=chromium`
@@ -40,3 +41,16 @@ harmony in render.py changes, update the bar roots in chapterMusic.js too.
 
 The mobile check also verifies the chapter instrument offsets, timing, room
 selection and live reduced-motion changes for all five chapter bosses.
+
+
+## Story scenes
+
+The story keeps The Ritual running between pages. Each cut in
+`src/external/storySound.js` has a stem balance, a sequence of volume changes
+and a matching window in `public/score/story.mp3`. The existing homecoming
+figure returns at dawn on the clockwork celesta and village flute.
+
+Run `python scripts/score/story.py` with NumPy, SciPy and FFmpeg to regenerate
+the 34-second effects sprite. Keep its cut points and scene offsets in sync
+with `storySound.js`. The music slider controls the arrangement, including the
+dawn reprise. The effects slider controls ambience, impacts, bells and knocks.

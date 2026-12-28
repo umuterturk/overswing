@@ -2,7 +2,7 @@ import {restoreHeroes,recruit} from '../premium/recruitment.js';
 import Insignia from '../forge/Insignia.jsx';
 import {OutcomeArt, RunDetails} from '../forge/Outcomes.jsx';
 import {resultFacts} from '../forge/results.js';
-import {storyChapter} from '../premium/story.js';
+import {storyChapter,STORY_LEVELS} from '../premium/story.js';
 import Studio from '../studio/Studio.jsx';
 import {available,debugStart,victories,catalog} from '../studio/catalog.js';
 import {Cinematic} from '../studio/Cinematic.jsx';
@@ -274,7 +274,16 @@ function Campaign({fullView,debug,simulation,reset}){
   useEffect(()=>{
     freshWin.current=run?.phase==='won'&&run.levelNumber===campaignNextLevel(progress.clearedChapterIds);
     if(run&&['won','lost','abandoned'].includes(run.phase)){
-      setProgress(current=>recordJourneyProgress(current,run));
+      setProgress(current=>{
+        const result=recordJourneyProgress(current,run);
+        // Persist the pending page with the first clear. Reloading a win
+        // may resume its story, but a replay must not queue it again.
+        const first=run.phase==='won' && run.mode==='campaign' &&
+          STORY_LEVELS.includes(run.levelNumber) &&
+          !current.clearedChapterIds.includes(campaignLevel(run.levelNumber).id) &&
+          !(run.levelNumber===1&&current.clearedChapterIds.includes('last_flame_v1'));
+        return first ? {...result,pendingStoryRun:run.runId} : result;
+      });
     }
   },[run?.phase,run?.runId]);
   const remember=id=>setProgress(p=>({...p,seenScenes:[...new Set([...(p.seenScenes||[]),id])]}));
@@ -447,18 +456,20 @@ function Campaign({fullView,debug,simulation,reset}){
     setView('map');
   };
   const advance=next=>{
-    const n=run.levelNumber,id=victories[n]||(n===6?'chapter2':null);
-    const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex',dawn:'codex'})[id];
-    if(progress.seenScenes?.includes(id)){if(next)enterLevel(next);else map();return}
-    if(catalog[id]?.group==='Heroes'){
+    // The illustrated finale already includes homecoming. Keep the older
+    // Dawn and Chapter II teasers available in the animation studio only.
+    const id=victories[run.levelNumber];
+    const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex'})[id];
+    if(id==='dawn'){
+      highlight('codex');
+      map();
+      remember('dawn');
+    }else if(id&&!progress.seenScenes?.includes(id)){
       showScene({id,destination:next||'map',tab});
-      return;
-    }
-    const go=()=>{
-      if(tab)highlight(tab);
-      if(next)enterLevel(next);else map();
-    };
-    show(id,go,{label:id==='dawn'?'Return home':undefined});
+    }else if(next)enterLevel(next);
+    else map();
+    if(progress.pendingStoryRun===run.runId)
+      setProgress(current=>({...current,pendingStoryRun:null}));
   };
   useEffect(()=>{
     if(view!=='map'||activeJourney||scene||preview?.showcase||(!debug&&preview&&preview.level===frontier))return;
@@ -576,7 +587,8 @@ function Campaign({fullView,debug,simulation,reset}){
   if(run.phase==='choosing_relic')return null;
   if(challenge&&['won','lost'].includes(run.phase))return <TrialResult run={run} profile={progress}
     onContinue={id=>enterChallenge(run.mode,id)} onMenu={()=>{setRun(null);setView('map');}}/>;
-  if(run.phase==='won')return <Victory run={run} sound={sound} onNew={advance} onMenu={()=>advance(null)}/>;
+  if(run.phase==='won')return <Victory key={run.runId} run={run} sound={sound}
+    pendingStory={!!progress.pendingStoryRun&&progress.pendingStoryRun===run.runId} onNew={advance} onMenu={()=>advance(null)}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
   if(['lost','abandoned'].includes(run.phase))return <Recap run={run}
     onReplay={()=>enterLevel(run.levelNumber)} onMenu={()=>setView('map')}/>;

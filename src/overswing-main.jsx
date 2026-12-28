@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import ExternalPlay from './external/ExternalPlay.jsx';
 import FullscreenFit from './external/FullscreenFit.jsx';
 import {StoryInterlude} from './premium/StoryInterlude.jsx';
-import {storyPreview,storyChapter} from './premium/story.js';
+import {storyPreview} from './premium/story.js';
 import useOverswingSound from './external/useOverswingSound.js';
 import './fonts.js';
 import './styles.css';
@@ -18,7 +18,6 @@ import {registerOverswingOffline} from './release/registerOffline.js';
 const GAME={slug:'overswing'};
 function StoryPreview({level,onContinue}){
   const audio=useOverswingSound(true);
-  useEffect(()=>audio.setAtmosphere('menu',storyChapter(level).index),[level]);
   return <FullscreenFit>
     <StoryInterlude level={level} preview sound={audio} onContinue={onContinue}/>
   </FullscreenFit>;

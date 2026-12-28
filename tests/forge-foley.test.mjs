@@ -98,3 +98,49 @@ test('late ambience downloads cannot start playback after mute or background', a
   await flush();
   assert.equal(starts.length, 0);
 });
+
+test('story Foley locks to the film clock, not the decode time or the first gesture', async () => {
+  const bytes = readFileSync(new URL('../public/score/story.mp3', import.meta.url));
+  assert.equal(bytes.subarray(0, 3).toString(), 'ID3');
+  const { ctx, starts, stops } = graph();
+  const fx = createFoley(ctx, {}, { get: async name => ({ name, duration: 34 }) });
+  const cues = () => starts.filter(({ node }) => node.buffer.name === 'story');
+  fx.change('story:1');
+  await flush();
+  assert.deepEqual(cues()[0].args, [3.7, 0, 5]);
+  fx.change('story:1');
+  await flush();
+  assert.equal(cues().length, 1);
+  fx.change('menu');
+  assert.ok(stops.includes(cues()[0].node));
+
+  // If audio resumes between the two pairs of knocks, skip the first pair.
+  fx.change('story:18', 2, 4.8);
+  await flush();
+  assert.deepEqual(cues()[1].args, [1, 13, 2]);
+  fx.change('story:24', 3, 19);
+  await flush();
+  assert.equal(cues().length, 2);
+  fx.dispose();
+});
+
+test('skipping, restarting, or muting while a story downloads never resurrects its cues', async () => {
+  const { ctx, starts } = graph();
+  let finish;
+  const pending = new Promise(resolve => { finish = resolve; });
+  const cache = { get: name => name === 'story' ? pending : Promise.resolve({ name, duration: 60 }) };
+  const fx = createFoley(ctx, {}, cache);
+  fx.change('story:30', 4);
+  fx.change('story:dawn', 0);
+  fx.change('menu');
+  fx.change('story:30', 4);
+  const muted = createFoley(ctx, {}, cache);
+  muted.change('story:1');
+  muted.dispose();
+  ctx.currentTime = 4;
+  finish({ name: 'story', duration: 34 });
+  await flush();
+  const cues = starts.filter(({ node }) => node.buffer.name === 'story');
+  assert.deepEqual(cues.map(cue => cue.args), [[4, 22, 5]]);
+  fx.dispose();
+});

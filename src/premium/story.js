@@ -1,3 +1,13 @@
+export const PROLOGUE = {
+  heading: 'The last ember',
+  scene: 'Snow falls over the village. The last lit window goes dark. Fire travels through the copper pipe.',
+  paragraphs: [
+    '“Bring back enough fire for breakfast.”',
+    'Those were your sister Linn’s last words before the village went cold.',
+  ],
+  action: 'FOLLOW THE FIRE',
+};
+
 // Each line appears with the winnings, so advancing directly to the next rival
 // still tells the whole story. The illustrated scenes can be replayed on the map.
 export const CHAPTERS = [
@@ -6,7 +16,7 @@ export const CHAPTERS = [
     scene: 'A snowbound village with one fire left.',
     beats: [
       'You find one live coal in the Butcher’s apron. It came from home.',
-      'Your sister Linn left two loaves to rise. Then the ovens went cold.',
+      'Two loaves still sit on the bakery shelf, waiting for the dough to rise.',
       'The goat’s bell bears the stamp of your village bakery.',
       'You hear a distant thud. The coal flares in time with it.',
       'The toll ledger lists every hearth in town. All marked PAID.',
@@ -14,8 +24,8 @@ export const CHAPTERS = [
     ],
     heading: 'Two loaves',
     paragraphs: [
-      '“Bring back enough fire for breakfast.” Linn had tucked a slice of yesterday’s bread into your coat.',
-      'You follow the pipe uphill. Each time the great pendulum swings, another house goes cold.',
+      'You feel the crust in your pocket. Linn slipped you the heel of yesterday’s loaf as you left.',
+      'With every swing of the pendulum, heat races up the pipe. Away from home.',
     ],
     action: 'FOLLOW THE PIPE',
   },
@@ -32,7 +42,7 @@ export const CHAPTERS = [
     ],
     heading: 'The first thief',
     paragraphs: [
-      'The crown holds a child’s drawing. A boy in a frozen palace has drawn a pipe from a cottage to his bed.',
+      'Inside the broken crown, a child has drawn a pipe from a cottage to his bed in the palace.',
       'On the back, in an old man’s hand, “One more house. Then I’ll be warm.”',
     ],
     action: 'DESCEND TO THE BELLS',
@@ -68,7 +78,7 @@ export const CHAPTERS = [
     ],
     heading: 'The counterweight',
     paragraphs: [
-      'The bridge drops. Its great chain pulls the pendulum back, and for a heartbeat the river of fire runs home.',
+      'The bridge falls. Its chain pulls the pendulum back. For a heartbeat the river of fire runs home.',
       'Then the King catches the weight. He holds it still. Even the bells fall silent.',
     ],
     action: 'ASCEND THE THRONE',
@@ -113,9 +123,9 @@ export function victoryLine(level) {
   return chapter?.beats[level - chapter.first] || '';
 }
 
-// A trailer can open the illustrated scene directly. Only chapter endings
-// resolve here. A preview never needs a campaign save or a fabricated win.
+// Shared links and the campaign use exactly the same set of scenes.
+export const STORY_LEVELS = [1, ...CHAPTERS.map(chapter => chapter.last)];
 export function storyPreview(search) {
   const request = new URLSearchParams(search).get('story');
-  return CHAPTERS.find(chapter => String(chapter.last) === request)?.last;
+  return STORY_LEVELS.find(level => String(level) === request);
 }

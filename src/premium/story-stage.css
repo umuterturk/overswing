@@ -1,0 +1,110 @@
+.storyStage,.storyCamera,.storyStage img,.storyStage svg{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+.storyStage{overflow:hidden;isolation:isolate}
+.storyCamera{transform-origin:50% 30%}
+.storyStage img{display:block;object-fit:cover}
+.storyPainting,.storyVillage{position:relative;isolation:isolate;width:100%;aspect-ratio:4/5}
+.storyVillage{aspect-ratio:6/13}
+.storyAir{mask-image:linear-gradient(black 35%,transparent 76%)}
+.storyFilm[data-story="6"] .storyAir{mask-image:radial-gradient(ellipse 24% 32% at 82% 14%,black 58%,transparent 80%)}
+.storyStage i{position:absolute;display:block;aspect-ratio:1;translate:-50% -50%;pointer-events:none}
+.storyVillage .shutter{
+  border-radius:50%;background:radial-gradient(#101925 20%,#102039cb 43%,transparent 72%);
+  mix-blend-mode:multiply
+}
+.storyVillage .bakery,.lastWindow{left:16.67%;top:42.9%;width:17%}
+.storyVillage .bakery{background:radial-gradient(#0b1536 22%,#0a163477 44%,transparent 72%)}
+.lastWindow,.litHearth,.oven,.breadLight,.furnaceMouth,.paperWindow,.blessing,.sunriseFlare{
+  background:radial-gradient(#fff5ba 0%,#ffab47a1 14%,#ff5a143d 38%,transparent 72%);
+  mix-blend-mode:screen
+}
+.lastWindow{opacity:0}
+.buriedPipe{
+  position:absolute;top:33.6%;left:23%;width:46%;aspect-ratio:400/414;
+  mask-image:linear-gradient(transparent 14%,black 34% 75%,transparent);
+}
+.buriedPipe>.copperPipe{opacity:.62;filter:saturate(.5)}
+.coalTravel{position:absolute;inset:0}
+.sunriseFlare{left:30%;top:14%;width:100%;opacity:.32}
+.litHearth{width:16%;opacity:.4}
+.oven{left:5%;top:31%;width:53%;opacity:.6}
+.breadLight{left:55%;top:69%;width:36%;opacity:.12}
+.furnaceMouth{left:59%;top:22%;width:40%;opacity:.52}
+.paperWindow{left:39.5%;top:49%;width:18%;opacity:.35}
+.charcoal{opacity:0;filter:drop-shadow(0 0 3px #fd3602)}
+.echoes{position:absolute;top:42%;left:38%}
+.echoes i{
+  width:65cqw;border-radius:50%;box-shadow:0 0 2cqw #b8f8ff80,inset 0 0 6cqw #4dffff8f;
+  border:1px solid #d5feff9c;opacity:0
+}
+.backflow,.chainShadow,.clockBeam{inset:0;translate:0!important;aspect-ratio:auto!important;opacity:0}
+.backflow{mix-blend-mode:screen;background:radial-gradient(ellipse at center,#ffbe45b8,#f63a0891 20%,transparent 59%)}
+.chainShadow{background:linear-gradient(170deg,#120622db,#100e1d55)}
+.clockBeam{
+  background:linear-gradient(90deg,transparent,#ffe99952,transparent);
+  width:30%;left:40%;transform-origin:50% 0;mix-blend-mode:screen
+}
+.blessing{left:46%;top:61%;width:49%;opacity:.09}
+@media(prefers-reduced-motion:no-preference){
+  .storyCamera{animation:slowApproach 12s cubic-bezier(.2,.48,.4,1) both}
+  .storyFilm[data-story="1"] .storyVillage{animation:weightStrike .58s 3.2s}
+  .storyFilm[data-story="1"] .bakery{animation:lightGone .5s 3.16s both}
+  .lastWindow{animation:windowFlame 3.65s both}
+  .coalTravel{animation:embersClimb 2.65s 6.12s cubic-bezier(.18,.42,.62,1) both}
+  .morning{animation:daylight 4.5s .35s both}
+  .daybreak .storyCamera{animation-direction:reverse}
+  .sunriseFlare{animation:sunThrough 6.4s both}
+  .litHearth{animation:wakeHearth 2.4s both}
+  .oven,.furnaceMouth{animation:stove .87s infinite alternate}
+  .breadLight{animation:bankFire 3.2s 3.6s both}
+  .paperWindow{animation:wakeHearth 2.3s 3s both}
+  .charcoal{animation:traceHeat 3s 3.6s both;stroke-dasharray:1}
+  .echoes i{animation:bronzeEcho 1.85s ease-out}
+  .echoes i:nth-child(n+3){left:26cqw;top:7cqw;border-color:#b9fffe;animation-duration:2.4s}
+  .backflow{animation:riverHome 3.3s 2.5s both}
+  .chainShadow{animation:seized 2.6s 5.8s both}
+  .storyFilm[data-story="24"] .storyPainting{animation:weightStrike .68s 2.5s,weightStrike .45s 5.8s}
+  .clockBeam{animation:throughDust 4.8s 1.4s infinite alternate ease-in-out}
+  .blessing{animation:bankFire 5s 3.8s both}
+}
+@keyframes slowApproach{from{transform:scale(1)}to{transform:scale(1.085)}}
+@keyframes weightStrike{8%{transform:translateY(.9cqw)}28%{transform:translateY(-.6cqw)}52%{transform:translateY(.32cqw)}80%{transform:translateY(-.12cqw)}}
+@keyframes lightGone{0%,12%{opacity:0}35%{opacity:.86}52%{opacity:.38}100%{opacity:1}}
+@keyframes windowFlame{0%,31%,63%,82%{opacity:.6}18%,46%,67%{opacity:.23}87%{opacity:1}92%{opacity:.05}95%{opacity:.38}100%{opacity:0}}
+@keyframes embersClimb{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}
+@keyframes daylight{from{opacity:0}to{opacity:1}}
+@keyframes sunThrough{0%,9%{transform:scale(.2);opacity:0}52%{transform:scale(1.5);opacity:.96}100%{opacity:.32}}
+@keyframes wakeHearth{0%{transform:scale(.1);opacity:0}35%{opacity:1;transform:scale(1.4)}100%{opacity:.4}}
+@keyframes stove{0%,50%,83%{opacity:.28}24%,65%{opacity:.56}100%{opacity:.44}}
+@keyframes bankFire{0%{opacity:0;transform:scale(.35)}35%{opacity:.52;transform:scale(1.3)}100%{opacity:.09}}
+@keyframes traceHeat{0%{stroke-dashoffset:1;opacity:0}15%,67%{opacity:.98}70%,100%{stroke-dashoffset:0}100%{opacity:0}}
+@keyframes bronzeEcho{0%{transform:scale(.04);opacity:0}9%{opacity:.86}100%{transform:scale(1.15);opacity:0}}
+@keyframes riverHome{0%{transform:translateY(34%);opacity:0}35%,82%{opacity:.85}98%{opacity:.78}100%{opacity:0;transform:translateY(-17%)}}
+@keyframes seized{0%{opacity:0}5%,42%{opacity:.97}100%{opacity:.19}}
+@keyframes throughDust{0%{transform:rotate(37deg);opacity:.09}50%{opacity:.55}100%{transform:rotate(-37deg);opacity:.1}}
+
+.storyStage .throneClock{
+  left:37.5%;width:62.5%;height:35.41667%;
+}
+.releasedWeight{transform-origin:326px 0}
+.riverSparks{mix-blend-mode:screen}
+.riverSparks path{stroke-dasharray:.033 1;stroke-linecap:round;opacity:0}
+.chimney{position:absolute;opacity:.5}
+.chimney i{
+  width:15cqw;opacity:0;
+  background:radial-gradient(ellipse,#fff5ee95,transparent 70%)
+}
+@media(prefers-reduced-motion:no-preference){
+  .releasedWeight{animation:kingRelease 4.8s 1.4s infinite alternate cubic-bezier(.37,0,.63,1)}
+  .riverSparks path{animation:riverSpark 1.32s ease-out}
+  .chimney i{animation:chimneySmoke 5.36s linear infinite}
+}
+@keyframes kingRelease{from{transform:rotate(0)}to{transform:rotate(46deg)}}
+@keyframes riverSpark{from{stroke-dashoffset:.04;opacity:0}25%,60%{opacity:1}to{stroke-dashoffset:-.99;opacity:0}}
+@keyframes chimneySmoke{
+  0%{transform:scale(.24);opacity:0}
+  20%{transform:translate(1cqw,-5cqw) scale(.6);opacity:.82}
+  48%{transform:translate(3.2cqw,-9cqw) scale(.94);opacity:.49}
+  100%{transform:translate(12cqw,-18cqw) scale(1.7);opacity:0}
+}

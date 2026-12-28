@@ -17,76 +17,6 @@
   background:url(./chapters.webp) var(--scene-x) var(--scene-y) / 300% 200% no-repeat;
   transform:scale(1.025);
 }
-.forge.storyInterlude {
-  height:min(100cqh,215cqw);
-  display:grid;
-  grid-template-rows:minmax(0,1fr) auto auto;
-  overflow:hidden;
-  background:radial-gradient(ellipse at top,#6b2012,#16050c 63%,#0d0409);
-  padding:0 0 6cqw;
-}
-.chapterBook .forge.storyInterlude {height:100%}
-.storyInterlude.daybreak {background:radial-gradient(ellipse at top,#f09036,#2a120c 60%,#14080b)}
-.storyWindow {position:relative;overflow:hidden;isolation:isolate;mask-image:linear-gradient(#000 80%,transparent)}
-.storyWindow .chapterScene>div {animation:storyFocus 16s ease-out both}
-.storyWindow::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  background:linear-gradient(#0c0414a8,transparent 32%,transparent 72%,#13000996);
-  box-shadow:inset 0 0 13cqw #2c040ba3;
-}
-.storyWindow .chapterScene+.chapterScene {
-  animation:storyDawn 1.6s ease-out;
-}
-.storyRibbon {
-  position:absolute;
-  top:6%;
-  width:100%;
-  z-index:1;
-  background:linear-gradient(90deg,transparent,#160309e3 17% 83%,transparent);
-  padding:2.5cqw 0;
-  font:4.7cqw/1 Forge;
-  color:#ffd88a;
-  letter-spacing:.24cqw;
-}
-.storyWeight {position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 3px #ff7518)}
-.storySwing {transform-origin:50% 8.47%;animation:storySwing 2.9s ease-in-out infinite alternate}
-.storyLines {position:relative;margin:-4cqw 7% 3cqw;animation:storyWords .65s .16s ease-out both}
-.daybreak .storyLines {animation-delay:.56s}
-.storyLines h1 {
-  margin:0;
-  font:9.8cqw/.96 Forge;
-  color:#fff0bd;
-  text-shadow:0 .7cqw #7b290d,0 0 4cqw #ffa72d88;
-}
-.storyLines h1:after {
-  content:"";
-  display:block;
-  width:68%;
-  margin:3cqw auto;
-  height:1px;
-  background:linear-gradient(90deg,transparent,#bb5729,#ffd18c,#bb5729,transparent);
-}
-.storyLines p {margin:0 auto 3.5cqw;font:4.45cqw/1.35 'DM Sans',sans-serif;text-wrap:pretty;color:#fff1d6}
-.storyEnd {font:4.7cqw/1 Forge;letter-spacing:1cqw;color:#ffc477;margin:4cqw auto 2cqw}
-.forge .storyNext {
-  margin:auto 6%;
-  padding:4.8cqw 0;
-  background:linear-gradient(#ef7d21,#ad370e 52%,#691809);
-  font:6.8cqw/1 Forge;
-  color:#fff3c8;
-  border:1cqw ridge #ffc563;
-  border-radius:1.7cqw;
-  box-shadow:inset 0 0 0 2px #6b2408,0 1cqw #460d09,0 0 4cqw #fa751f54;
-}
-
-@keyframes storyFocus {from {transform:scale(1.14)}}
-@keyframes storyDawn {0% {opacity:0;filter:brightness(2)} 40% {filter:brightness(2)} 100% {opacity:1;filter:none}}
-@keyframes storySwing {from {transform:rotate(-34deg)} to {transform:rotate(34deg)}}
-@keyframes storyWords {from {opacity:0;transform:translateY(2cqw)}}
-@media(prefers-reduced-motion:reduce){.storyInterlude *{animation:none!important}}
-
 .forge.chapterJournal {
   isolation:isolate;
   grid-template-rows:auto minmax(0,1fr) auto;
@@ -117,24 +47,109 @@
 }
 .chapterJournal li+li {border-top:1px solid #efba754d}
 .chapterJournal li b {font:5.8cqw/1 Forge;color:#ffcc76}
-.storyWindow .hearthLight {
-  opacity:0;
-  position:absolute;
-  aspect-ratio:1;
-  width:17%;
-  translate:-50% -50%;
-  background:radial-gradient(#fff8c8,#ffac3382 18%,transparent 66%);
-  mix-blend-mode:screen;
-  animation:hearthWake 2.8s ease-out both;
+.forge.storyInterlude {
+  height:min(100cqh,215cqw);
+  overflow:hidden;
+  background:#090813;
+  color:#fff0d6;
 }
-.daybreak .storyRibbon {top:1%;background:none;text-shadow:0 2px 3px #351e11}
-@keyframes hearthWake {
-  0% {opacity:0;transform:scale(.2)}
-  25% {opacity:1;transform:scale(1.6)}
-  58% {opacity:.5;transform:scale(.65)}
-  72% {opacity:.58;transform:scale(.83)}
-  100% {opacity:.38;transform:scale(.7)}
+.chapterBook .forge.storyInterlude{height:100%}
+.forge.chapterJournal{display:grid;padding-bottom:4cqw}
+.journalActions {display:flex;justify-content:center;align-items:center;padding:0 4%;gap:2cqw}
+.journalActions .storyNext {flex:1}
+.forge .storyPrologue{font:bold 3.25cqw Georgia,serif;color:#ffc573;letter-spacing:.1cqw;min-height:44px;padding:0 1cqw}
+.storyFilm{
+  --ink:11,7,12;
+  --metal:#ffcf82;
+  --parchment:#ffedd0;
+  --delay:3.7s;
+  container-type:size;
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
 }
-.daybreak .storyWindow .chapterScene:nth-child(2) > div {
-  background:url(../external/journey-art/6.webp) center 28% / cover;
+.storyFilm[data-story="1"]{--ink:4,9,20;--delay:3.5s}
+.storyFilm[data-story="12"]{--ink:18,6,5}
+.storyFilm[data-story="18"]{--ink:2,14,20;--delay:5.4s}
+.storyFilm[data-story="24"]{--ink:13,4,9;--delay:5.55s}
+.storyFilm[data-story="30"]{--ink:11,4,17;--delay:4.25s}
+.storyFilm.daybreak{--ink:23,9,7;--metal:#ffce7f;--delay:4.25s}
+.storyFilm .storyStage{
+  background:linear-gradient(to bottom,transparent 40%,rgb(var(--ink)) 62%);
 }
+.storyFilm .storyStage::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(#05040f96,transparent 13%,transparent 41%,rgba(var(--ink),.24) 54%,rgb(var(--ink)) 76%),
+    linear-gradient(transparent 91cqw,rgb(var(--ink)) 124cqw),
+    radial-gradient(ellipse at 50% 31%,transparent 40%,rgba(var(--ink),.4) 80%);
+}
+.storyFilm:is([data-story="1"],.daybreak) .storyStage::after{
+  background:linear-gradient(#0304148f,transparent 18%,transparent 40%,rgb(var(--ink)) 70%),
+    radial-gradient(ellipse at 50% 30%,transparent 45%,rgba(var(--ink),.4) 75%);
+}
+.storyFilm .storyBar{
+  position:absolute;left:3%;right:3%;top:max(1.8cqw,env(safe-area-inset-top,0px));
+  display:flex;align-items:center;color:#ffedc9;z-index:1
+}
+.storyFilm .storyBar button{
+  min-height:44px;min-width:48px;padding:0 2cqw;
+  font:700 3cqw/1 var(--hall-text);letter-spacing:.12em;
+  text-shadow:0 1px 3px #000,0 0 10px #08010c;
+  display:flex;align-items:center;gap:1.2cqw
+}
+.storySound svg{width:4.5cqw;height:4.5cqw;filter:drop-shadow(0 1px 2px black)}
+.storyBar .storySkip{margin-left:auto}
+.storySkip span{color:var(--metal);font:5.5cqw/1 Georgia,serif}
+.storyCaption{
+  padding:0 6.75% max(5.7cqw,env(safe-area-inset-bottom,0px));
+  position:relative;isolation:isolate;width:100%
+}
+.storyCaption::before{
+  content:"";position:absolute;z-index:-1;inset:-22cqw 0 0;
+  background:linear-gradient(transparent,rgba(var(--ink),.8) 25%,rgb(var(--ink)) 54%)
+}
+.storyRibbon,.storyEnd{
+  font:700 2.95cqw/1.3 Georgia,serif;letter-spacing:.13em;white-space:nowrap;
+  color:var(--metal);display:flex;align-items:center;justify-content:center;gap:2.4cqw
+}
+.storyRibbon::before,.storyRibbon::after,.storyEnd::before,.storyEnd::after{
+  content:'';width:7cqw;height:1px;background:linear-gradient(90deg,transparent,#efb364)
+}
+.storyRibbon::after,.storyEnd::after{transform:scaleX(-1)}
+.storyLines{position:relative;max-width:100%;margin-bottom:clamp(5.6cqw,calc(24cqh - 37cqw),12cqw)}
+.storyLines h1{
+  font:normal 8.7cqw/1.04 Georgia,serif;letter-spacing:-.025em;color:#fff0cd;
+  margin:2cqw 0 4.3cqw;text-shadow:0 1px 1px #150804,0 0 4cqw #ec873d58;
+  font-variant-caps:small-caps
+}
+.storyLines p{
+  margin:0 auto;font:400 4.32cqw/1.37 var(--hall-text);
+  text-wrap:balance;color:var(--parchment);
+}
+.storyLines p+p{margin-top:2.7cqw}
+.storyFilm[data-story="1"] .storyLines p:first-of-type{
+  font:italic 5.65cqw/1.17 Georgia,serif;color:#ffdf9e;width:89%
+}
+.daybreak .storyEnd{margin-top:3.2cqw;letter-spacing:.34em}
+.forge .storyNext{
+  padding:0 2cqw;width:100%;min-height:max(13.2cqw,44px);
+  font:700 4.15cqw/1.15 Georgia,serif;color:#ffe9b2;letter-spacing:.045em;
+  border:.72cqw solid transparent;border-radius:2cqw;position:relative;
+  background:radial-gradient(ellipse at 50% 0,#aa210d,#6e0907 62%,#300408) padding-box,
+    linear-gradient(120deg,#975628,#ffc76c 17%,#89501f 35%,#ffc477 56%,#833b12 74%,#ffdb86) border-box;
+  box-shadow:inset 0 0 0 .42cqw #410a04,inset 0 0 0 .6cqw #ed952e,inset 0 0 2cqw 1cqw #400409,0 .8cqw 1.6cqw #000
+}
+.storyNext span{padding-left:1.1cqw;font-size:1.25em}
+.storyFilm button:focus-visible{outline:2px solid #ffd882;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+  .storyFilm{animation:storyOpen .5s both}
+  .storyRibbon,.storyLines h1{animation:inkAppear .7s .25s both}
+  .storyLines p{animation:inkAppear .78s 1s both}
+  .storyLines p+p{animation-delay:var(--delay)}
+  .daybreak .storyLines p:last-of-type{animation-delay:5.9s}
+  .daybreak .storyEnd{animation:inkAppear 1s 7.1s both}
+  .storyFilm .storyNext{animation:storyPrompt 1.65s 6.7s both}
+}
+@keyframes storyOpen{from{opacity:0}}
+@keyframes inkAppear{from{opacity:0;transform:translateY(1.1cqw)}}
+@keyframes storyPrompt{from{opacity:.72}70%{opacity:1;box-shadow:0 0 5cqw #ff94224f,inset 0 0 0 .5cqw #741708}to{opacity:1}}

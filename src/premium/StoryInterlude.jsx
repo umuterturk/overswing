@@ -1,6 +1,6 @@
-import Atmosphere from '../premium/Atmosphere.jsx';
-import React, {useState} from 'react';
-import {CHAPTERS, DAWN, storyChapter} from './story.js';
+import StoryStage from './StoryStage.jsx';
+import React, {useEffect,useState} from 'react';
+import {CHAPTERS, DAWN, PROLOGUE, storyChapter} from './story.js';
 import './story.css';
 
 export function ChapterScene({chapter, decorative=false, children}) {
@@ -10,74 +10,73 @@ export function ChapterScene({chapter, decorative=false, children}) {
   </div>;
 }
 
-// A small kinetic version of the same weight the player has spent thirty
-// levels steering. The finale releases the weight from the throne.
-function Pendant() {
-  return <svg className="storyWeight" viewBox="0 0 100 118" aria-hidden="true">
-    <g fill="none" stroke="#ffcc77" strokeWidth=".45" strokeLinecap="round">
-      <path d="M10 80 Q50 110 90 80" opacity=".6"/>
-      {Array.from({length:21}, (_,i) =>
-        <path key={i} transform={'rotate('+((i-10)*3.4)+' 50 10)'}
-          d={i%5===0?'M50 91v6':'M50 93v3'} />)}
-      <g className="storySwing">
-        <path d="M50 10v68" strokeWidth="1.5" stroke="#41150b"/>
-        <path d="M50 10v68" strokeDasharray="2 .6" strokeWidth=".8"/>
-        <path d="M50 74l6 9-6 8-6-8z" fill="#9a3207"/>
-        <path d="M50 77l3.6 6-3.6 5-3.6-5z" fill="#fff9ca"/>
-      </g>
-    </g>
-  </svg>;
-}
-
-// Window coordinates belong to the painting, so they follow it on every aspect ratio.
-function HearthLights() {
-  const windows=[[25,59],[32,55],[39,49],[45,65],[53,66],[61,54],[69,57],[74,57],[80,41],[86,40]];
-  return windows.map(([x,y],index)=>
-    <i key={index} className="hearthLight" style={{left:x+'%',top:y+'%',animationDelay:(.8+.135*index)+'s'}}/>
-  );
-}
-
-function ChapterJournal({chapter, onContinue}) {
+function ChapterJournal({chapter, onContinue, onPrologue}) {
   return <section className="forge storyInterlude chapterJournal" aria-label={chapter.title}>
     <ChapterScene chapter={chapter} decorative/>
     <h1>{chapter.numeral} · {chapter.title.toUpperCase()}</h1>
     <ol start={chapter.first} aria-label="Victories">
       {chapter.beats.map((line,i)=><li key={i}><b>{chapter.first+i}</b>{line}</li>)}
     </ol>
-    <button type="button" className="storyNext" onClick={onContinue} autoFocus>TURN THE PAGE</button>
+    <div className="journalActions">
+      {chapter.index===0&&<button type="button" className="storyPrologue" onClick={onPrologue}>PROLOGUE</button>}
+      <button type="button" className="storyNext" onClick={onContinue} autoFocus>TURN THE PAGE</button>
+    </div>
   </section>;
 }
 
-export function StoryInterlude({level, onContinue, sound, replay=false, preview=false}) {
-  const [journal,setJournal] = useState(replay);
-  const [daybreak, setDaybreak] = useState(false);
-  const chapter = storyChapter(level);
-  const final = chapter.index === CHAPTERS.length - 1;
-  if (journal) return <ChapterJournal chapter={chapter} onContinue={()=>setJournal(false)}/>;
-  const page = daybreak ? DAWN : chapter;
-  const leaving = daybreak || ((replay || preview) && !final);
-  const destination = preview ? 'BACK TO GAME' : replay ? 'CHAPTERS' : 'LEVEL MAP';
-  function advance() {
-    if (!final || daybreak) return onContinue();
-    sound?.unlock?.();
-    sound?.play({type:'homecoming'});
-    setDaybreak(true);
-  }
-  return <section className={'forge storyInterlude'+(daybreak?' daybreak':'')} aria-label="The Last Flame">
-    <div className="storyWindow">
-      <ChapterScene chapter={chapter} decorative={daybreak}/>
-      {final && !daybreak && <Pendant/>}
-      {daybreak && <ChapterScene chapter={DAWN}><HearthLights/></ChapterScene>}
-      {!daybreak&&<Atmosphere chapter={chapter.index}/>}
-      <div className="storyRibbon">{daybreak?'THE LAST FLAME':'CHAPTER '+chapter.numeral+'   ·   '+chapter.title.toUpperCase()}</div>
+// Between chapters the score follows the painting, even if the player
+// is replaying a memory from a different part of the campaign.
+function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,restart}) {
+  const dawn=id==='dawn';
+  const ribbon=dawn?'THE LAST FLAME':id===1?'PROLOGUE':'CHAPTER '+chapter.numeral+' · '+chapter.title.toUpperCase();
+  useEffect(()=>{
+    sound.setAtmosphere('story:'+id,dawn?0:chapter.index);
+    return ()=>sound.setAtmosphere('menu',chapter.index);
+  },[id,chapter.index]);
+  return <section className={'forge storyInterlude storyFilm'+(dawn?' daybreak':'')}
+    data-story={id} aria-label={ribbon} onKeyDown={e=>{
+      if(e.key==='Escape'&&onSkip){e.preventDefault();onSkip();}
+    }}>
+    <StoryStage id={id} chapter={chapter}/>
+    <div className="storyBar">
+      {preview&&<button type="button" className="storySound" aria-label="Replay scene with saved sound settings"
+        onClick={()=>{sound.unlock();restart();}}>
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor"/>
+          <path d="M15 8q4 4 0 8M18 5q7 7 0 14"/>
+        </svg> REPLAY
+      </button>}
+      {onMap&&<button type="button" className="storyMap" onClick={onMap}>LEVEL MAP</button>}
+      {onSkip&&!dawn&&<button type="button" className="storySkip" onClick={onSkip}>SKIP <span aria-hidden="true">»</span></button>}
     </div>
-    <div key={page.index} className="storyLines" aria-live="polite">
-      <h1>{page.heading.toUpperCase()}</h1>
-      {page.paragraphs.map(line=><p key={line}>{line}</p>)}
-      {daybreak && <div className="storyEnd">THE END</div>}
+    <div className="storyCaption">
+      <div className="storyLines" aria-live="polite">
+        <div className="storyRibbon">{ribbon}</div>
+        <h1>{page.heading}</h1>
+        {page.paragraphs.map(line=><p key={line}>{line}</p>)}
+        {dawn&&<div className="storyEnd">THE END</div>}
+      </div>
+      <button type="button" className="storyNext" onClick={onNext}>{label} <span aria-hidden="true">›</span></button>
     </div>
-    <button type="button" className="storyNext" onClick={advance} autoFocus>
-      {leaving ? destination : chapter.action}
-    </button>
   </section>;
+}
+
+export function StoryInterlude({level,onContinue,sound,replay=false,preview=false,toMap=false,onSkip,onMap,fee=0}){
+  const [id,setId]=useState(replay?'journal':level);
+  const [take,setTake]=useState(0);
+  const chapter=storyChapter(level);
+  if(id==='journal')return <ChapterJournal chapter={chapter}
+    onPrologue={()=>setId(1)} onContinue={()=>setId(level)}/>;
+  const ending=id===CHAPTERS.at(-1).last;
+  const page=id==='dawn'?DAWN:id===1?PROLOGUE:chapter;
+  const journal=replay&&id===1;
+  const exit=journal?()=>setId('journal'):onContinue;
+  const destination=journal?'JOURNAL':replay?'CHAPTERS':preview?'BACK TO GAME':
+    id==='dawn'?'RETURN HOME':toMap?'LEVEL MAP':page.action+(fee?' · '+fee+'G':'');
+  return <StoryPage key={id+'-'+take} id={id} chapter={chapter} sound={sound} page={page}
+    label={ending?page.action:destination} onMap={onMap} preview={preview} restart={()=>setTake(t=>t+1)}
+    onSkip={onSkip||exit} onNext={()=>{
+      if(ending){sound.unlock();setId('dawn');}
+      else exit();
+    }}/>;
 }

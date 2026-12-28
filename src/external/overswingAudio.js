@@ -74,6 +74,10 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   const cache=adaptive?createScoreCache(host):null;
   const effectsCache=adaptive&&host?.OfflineAudioContext&&host?.fetch?createScoreCache(host):null;
   let score=null,scene='home',chapter=0,foley=null,sweep=null;
+  // Scene age survives a deferred first gesture and iOS context replacement.
+  let sceneStart=0;
+  const now=()=>host?.performance?.now?.()??Date.now();
+  const sceneAge=()=>Math.max(0,(now()-sceneStart)/1000);
   function releaseSweep(){
     sweep?.stop();
     sweep=null;
@@ -84,13 +88,14 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       foley=createFoley(context,sfxBus,effectsCache);
       foley.setRisk(targetTension);
     }
-    foley.change(scene,chapter);
+    foley.change(scene,chapter,sceneAge());
   }
-  function setScene(next,index=0){
+  function setScene(next,index=0,startedAt=now()){
+    if(scene!==next)sceneStart=startedAt;
     if(next!=='title')releaseSweep();
     scene=next;
     chapter=Number.isInteger(index)&&index>=0&&index<5?index:0;
-    score?.change(scene,chapter);
+    score?.change(scene,chapter,sceneAge());
     syncEffects();
   }
   let context=null,master=null,musicBus=null,sfxBus=null,timer=null,trackBuses=null,cinemaBus=null;
@@ -194,7 +199,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     if(adaptive){
       score=createForgeScore(context,musicBus,cache,tone);
       score.setRisk(targetTension);
-      score.change(scene,chapter);
+      score.change(scene,chapter,sceneAge());
       timer=host.setInterval(()=>score?.tick(),65);
       return;
     }

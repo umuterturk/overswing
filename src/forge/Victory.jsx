@@ -68,18 +68,52 @@ function Winnings({total,sound}){
   </div>;
 }
 
-export default function Victory({run,sound,onNew,onMenu,onHeroes}){
+// The gold count resolves at 3.75s. Leave it visible before dissolving
+// into the story. Never take a summary or a backgrounded screen away.
+function useStoryTimer(enabled,prize,open){
+  useEffect(()=>{
+    if(!enabled)return;
+    const sheet=prize.current.querySelector('.runSheet');
+    let timer;
+    const schedule=()=>{
+      clearTimeout(timer);
+      if(document.hidden||sheet?.open)return;
+      timer=setTimeout(()=>{
+        if(!document.hidden&&!sheet?.open)open('auto');
+      },reduced()?1600:4600);
+    };
+    schedule();
+    document.addEventListener('visibilitychange',schedule);
+    sheet?.addEventListener('close',schedule);
+    return ()=>{
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange',schedule);
+      sheet?.removeEventListener('close',schedule);
+    };
+  },[enabled,prize,open]);
+}
+
+export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory}){
   const unlock=HEROES.find(h=>h.unlockLevel===run.levelNumber+1);
   const next=campaignLevel(run.levelNumber+1);
   const chapter=storyChapter(run.levelNumber);
   const chapterEnd=chapter?.last===run.levelNumber;
-  const [storyOpen,setStoryOpen]=useState(false);
-  if(storyOpen)return <StoryInterlude level={run.levelNumber} sound={sound}
-    onContinue={next?()=>onNew(next.number):onMenu}/>;
+  const prize=useRef(null);
+  const [destination,openStory]=useState(null);
+  useStoryTimer(pendingStory&&!destination,prize,openStory);
+  const fee=next&&run.balance71?heroCost[run.heroId]||0:0;
+  const proceed=()=>next?onNew(next.number):onMenu();
+  if(destination){
+    const toMap=destination==='map'||!next;
+    return <StoryInterlude level={run.levelNumber} sound={sound}
+      onContinue={toMap?onMenu:proceed} toMap={toMap} fee={toMap?0:fee}
+      onSkip={toMap||fee||destination==='auto'?onMenu:proceed}
+      onMap={toMap?null:onMenu}/>;
+  }
   return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}>
     <ChapterScene decorative chapter={chapter}/>
     <Conquer sound={sound} level={run.levelNumber}/>
-    <section className="prize">
+    <section className="prize" ref={prize}>
       <small className="victoryChapter">{!next?'PENDULUM KING DEFEATED':'CHAPTER '+chapter.numeral+' · '+(chapterEnd?'COMPLETE':chapter.title.toUpperCase())}</small>
       <h1>{next?'LEVEL '+run.levelNumber+' CLEARED':'ALL LEVELS CLEARED'}</h1>
       <p className="victoryBeat">{victoryLine(run.levelNumber)}</p>
@@ -87,11 +121,12 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
       <Honors run={run}/>
       {!!run.bossGold&&<small>BOSS +{run.bossGold.toLocaleString('en-US')} GOLD</small>}
       <Winnings total={journeyEarnedGold(run)} sound={sound}/>
-      {chapterEnd?<button className="nextRival toChapter" onClick={()=>setStoryOpen(true)}>
+      {pendingStory?<button className="nextRival toChapter" onClick={()=>openStory('next')}>
         <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>
           {next?'TURN THE PAGE':'SEE THE ENDING'}</span>
         <b aria-hidden="true">›</b>
-      </button>:next&&<button className="nextRival" onClick={()=>onNew(next.number)}>
+      </button>:!next?<button className="nextRival toChapter" onClick={()=>openStory('map')}>SEE THE ENDING</button>:
+        <button className="nextRival" onClick={proceed}>
         <EnemyPortrait level={next.number} alt=""/>
         <span><small>NEXT · LEVEL {next.number}{run.balance71&&heroCost[run.heroId]>0?' · '+heroCost[run.heroId]+'G':''}</small>{opponentForLevel(next.number).name}</span>
         <b aria-hidden="true">›</b>
@@ -99,7 +134,7 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes}){
       <div className="prizeLinks">
         {unlock&&onHeroes&&<button className="toMap" onClick={onHeroes}>{unlock.name.toUpperCase()} · HEROES ›</button>}
         <RunDetails run={run}/>
-        <button className="toMap" onClick={onMenu}>LEVEL MAP</button>
+        <button className="toMap" onClick={pendingStory?()=>openStory('map'):onMenu}>LEVEL MAP</button>
       </div>
     </section>
   </main>;

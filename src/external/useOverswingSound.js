@@ -14,12 +14,13 @@ export default function useOverswingSound(temporary=false){
   const [musicOn,setMusicOn]=useState(false);
   const audioRef=useRef(null),tensionRef=useRef(.06);
   const musicRef=useRef(initial.musicVolume),sfxRef=useRef(initial.sfxVolume);
-  const sceneRef=useRef('menu'),chapterRef=useRef(0);
+  const sceneRef=useRef('menu'),chapterRef=useRef(0),sceneStart=useRef(0);
   const setAtmosphere=(next,chapter=chapterRef.current)=>{
+    if(sceneRef.current!==next)sceneStart.current=performance.now();
     chapterRef.current=chapter;
     sceneRef.current=next;
     setScene(next);
-    audioRef.current?.setScene(next,chapter);
+    audioRef.current?.setScene(next,chapter,sceneStart.current);
   };
   const persist=()=>{
     if(temporary)return;
@@ -32,7 +33,7 @@ export default function useOverswingSound(temporary=false){
   const ensure=()=>{
     if(!audioRef.current){
       audioRef.current=createOverswingAudio(window,{adaptive:true});
-      audioRef.current.setScene(sceneRef.current,chapterRef.current);
+      audioRef.current.setScene(sceneRef.current,chapterRef.current,sceneStart.current);
       audioRef.current.setSfxVolume(sfxRef.current);
       audioRef.current.setTension(tensionRef.current);
     }

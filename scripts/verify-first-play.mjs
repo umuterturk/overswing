@@ -588,6 +588,10 @@ try {
     await tap('.claimGate');
     await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.phase==='won',{},key);
     const won=await save();
+    // The first story moment belongs after the three lessons and their payout.
+    await page.waitForSelector('[data-story="1"] .storyNext',{visible:true});
+    assert.equal(await page.$('[data-cinema="warden"]'),null);
+    assert.deepEqual(await save(),won);
     await page.setOfflineMode(false);
     // Play also works immediately and during a swing, without touching the saved run.
     for(const midSwing of reduced?[false]:[false,true]){

@@ -245,3 +245,31 @@ test('map chapter changes keep a single transport and never double-trigger the n
   score.tick();
   assert.equal(starts.length, 5);
 });
+
+test('the page turns preserve Ritual, ride the bridge catch, then resolve home on the village flute', async () => {
+  const { score, starts, ctx, ramps } = graph();
+  await score.change('menu', 0);
+  const scenes = [1, 6, 12, 18, 24, 30, 'dawn'].map(id => 'story:' + id);
+  const mixes = new Set();
+  for (const scene of scenes) {
+    const chapter = scene === 'story:dawn' ? 0 : Math.max(0, Number(scene.slice(6)) / 6 - 1);
+    const mix = arrangement(scene, 1);
+    assert.equal(mix[3], 0, 'no gate heartbeat');
+    assert.ok(mix.every(v => v >= 0 && v <= 1));
+    mixes.add(mix.join(','));
+    ctx.currentTime += 10;
+    await score.change(scene, chapter);
+    if (scene === 'story:24') {
+      assert.ok(ramps.some(([value, at]) => !value && at === ctx.currentTime + 5.8));
+    }
+  }
+  assert.equal(mixes.size, scenes.length);
+  assert.equal(starts.filter(([node]) => node.loop).length, 3);
+  const solo = starts.filter(([, at]) => at >= ctx.currentTime + 1);
+  assert.equal(solo.length, 10);
+  assert.equal(solo[0][2] - solo[1][2], 16);
+  assert.ok(solo.every(([node]) => node.buffer.name === 'chapters'));
+  await score.change('menu', 0);
+  assert.ok(ramps.some(([value, at]) => value === 1 && at === ctx.currentTime));
+  score.dispose();
+});

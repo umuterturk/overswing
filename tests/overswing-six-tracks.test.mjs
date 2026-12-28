@@ -103,7 +103,7 @@ test('Gate track selection and crossfade are connected without creating audio on
   const journey=read('OverswingJourney.jsx');
   assert.match(journey,/sound\.setAtmosphere\(run\.encounterIndex\+1,storyChapter\(run\.levelNumber\)\?\.index\)/);
   const hook=read('useOverswingSound.js');
-  assert.match(hook,/setScene\(sceneRef\.current,chapterRef\.current\)/);
+  assert.match(hook,/setScene\(sceneRef\.current,chapterRef\.current,sceneStart\.current\)/);
   assert.match(hook,/audioRef\.current\?\.setScene/);
   const code=read('overswingAudio.js');
   assert.match(code,/TRACK_FADE_SECONDS=1\.8/);

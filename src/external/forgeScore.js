@@ -1,4 +1,5 @@
 import { chapterMix, chapterNote } from './chapterMusic.js';
+import { storySound } from './storySound.js';
 // The three stems of each piece share one sample clock. Keep the original tempo.
 export const scores = {
   ritual: { title: 'The Ritual', bpm: 64, trim: 1 },
@@ -13,6 +14,7 @@ export const leadIn = (buffer, seconds) => (buffer.duration > seconds + 0.04 ? 1
 const layers = ['theme', 'drums', 'color'];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 export function arrangement(scene, risk, alternate = false) {
+  if (storySound[scene]) return storySound[scene].mix;
   if (scene === 'market') return [0.68, 0.28, 0.46, 0];
   if (!Number.isInteger(scene)) return [0.94, alternate ? 0.46 : 0.79, alternate ? 0.76 : 1, 0];
   const build = clamp(risk * 1.8);
@@ -151,22 +153,24 @@ export function createForgeScore(ctx, bus, cache, tone) {
   function playPart(beat, pulse) {
     if (!instruments || playing.id !== requested) return;
     const note = chapterNote(playing.id, chapter, beat, scene, pulse);
-    if (!note) return;
+    if (note && nextBeat >= soloUntil) instrument(note, nextBeat, playing.gain);
+  }
+  function instrument(note, at, destination) {
     const src = ctx.createBufferSource(),
       gain = ctx.createGain();
     src.buffer = instruments;
     src.playbackRate.value = note.rate;
     gain.gain.value = note.volume;
     src.connect(gain);
-    gain.connect(playing.gain);
+    gain.connect(destination);
     src.onended = () => {
       src.disconnect();
       gain.disconnect();
     };
     // Duration in source seconds. Fade the tail before the next instrument.
-    const end = nextBeat + Math.min(3.94 / note.rate, 2.6);
+    const end = at + Math.min(3.94 / note.rate, 2.6);
     gain.gain.setTargetAtTime(0, end - 0.21, 0.035);
-    src.start(nextBeat, leadIn(instruments, 20) + note.offset, 3.94);
+    src.start(at, leadIn(instruments, 20) + note.offset, 3.94);
     src.stop(end);
   }
   function tick() {
@@ -181,7 +185,44 @@ export function createForgeScore(ctx, bus, cache, tone) {
       tone(90, nextBeat + 0.16, 0.17, pulse * 0.31, 'sine', playing.gain, 48);
     }
   }
-  async function change(next, index = chapter) {
+  let soloUntil = 0;
+  function cut(next, age) {
+    const now = ctx.currentTime;
+    // Release the previous victory response and cancel any pending duck or swell.
+    if (voice) approach(voice.gain, 0, now, .36);
+    soloUntil = 0;
+    const story = storySound[next];
+    if (!story) {
+      approach(output.gain, 1, now, .6);
+      return;
+    }
+    const { ride } = story;
+    for (let i = 0; i < ride.length; i++) {
+      const [at, gain, duration] = ride[i];
+      if (ride[i + 1]?.[0] <= age) continue;
+      approach(output.gain, gain, now + Math.max(0, at - age), duration);
+    }
+    if (next !== 'story:dawn' || age >= 5) return;
+    // Answer the clockwork celesta with the village flute on the existing
+    // homecoming figure. The regular chapter part rejoins after the swell.
+    const start = now - age;
+    soloUntil = start + 5;
+    const solo = voice = ctx.createGain();
+    solo.connect(bus);
+    cache.get('chapters').then(buffer => {
+      if (disposed || voice !== solo || scene !== next) return;
+      instruments = buffer;
+      [0, 7, 12, 16, 19].forEach((interval, i) => {
+        const at = start + 1 + i * .68;
+        if (at < ctx.currentTime) return;
+        const rate = 2 ** (interval / 12);
+        instrument({ offset: 16, rate, volume: .16 + i*.02 }, at, solo);
+        instrument({ offset: 0, rate: rate / 2, volume: .1 + i*.025 }, at, solo);
+      });
+    }).catch(() => {});
+  }
+  async function change(next, index = chapter, age = 0) {
+    if (next !== scene && (storySound[scene] || storySound[next])) cut(next, age);
     // Fade the title during its exit, even if the gate stems are still
     // decoding. Ordinary map and gate changes keep their long crossfade.
     if (scene === 'title' && Number.isInteger(next)) {

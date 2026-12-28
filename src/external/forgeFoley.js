@@ -1,4 +1,5 @@
 import clips from './foleyIndex.js';
+import { storySound } from './storySound.js';
 import { leadIn } from './forgeScore.js';
 import { LAST_FLAME } from './overswingJourneyContent.js';
 
@@ -51,13 +52,50 @@ export function createFoley(ctx, bus, cache) {
     room.src.stop(now + 0.38);
     room = null;
   }
+  // One shot per scene. A new scene, even the same scene after a skip,
+  // must invalidate any pending decode and cancel scheduled sources.
+  let story;
+  function changeStory(scene, age) {
+    if (story) {
+      if (story.src) {
+        fade(story.gain.gain, 0, ctx.currentTime, .055);
+        story.src.stop(ctx.currentTime + .075);
+      }
+      story = null;
+    }
+    const cue = storySound[scene];
+    if (!cue) return;
+    const [offset, length, at] = cue.clip;
+    const when = ctx.currentTime + at - age - Math.min(.08, ctx.outputLatency || 0);
+    if (when + length <= ctx.currentTime) return;
+    const cut = story = {};
+    cache.get('story').then(buffer => {
+      const late = Math.max(0, ctx.currentTime - when);
+      if (cut !== story || late >= length) return;
+      const src = cut.src = ctx.createBufferSource();
+      const gain = cut.gain = ctx.createGain();
+      gain.gain.value = late ? 0 : .84;
+      if (late) fade(gain.gain, .84, ctx.currentTime, .05);
+      src.buffer = buffer;
+      src.connect(gain);
+      gain.connect(bus);
+      src.onended = () => {
+        src.disconnect();
+        gain.disconnect();
+        if (story === cut) story = null;
+      };
+      src.start(Math.max(when, ctx.currentTime), leadIn(buffer, 34) + offset + late, length - late);
+    }).catch(() => {});
+  }
   function level() {
+    if (storySound[gate]) return gate === 'story:dawn' ? .077 : .23;
     return (0.125 + 0.025 * gate) * (1 - 0.4 * risk);
   }
-  function change(scene, index = 0) {
+  function change(scene, index = 0, age = 0) {
+    if (disposed) return;
+    if (scene !== gate) changeStory(scene, age);
     gate = scene;
     chapter = index;
-    if (disposed) return;
     if (!bank && !loadingBank) {
       loadingBank = true;
       cache
@@ -70,7 +108,7 @@ export function createFoley(ctx, bus, cache) {
           loadingBank = false;
         });
     }
-    if (!Number.isInteger(gate)) {
+    if (!Number.isInteger(gate) && !storySound[gate]) {
       stopRoom();
       return;
     }
@@ -174,6 +212,7 @@ export function createFoley(ctx, bus, cache) {
     },
     dispose() {
       disposed = true;
+      changeStory(null);
       stopRoom();
       for (const { src, gain } of shots) {
         fade(gain.gain, 0, ctx.currentTime, 0.024);

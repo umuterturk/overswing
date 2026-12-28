@@ -200,7 +200,7 @@ async function check(browser,base,width,height) {
     await visible('.daybreak');
     await capture('sunrise');
     await tap('.storyNext');
-    await tap('[data-cinema="dawn"] button[aria-label="Return Home"]');
+    assert.equal(await p.$('[data-cinema="dawn"]'),null,'homecoming must play only once');
     await visible('.trail.mastered');
     await tap('.trailBook');
     await tap('.chapterPick');

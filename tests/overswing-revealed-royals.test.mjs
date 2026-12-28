@@ -20,8 +20,8 @@ test('all twelve J/Q/K combinations retain their authentic red or black suits',(
 test('Scout illustration appears on discovery while hand cards keep their suits',()=>{
   const play=source('OverswingPlay.jsx');
   const journey=source('OverswingJourney.jsx');
-  const gallery=source('RevealedCards.jsx');
-  for(const jsx of [play,journey,gallery])assert.doesNotMatch(jsx,/RoyalPortrait/);
+  const burn=source('Burn.jsx');
+  for(const jsx of [play,journey,burn])assert.doesNotMatch(jsx,/RoyalPortrait/);
   assert.match(source('OverswingMarket.jsx'),/royalFace/);
   const discovery=source('../studio/Cinematic.jsx');
   assert.match(discovery,/scout\.webp/);
@@ -37,25 +37,16 @@ test('Scout illustration appears on discovery while hand cards keep their suits'
   assert.match(css,/\.oj-royal-symbol-k/);
   assert.match(css,/\.oj-royal-card/);
 });
-test('only one paid REVEAL ALL button shows sorted still-undrawn cards as mini playing cards',()=>{
-  const gallery=source('RevealedCards.jsx');
+test('Burn selects a real hand card and shows a refill count without exposing future cards',()=>{
+  const burn=source('Burn.jsx');
+  assert.match(burn,/<CardFace/);
+  assert.match(burn,/burnRefillCount\(/);
+  assert.match(burn,/\.hand\b/);
+  assert.doesNotMatch(burn,/\.deck\[|\.deck\.slice|revealedCardIds|REVEAL ALL/);
   const play=source('OverswingPlay.jsx');
-  assert.match(gallery,/function RevealedMiniCard/);
-  assert.match(gallery,/REMAINING DECK/);
-  assert.match(gallery,/remaining\.filter\(id=>paid\.has\(id\)\)\.sort\(sortDeckCards\)/);
-  assert.match(gallery,/<strong>REVEAL<\/strong>/);
-  assert.match(gallery,/revealOffer\(run\)/);
-  assert.match(gallery,/onClick=\{e=>onPurchase\?\.\(e\.currentTarget\)\}/);
-  assert.doesNotMatch(gallery,/RoyalPortrait|CARD_RANKS|history\.groups|REVEAL 3|REVEAL 8/);
-  assert.match(gallery,/os8-revealed-pip/);
-  assert.match(gallery,/os8-revealed-corner/);
-  assert.match(play,/aria-label=.*Preview remaining deck, reveal for.*deckOffer\.price/);
-  assert.match(play,/revealOffer\(journey\)/);
-  const css=source('revealedCards.css');
-  assert.match(css,/flex-wrap:wrap/);
-  assert.match(css,/justify-content:center/);
-  assert.match(css,/os8-revealed-red/);
-  assert.match(css,/os8-revealed-black/);
+  assert.match(play,/burnOffer\(journey\)/);
+  assert.match(play,/burnUsed\(journey\)/);
+  assert.match(play,/onConfirm=\{confirmBurn\}/);
 });
 test('JACKPOT and ZERO/SNAP impacts are above the flying card but below Pot fracture',()=>{
   const feedback=source('OverswingFeedback.jsx');

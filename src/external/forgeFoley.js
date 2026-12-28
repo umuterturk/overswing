@@ -29,6 +29,7 @@ export const relicThemes = Object.fromEntries(
 // sound effects. No audio graph is created before the first gesture.
 export function createFoley(ctx, bus, cache) {
   let bank,
+    burn,
     rooms,
     room,
     disposed = false,
@@ -112,6 +113,13 @@ export function createFoley(ctx, bus, cache) {
       stopRoom();
       return;
     }
+    // Warm the short mono flame when the board opens. A late decode must
+    // never replay an ignition after the card has already disappeared.
+    if (Number.isInteger(gate) && !burn) {
+      cache.get('burn').then(buffer => {
+        if (!disposed) burn = buffer;
+      }).catch(() => {});
+    }
     if (!rooms) {
       if (!loadingRooms) {
         loadingRooms = true;
@@ -166,7 +174,11 @@ export function createFoley(ctx, bus, cache) {
     }).catch(() => {});
   }
   function hit(id, at, volume = 1) {
-    if (disposed || !bank) return false;
+    if (disposed) return false;
+    if (id === 'burn') {
+      return !!burn && playClip(burn, at, leadIn(burn, .9), .9, volume);
+    }
+    if (!bank) return false;
     if (id === 'flip') id += '' + (nextFlip++ % 3);
     const clip = clips[id];
     if (!Array.isArray(clip)) return false;

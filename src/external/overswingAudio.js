@@ -36,7 +36,7 @@ export function audioCueForAction(action){
   if(action.zeroBreak||action.resetFour)return 'zero';
   return action.type;
 }
-const effectIds=new Set(['foresight','harvest','shield','discovery','forgeHit','dealCard','victory','gateRumble',
+const effectIds=new Set(['foresight','harvest','shield','burn','discovery','forgeHit','dealCard','victory','gateRumble',
   'homecoming','clockTick','clockTock','clockCatch','throneImpact']);
 export function effectForAction(action){
   if(action?.type==='wild'&&action.wildId==='shuffle')return 'shuffle';
@@ -693,7 +693,17 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     // Gesture normally unlocks audio before the game state update.
     const time=context.currentTime+.006;
     const hit=(id,delay=0,gain=1)=>foley?.hit(id,time+delay,gain);
-    if(['snap','bank','shield','summon','discovery'].includes(cue)||action.jackpotTierGained)foley?.duck(time);
+    if(['snap','bank','shield','burn','summon','discovery'].includes(cue)||action.jackpotTierGained)foley?.duck(time);
+    if(cue==='burn'||(cue==='discovery'&&action.id==='burn')){
+      const level=cue==='burn' ? .94 : .52;
+      if(!hit('burn',0,level)){
+        // Short paper strike and a broad flare for a cold decoder.
+        blast(time+.046,.095,.14*level,sfxBus,6500);
+        blast(time+.121,.44,.21*level,sfxBus,1500);
+        blast(time+.31,.21,.046*level,sfxBus,4800);
+      }
+      return;
+    }
     if(action.polarityReversed){
       if(!hit('polarity'))tone(880,time,.24,.105,'sine',sfxBus,220);
     }

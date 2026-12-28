@@ -641,7 +641,7 @@
 .os8-ability-shuffle{border-color:#966a8c}
 .os8-ability-polarity{border-color:#b36b7f}
 .os8-ability-shield{border-color:#bc8747}
-.os8-history-button{border-color:#826c51;background:linear-gradient(155deg,#40382a,#211e22)}
+.os8-ability-burn{border-color:#826c51;background:linear-gradient(155deg,#40382a,#211e22)}
 .os8-ability:disabled{opacity:.42;filter:grayscale(.6);cursor:not-allowed}
 .os8-ability:not(:disabled):focus-visible{outline:3px solid #ffdc82;outline-offset:2px}
 .os8-ability:not(:disabled):active{transform:translateY(2px)}
@@ -969,8 +969,6 @@
   font-size:clamp(14px,3.9vw,19px);line-height:1
 }
 .os8-hand .os8-card.os8-royal>small{display:none}
-/* The ability label is long; keep REVEALED readable in the four-column row. */
-.os8-ability.os8-history-button span{font-size:clamp(7px,1.95vw,10px);letter-spacing:.02em}
 @media(max-height:690px){
   .os8-hand .os8-card.os8-royal .os-royal-portrait-card{
     height:clamp(20px,4.8dvh,27px);width:23px

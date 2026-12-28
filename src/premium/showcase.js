@@ -1,5 +1,5 @@
 import {available} from '../studio/catalog.js';
-import {debugSession,journeyGateGoal} from '../external/overswingJourney.js';
+import {debugSession,journeyGateGoal,levelPreview,stepJourney} from '../external/overswingJourney.js';
 import {simulate} from '../studio/simulator.js';
 
 // Showcase takes precedence over reset links so a shared preview is always safe.
@@ -9,6 +9,17 @@ export function gameSession(search){
   const preview=debugSession('?level='+encodeURIComponent(params.get('showcase')));
   if(!preview)return null;
   const {level,progress}=preview;
+  if(level===2&&params.get('burn')==='1'){
+    // A real deal at −5 with a lone 5♥. No override to hand, deck or scoring.
+    const fixture=levelPreview('?level=2',388);
+    let run=stepJourney(fixture.run,{type:'SKIP_RELIC'});
+    for(const card of [5,'flip',12,'flip',17,27,'flip',36,30,'flip']){
+      const hand=run.encounter.engineState.deal.hand;
+      const action=card==='flip'?{type:'flip'}:{type:'steer',index:hand.indexOf(card)};
+      run=stepJourney(run,{type:'PLAY',action});
+    }
+    return {level,progress:fixture.progress,run,view:'journey',temporary:true,showcase:true};
+  }
   if(params.get('boss')==='1')
     return {level,progress,view:'map',bossLevel:level,temporary:true,showcase:true};
   if(params.get('trials')==='1'&&available(level).daily)

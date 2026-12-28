@@ -21,15 +21,17 @@ test('purchases use exactly the BANK particle flight in reverse direction',()=>{
   assert.match(component,/os8-bank-burst-label/);
   assert.match(component,/bankCoinCount/);
 });
-test('all paid actions identify their Treasury and purchase destination',()=>{
+test('paid actions show the Treasury and Burn uses the hand animation on confirmation',()=>{
   const journey=read('OverswingJourney.jsx');
   assert.match(journey,/purchaseFlightPoints\(target,document\)/);
   assert.match(journey,/launchPurchase\(target,price,'NEW RELICS','reroll'/);
   assert.match(journey,/launchPurchase\(target,journeyRetryPrice\(run\),'GATE REPLAY'/);
   assert.match(journey,/launchPurchase\(target,price,'ROYAL ACQUIRED'/);
   assert.match(journey,/launchPurchase\(target,price,'WILD \+1'/);
-  assert.match(journey,/launchPurchase\(target,offer.price,'DECK REVEALED'/);
-  for(const name of ['OverswingMarket.jsx','OverswingGateBriefing.jsx','RevealedCards.jsx']){
+  assert.match(journey,/stepJourney\(run,\{type:'BURN',index,card\}\)/);
+  assert.match(read('Burn.jsx'),/playCardBurn\(/);
+  assert.doesNotMatch(journey,/DECK REVEALED|BUY_REVEAL/);
+  for(const name of ['OverswingMarket.jsx','OverswingGateBriefing.jsx','Burn.jsx']){
     assert.match(read(name),/data-oj-treasury/);
   }
   assert.match(read('overswingJourney.css'),/oj-market-emblem/);

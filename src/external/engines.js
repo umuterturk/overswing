@@ -160,19 +160,39 @@ function clearSwing(d){
   resetMultipliers(d);
   d.swingNo++;
 }
-function refillEmptyHand(d,refillSize=d.handCap){
-  const drawn=[];
+export function handRefillCount(d,hand=d.hand,refillSize=d.handCap){
   // Preserve a single Royal across ordinary refills. Multiple held Royals
   // require choosing one to carry, rather than silently discarding another.
-  if(d.pos<d.deck.length&&!d.hand.some(id=>!isRoyal(id))&&d.hand.length<=1){
-    const limit=Math.min(d.handCap,refillSize);
-    while(d.hand.length<limit&&d.pos<d.deck.length){
-      const card=d.deck[d.pos++];
-      d.hand.push(card);drawn.push(card);
-    }
+  if(hand.length>1||hand.some(id=>!isRoyal(id)))return 0;
+  return Math.max(0,Math.min(d.deck.length-d.pos,Math.min(d.handCap,refillSize)-hand.length));
+}
+function refillEmptyHand(d,refillSize){
+  const count=handRefillCount(d,d.hand,refillSize);
+  if(!count)return [];
+  const drawn=d.deck.slice(d.pos,d.pos+count);
+  d.hand.push(...drawn);
+  d.pos+=count;
+  d.ordinaryRefills=(d.ordinaryRefills||0)+1;
+  // A Scout preview follows the draw pile when a refill consumes the top cards.
+  if(d.scoutNext!=null){
+    d.scoutNext=d.deck[d.pos]??null;
+    if(d.scoutSecond!=null)d.scoutSecond=d.deck[d.pos+1]??null;
   }
-  if(drawn.length)d.ordinaryRefills=(d.ordinaryRefills||0)+1;
   return drawn;
+}
+// Burn changes the hand without playing a move. Do not run movement, scoring,
+// relic, Shield, King or boss triggers, or advance the BANK play count.
+export function burnHandCard(s,index,card){
+  const before=s.deal;
+  if(s.status!=='playing'||clockExpired(before)||before.pos>=before.deck.length||
+     !Number.isInteger(index)||index<0||!Number.isInteger(card)||card<0||card>=40||
+     before.hand[index]!==card)return s;
+  const deal={...before,hand:before.hand.slice(),discard:[...before.discard,card]};
+  deal.hand.splice(index,1);
+  const refilled=refillEmptyHand(deal);
+  const lastAction={type:'burn',card,index,refilled};
+  return mark({...s,deal,lastAction,lastRefill:refilled},'BURN: '+label(card)+' removed.'+
+    (refilled.length?' Hand refilled.':''));
 }
 export function stepOverswing(s,a,rules={}){
   if(s.mode==='tutorial'&&!s.tutorialIntroDone&&s.status==='playing'&&a?.type==='tutorial-start'){
@@ -367,12 +387,6 @@ export function stepOverswing(s,a,rules={}){
   const exhausted=(d.curse?.id==='offering' && d.bankCount>=3) ||
     (clockExpired(d) && !d.pot.length);
   const refill=exhausted||!effective.enableHandRefill?[]:refillEmptyHand(d,effective.handRefillSize);
-  // Refill consumes the top of the ordinary deck. A Scout preview must always
-  // point at the next actual FLIP card, never a card moved into the hand.
-  if(d.scoutNext!=null&&refill.length){
-    d.scoutNext=d.pos<d.deck.length?d.deck[d.pos]:null;
-    if(d.scoutSecond!=null)d.scoutSecond=d.deck[d.pos+1]??null;
-  }
   if(n.lastAction?.type==='steer'&&royalRank(n.lastAction.card)==='J'&&!n.lastAction.snap){
     d.scoutNext=d.pos<d.deck.length?d.deck[d.pos]:null;
     if(ids.includes('jacks_lantern')){

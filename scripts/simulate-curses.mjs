@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict';
-import {seeded,signed,overswingPayout} from '../src/external/engines.js';
+import {seeded,signed,overswingPayout,overswingMultiplier} from '../src/external/engines.js';
 import {royalRank,ROYAL_PRICES,ROYAL_MARKET_LEVEL} from '../src/external/overswingRoyals.js';
 import {LAST_FLAME_RELICS as relic} from '../src/external/overswingJourneyContent.js';
 import * as J from '../src/external/overswingJourney.js';
 import {linkedRelic} from '../src/external/relicLinks.js';
 import {strategyCommand} from './strategies.mjs';
-import {revealOffer} from '../src/external/overswingReveal.js';
 import {CURSES,curseView,forecast} from '../src/external/overswingCurses.js';
 import {readFileSync} from 'node:fs';
 const sweep=process.argv[5]==='sweep';
@@ -33,7 +32,7 @@ function choose(r,rng){
  r.retryCount<retry&&J.journeyCanRetry(r)&&gold>=reserve+J.journeyRetryPrice(r)?'BUY_RETRY':'ACCEPT_DEFEAT'};
  if(J.canFinishGate(r))return {type:'FINISH_GATE'};
  if(r.phase==='choosing_relic'&&!r.trialRelic&&!r.wildRewardAvailable){
- const ids=r.offeredRelicIds;if(!ids.length)return {type:'SKIP_RELIC'};
+ const ids=r.offeredRelicIds.filter(id=>J.journeyRelicPrice(r,id)<=gold);if(!ids.length)return {type:'SKIP_RELIC'};
  const match=id=>relic[id].archetype===focus;
  if(informed&&l>=6){
    const finish=ids.find(id=>linkedRelic(id,r.relicIds)?.complete);
@@ -63,21 +62,24 @@ function choose(r,rng){
  const index=d.hand.findIndex(x=>x<40&&forecast(view,d.S,-signed(x)).crossed);
  if(index>=0)return {type:'MIRROR',index};
  }
- if(style==='Royalist'&&r.encounterIndex===2&&l>=11&&d.pos>=24&&d.scoutNext==null&&d.S&&!r.wildShieldArmed){
- const offer=revealOffer(r);
- if(offer&&gold>=offer.price+2000&&c.action?.type==='flip')return {type:'BUY_REVEAL'};
- if(r.revealPurchaseCount&&c.action?.type==='flip'){
- const left=r.revealedCardIds;
- if(left.filter(x=>forecast(view,d.S,signed(x)).snap).length>left.length*.35&&J.journeyActions(r).some(x=>x.type==='bank'))return {type:'PLAY',action:{type:'bank'}};
  }
- }
+ // Preserve the Royalist's 2,000 gold reserve. A dangerous last hand card
+ // can be burned before a blind flip, without looking at any future draws.
+ if(style==='Royalist'&&d.hand.length===1&&d.pot.length&&d.scoutNext==null&&
+    (c.action?.type==='flip'||c.action?.type==='steer')){
+   const offer=J.burnOffer(r);
+   if(offer&&gold>=offer.price+2000){
+     const card=d.hand[0],path=forecast(view,d.S,signed(card));
+     if(path.snap?!r.wildShieldArmed:overswingMultiplier(d)>1&&(path.S===0||path.resetsFour))
+       return {type:'BURN',index:0,card};
+   }
  }
  return c;
 }
 for(let i=+start;i<+start+ +N;i++){
  let p=J.EMPTY_JOURNEY_PROGRESS;
  for(let l=1;l<=30;l++){
- const m={style,i,l,opening:p.lifetimeGold,won:0,starts:0,f1:0,f2:0,f3:0,firstFail:0,gross:0,royals:0,tactics:0,fees:0,retries:0,refresh:0,reveal:0,actions:0,paid:0,unable:0,flip:0,steer:0,bank:0,summon:0,J:0,Q:0,K:0,crown:0,shield:0,shuffle:0,polarity:0,mirror:0,snaps:0,recovery:0,low:0};
+ const m={style,i,l,opening:p.lifetimeGold,won:0,starts:0,f1:0,f2:0,f3:0,firstFail:0,gross:0,royals:0,tactics:0,fees:0,retries:0,refresh:0,burnGold:0,burns:0,actions:0,paid:0,unable:0,flip:0,steer:0,bank:0,summon:0,J:0,Q:0,K:0,crown:0,shield:0,shuffle:0,polarity:0,mirror:0,snaps:0,recovery:0,low:0};
  m.peak=0;m.goals=[];m.hits={};m.bossAttempts=0;let forked=false; m.min=Infinity;const picks={},triggers={};
  for(let a=0;a<10&&!m.won;a++){
  m.starts++;
@@ -128,7 +130,8 @@ for(let i=+start;i<+start+ +N;i++){
  if(c.type==='BUY_RETRY')m.paid++;
  if(c.type==='USE_WILD')m[c.wildId]++;
  if(c.type==='MIRROR')m.mirror++;
- if(['PLAY','MIRROR','USE_WILD'].includes(c.type))m.actions++;
+ if(c.type==='BURN')m.burns++;
+ if(['PLAY','MIRROR','USE_WILD','BURN'].includes(c.type))m.actions++;
  if(r.phase==='playing'){
  const gate=r.encounterIndex;
  m.goals[gate]??=r.encounter.effectiveTarget;
@@ -158,13 +161,15 @@ for(let i=+start;i<+start+ +N;i++){
  r=n;
  }
  for(const id of r.relicIds)picks[id]=(picks[id]||0)+1;
- m.retries+=r.retryGoldSpent;m.refresh+=r.goldSpent-r.retryGoldSpent-r.revealGoldSpent;m.reveal+=r.revealGoldSpent;
+ const burnGold=J.burnGoldSpent(r);
+ m.gross+=r.bossGold||0;
+ m.retries+=r.retryGoldSpent;m.refresh+=r.goldSpent-r.retryGoldSpent-burnGold;m.burnGold+=burnGold;
  p=J.recordJourneyProgress(J.recordJourneyGold(p,r),r);
  assert.equal(p.lifetimeGold,J.journeyGoldBalance(r));assert.deepEqual(p.wildInventory,J.journeyWildBalance(r));
  m.won=+(r.phase==='won');
  }
  m.end=p.lifetimeGold;m.low=+(m.end<2000);
- assert.equal(m.end,m.opening+m.gross-m.royals-m.tactics-m.fees-m.retries-m.refresh-m.reveal);
+ assert.equal(m.end,m.opening+m.gross-m.royals-m.tactics-m.fees-m.retries-m.refresh-m.burnGold);
  if(!sweep)console.log(JSON.stringify({...m,picks,triggers}));
  if(!m.won)break;
  }

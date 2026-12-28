@@ -28,7 +28,7 @@ try {
       await page.waitForSelector('.machine[data-level="' + level + '"]');
       if (gate === 1) {
         if (level === 1) await page.waitForSelector('.fan [data-hand-card]:enabled');
-        const ability = ({2:'deck',8:'shield',12:'shuffle',17:'polarity'})[level];
+        const ability = ({2:'burn',8:'shield',12:'shuffle',17:'polarity'})[level];
         for (const id of [level >= 7 && 'summon', ability].filter(Boolean)) {
           const lesson = '.machine[data-lesson="' + id + '"]';
           const ready = lesson + ' .lessonPause[open] button[aria-disabled=false]';

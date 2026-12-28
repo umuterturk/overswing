@@ -665,7 +665,7 @@
 .os8-ability-shuffle {--panel:0 0}
 .os8-ability-polarity {--panel:100% 0}
 .os8-ability-shield {--panel:0 100%}
-.os8-history-button {--panel:100% 100%}
+.os8-ability-burn {--panel:0 100%}
 .machine.board .os8-abilities button.os8-ability::before {
   content:'';
   position:absolute;
@@ -735,7 +735,7 @@
   width:9cqw;
   rotate:18deg;
 }
-.machine.board .os8-history-button .finger {left:64%}
+.machine.board .os8-ability-burn .finger {left:64%}
 
 /* Same shade, slam, quake, heat and weld as the first Bank. Slide existing
    controls out of the way by half a slot before impact. */

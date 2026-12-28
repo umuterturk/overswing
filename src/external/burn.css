@@ -1,0 +1,142 @@
+.tactic-crest[data-kind=burn] {
+  filter:drop-shadow(0 0 2.6cqw #ff6a15aa) drop-shadow(0 .8cqw .8cqw #170902);
+}
+.burnCards {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:2.5cqw 1.9cqw;
+  margin:4.5cqw auto 3.2cqw;
+  max-width:79cqw;
+}
+.burnCards button {
+  position:relative;
+  background:linear-gradient(135deg,#fffce7,#ffe1a9);
+  color:#241509;
+  border:1px solid #ffe28b;
+  border-radius:1.55cqw;
+  box-shadow:0 .8cqw 1.5cqw #090309c9,inset 0 0 .75cqw #63330e;
+  width:17.1cqw;
+  padding:0;
+  aspect-ratio:5/7;
+  cursor:pointer;
+  transition:translate .14s ease-out;
+}
+.burnCards button:only-child {width:22cqw}
+.burnCards .cardFace {width:100%;height:100%;display:block;font-family:Patua,Georgia,serif}
+.burnCards button[aria-pressed=true] {
+  translate:0 -1.4cqw;
+  outline:.58cqw solid #ffbd37;
+  box-shadow:0 0 1.7cqw #fff588,0 0 4.4cqw #ff5b00,inset 0 -2cqw 2.9cqw #fa5807c4;
+}
+.burnPreview {color:#ffe193;font:4.9cqw/1.1 Patua,Georgia,serif}
+.burnConfirm {gap:3.2cqw}
+.machine.board .os8-abilities .os8-ability-burn::before {filter:hue-rotate(-8deg) saturate(1.18)}
+.machine.board .os8-abilities button.os8-ability-burn > .os8-ability-pixel-icon {
+  height:45%;top:2%;
+  filter:drop-shadow(0 .4cqw .35cqw #230a04) drop-shadow(0 0 .7cqw #ff762080);
+}
+@media(prefers-reduced-motion:no-preference) {
+  .machine.board[data-burning] .os8-ability-burn > svg {animation:burnPulse .74s ease-out}
+  @keyframes burnPulse {
+    24% {scale:1.14;filter:brightness(1.6) drop-shadow(0 0 1.5cqw #ff6610)}
+  }
+}
+@media (prefers-reduced-motion:reduce){.burnCards button {transition:none}}
+
+/* One-shot ignition above the brass helper plate. The same 720 ms hammer
+   strike and welded edges introduce every other ability. */
+.machine.board[data-lesson=burn]::before {
+  background:radial-gradient(ellipse 76% 54% at 50% 38%, #260a05ed, #0b0306ce 68%, #07030bb8);
+}
+.machine.board[data-lesson=burn] .lessonCaption {
+  top:50%;
+  translate:0 0;
+  width:89cqw;
+  font-size:4.9cqw;
+  padding:4cqw 6cqw;
+  background:radial-gradient(ellipse at top, #662a14f5, #210b08fc 80%);
+}
+.burnRule {
+  display:block;
+  margin:1.4cqw 0 3.2cqw;
+  font-size:4.4cqw;color:#ffd16e;
+}
+.burnEmblem {
+  display:grid;
+  justify-items:center;
+  position:absolute;
+  left:50%;
+  bottom:52%;
+  translate:-50% 0;
+  pointer-events:none;
+  isolation:isolate;
+}
+.burnEmblem .burnSeal {
+  width:min(32cqw,18dvh);
+  display:block;
+  aspect-ratio:1;
+  filter:drop-shadow(0 .9cqw .6cqw #140200) drop-shadow(0 0 2cqw #ff690960);
+}
+.burnEmblem strong {
+  display:flex;
+  margin-top:2cqw;
+  align-items:center;
+  gap:3cqw;
+  font:11cqw/1 var(--slab);
+  letter-spacing:.38cqw;
+  color:#ffdf8b;
+  text-shadow:0 .55cqw #843714,0 1cqw .8cqw #160403,0 0 3cqw #ea550466;
+}
+.burnEmblem strong::before,.burnEmblem strong::after {
+  content:'';
+  width:16cqw;
+  height:1.9cqw;
+  background:linear-gradient(90deg,#aa571400,#ffca54 73%,#fff4ac);
+  clip-path:polygon(0 45%,83% 41%,91% 0,100% 50%,91% 100%,83% 59%,0 55%);
+}
+.burnEmblem strong::after {scale:-1 1}
+.burnHalo {
+  position:absolute;
+  left:50%;top:36%;
+  translate:-50% -50%;
+  width:82cqw;
+  aspect-ratio:1;
+  background:radial-gradient(closest-side,#ffc343ae,#ff650456 36%,#ce330525 57%,transparent);
+  z-index:-1;
+}
+@media(prefers-reduced-motion:no-preference) {
+  .burnEmblem .burnSeal {animation:burnSealIn .72s cubic-bezier(.21,.72,.28,1) both}
+  .burnEmblem strong {animation:burnTitleIn .48s .23s both}
+  .burnHalo {animation:burnBloom 1.25s both}
+  .burnEmblem i {
+    position:absolute;
+    width:.65cqw;height:1.25cqw;
+    border-radius:50%;
+    background:#ffe789;
+    box-shadow:0 0 .6cqw .26cqw #ff5600,0 0 1.6cqw .2cqw #ff8d1c;
+    top:53%;left:50%;
+    animation:burnDrift var(--life) var(--delay) ease-out both;
+  }
+  @keyframes burnDrift {
+    from {opacity:0;transform:translate(calc(var(--drift)*.36),0)}
+    23% {opacity:1}
+    65% {opacity:.8}
+    to {opacity:0;transform:translate(var(--drift),var(--rise)) rotate(160deg) scale(.3)}
+  }
+  @keyframes burnSealIn {
+    0% {opacity:0;transform:translateY(38%) rotate(-22deg) scale(.32)}
+    45% {opacity:1;transform:translateY(-7%) rotate(4deg) scale(1.09);filter:brightness(1.75) drop-shadow(0 0 3cqw #ff861b)}
+    100% {opacity:1;transform:none}
+  }
+  @keyframes burnBloom {
+    from {opacity:0;scale:.2}
+    32% {opacity:1;scale:1.17}
+    66% {scale:.88}
+  }
+  @keyframes burnTitleIn {
+    from {opacity:0;translate:0 2.5cqw;letter-spacing:1.3cqw}
+  }
+  .machine.board[data-lesson=burn] .lessonCaption {animation:burnCaptionIn .28s .4s both}
+  @keyframes burnCaptionIn {from {opacity:0;translate:0 2cqw}}
+}

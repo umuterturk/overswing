@@ -131,7 +131,7 @@ test('five seconds without a move highlights only enabled game actions',()=>{
   assert.match(jsx,/document\.addEventListener\('visibilitychange',reset\)/);
   assert.match(jsx,/!document\.hidden/);
   assert.match(jsx,/s\.lastAction,s\.dealIndex,s\.seed/);
-  assert.match(jsx,/!historyOpen&&\s*!polarityPick&&queenPick===null&&!helpOpen/);
+  assert.match(jsx,/!burnOpen&&\s*!polarityPick&&queenPick===null&&!helpOpen/);
   assert.match(jsx,/\(idleHint\?' os8-idle':''\)/);
   assert.match(css,/\.os8:not\(\.os8-idle\) \.os8-actions button:not\(:disabled\)/);
   assert.match(css,/\.os8\.os8-idle \.os8-hand \.os8-card:not\(:disabled\)/);

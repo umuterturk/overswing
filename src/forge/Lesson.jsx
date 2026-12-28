@@ -1,4 +1,5 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
+import GameIcon from './GameIcon.jsx';
 import {reduced, useArrival} from './Effects.jsx';
 
 export const lessonMessages = {
@@ -6,7 +7,7 @@ export const lessonMessages = {
   draw: 'Tap Flip to draw a card from the deck.',
   factor: 'Safe Flips on the same side build your multiplier.',
   jackpot: 'Crossing zero with Flip boosts Jackpot.',
-  deck: 'Reveal the cards left in the deck.',
+  burn: 'Remove one card. Your pendulum, pot and multipliers stay put.',
   summon: 'Summon a Royal into an empty slot.',
   shield: 'Shield saves your pot and multipliers on the next snap.',
   shuffle: 'Trade your ordinary cards for a fresh hand.',
@@ -71,6 +72,20 @@ export function useOpeningLesson(step, bankReady, firstDeal, covered, sound) {
   };
 }
 
+// A brief burst of rising cinders, followed by the normal impact on the
+// helper row. The emblem lives in the modal layer, above the board shade.
+function BurnEmblem() {
+  return <span className="burnEmblem" aria-hidden="true">
+    <span className="burnHalo"/>
+    {Array.from({length:24},(_,i)=><i key={i} style={{
+      '--drift':((i*29)%47-23)+'cqw','--rise':-(12+(i*17)%25)+'cqw',
+      '--delay':(i%6)*56+'ms','--life':(860+i%7*113)+'ms',
+    }}/>)}
+    <GameIcon kind="burn" className="burnSeal"/>
+    <strong>BURN</strong>
+  </span>;
+}
+
 // Let the full-screen native dialog absorb the tap (including keyboard and
 // back-button dismissal). No tap may also play the control underneath it.
 export function LessonPause({id, stage, advance, children, message = lessonMessages[id]}) {
@@ -81,11 +96,13 @@ export function LessonPause({id, stage, advance, children, message = lessonMessa
     modal.showModal();
     return () => modal.close();
   }, []);
-  return <dialog className="lessonPause" ref={ref} aria-label={message}
+  return <dialog className="lessonPause" ref={ref} aria-label={id==='burn'?'Burn. '+message+' Burn your last card to refill.':message}
     onCancel={event => {event.preventDefault(); if (ready) advance();}}>
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
+      {id==='burn'&&<BurnEmblem/>}
       <span className="lessonCaption">
         {message}
+        {id==='burn'&&<span className="burnRule">Burn your last card to refill.</span>}
         {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>
       </span>

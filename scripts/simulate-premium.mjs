@@ -278,7 +278,7 @@ function challenges(){
 
 function economy(){
   emit('## Persistent economy\n');
-  emit('Each policy uses Warden and starts after the scripted opening. It buys early Royals when it can keep 1,500 Gold, pays for retries while affordable and restarts a failed level up to five times. Reroll users refresh once when no focused relic is offered and they can retain 1,500 Gold. Totals include failed campaigns. Each wallet median includes only runs that reached that checkpoint. No extra tactics or deck reveals are bought. Median plays counts card actions, BANK, SUMMON and tactic plays from level 2 onward for finishers, including their retries.\n');
+  emit('Each policy uses Warden and starts after the scripted opening. It buys early Royals when it can keep 1,500 Gold, pays for retries while affordable and restarts a failed level up to five times. Reroll users refresh once when no focused relic is offered and they can retain 1,500 Gold. Totals include failed campaigns. Each wallet median includes only runs that reached that checkpoint. No extra tactics or Burns are bought. Median plays counts card actions, BANK, SUMMON and tactic plays from level 2 onward for finishers, including their retries.\n');
   header('Style','Rerolls','Finishes','Mean last level reached','Mean summon fees','Mean retry spend','Mean refresh spend','Median after L12','Median final Gold','Median plays');
   for(const style of ['adaptive','swing','flip','cautious'])for(const reroll of [false,true]){
     const group=Array.from({length:n},(_,i)=>{

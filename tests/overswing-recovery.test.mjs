@@ -4,8 +4,7 @@ import {signed,rank} from '../src/external/engines.js';
 import {campaignLevel} from '../src/external/overswingCampaign.js';
 import {recoveryDeck,recoveryTier,campaignDeck} from '../src/forge/deals.js';
 import {startJourney,stepJourney,levelPreview,resetJourneyAtLevel,restoreJourneyRun,
-  journeyWildBalance,journeyRetryPrice,journeyGoldBalance} from '../src/external/overswingJourney.js';
-import {sortDeckCards} from '../src/external/overswingReveal.js';
+  burnUsed,burnOffer,burnGoldSpent,journeyWildBalance,journeyRetryPrice,journeyGoldBalance} from '../src/external/overswingJourney.js';
 
 function finish(run,win=false){
   const copy=structuredClone(run);
@@ -64,9 +63,9 @@ test('losses stay on the failed gate across restarts and clear on success',()=>{
   assert.deepEqual(resetJourneyAtLevel(again.progress,null,1,58).run.gateLosses,[0,0,0]);
 });
 
-test('late retries preserve royals, item refunds, relic and paid reveal while changing only the new attempt',()=>{
+test('late retries preserve royals, item refunds, relic and Burn usage while changing only the new attempt',()=>{
   const base=startJourney(444,50000,12,['J','Q','K'],{campaign:true,wildInventory:{shield:1}});
-  let run=stepJourney({...base,relicIds:['swing_coil']},{type:'BUY_REVEAL'});
+  let run=stepJourney({...base,relicIds:['swing_coil']},{type:'BURN',index:0,card:deal(base).hand[0]});
   for(let n=1;n<=3;n++){
     run=stepJourney(run,{type:'USE_WILD',wildId:'shield'});
     assert.equal(journeyWildBalance(run).shield,0);
@@ -78,8 +77,9 @@ test('late retries preserve royals, item refunds, relic and paid reveal while ch
     assert.equal(journeyGoldBalance(next),journeyGoldBalance(loss)-journeyRetryPrice(loss));
     assert.deepEqual(next.relicIds,['swing_coil']);
     assert.deepEqual(deal(next).royalQueue,deal(base).royalQueue);
-    assert.deepEqual(next.revealedCardIds,deal(next).deck.slice(deal(next).pos).sort(sortDeckCards));
-    assert.equal(next.revealPurchaseCount,1);
+    assert.ok(burnUsed(next));
+    assert.equal(burnGoldSpent(next),50);
+    assert.equal(burnOffer(next),null);
     if(n===1)assert.deepEqual(deal(next),deal(base));
     else assert.notDeepEqual(deal(next).deck,deal(run).deck);
     const flipped=stepJourney(next,{type:'PLAY',action:{type:'flip'}});

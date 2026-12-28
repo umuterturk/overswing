@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createDoomFire,stepDoomFire,paintDoomFire,DOOM_FIRE_PALETTE} from '../src/external/doomFire.js';
 import {cardHistory} from '../src/external/overswingHistory.js';
 import {pixelPendulumFrame,PENDULUM_FPS,PENDULUM_SNAP_MS} from '../src/external/overswingPendulum.js';
-import {newOverswing,stepOverswing,signed} from '../src/external/engines.js';
+import {newOverswing,stepOverswing,signed,burnHandCard} from '../src/external/engines.js';
 import {royalId} from '../src/external/overswingRoyals.js';
 
 const source=path=>readFileSync(new URL('../src/external/'+path,import.meta.url),'utf8');
@@ -78,6 +78,18 @@ test('history tracks real engine after BANK and after SNAP',()=>{
   assert.equal(snapHistory.states[nextCard],'out');
   assert.equal(snapHistory.states[potCard],'out');
 });
+test('Burn moves just the chosen card into the public discard, with no preview of the deck',()=>{
+  const s=newOverswing({seed:355});
+  const card=s.deal.hand[3],before=cardHistory(s.deal);
+  const after=cardHistory(burnHandCard(s,3,card).deal);
+  assert.equal(before.states[card],'hand');
+  assert.equal(after.states[card],'out');
+  assert.equal(after.unseen,before.unseen);
+  assert.equal(after.handCount,before.handCount-1);
+  assert.equal(after.revealed,before.revealed);
+  assert.deepEqual(after.groups.discard,[card]);
+  for(const id of s.deal.deck.slice(s.deal.pos))assert.equal(after.states[id],'unknown');
+});
 test('gameplay has exactly two primary actions and progressively unlocked abilities',()=>{
   const jsx=source('OverswingPlay.jsx');
   const controls=jsx.split('const actionButtons=')[1].split('const multiplierDetails=')[0];
@@ -87,22 +99,15 @@ test('gameplay has exactly two primary actions and progressively unlocked abilit
   assert.doesNotMatch(controls,/os8-steer/);
   assert.match(controls,/os8-abilities-journey/);
   assert.match(controls,/wilds\.map/);
-  assert.match(controls,/os8-history-button/);
+  assert.match(controls,/os8-ability-burn/);
   assert.ok(controls.indexOf('os8-actions-primary')<controls.indexOf('os8-abilities'));
-  assert.match(jsx,/import RevealedCards from '\.\/RevealedCards\.jsx'/);
-  assert.match(jsx,/<RevealedCards deal=\{d\}/);
-  assert.match(jsx,/Preview remaining deck, reveal for/);
-  assert.match(controls,/<span>DECK<\/span>/);
-  assert.doesNotMatch(controls,/REMAINING DECK|gridTemplateColumns/);
-  const gallery=source('RevealedCards.jsx');
-  assert.match(gallery,/REMAINING DECK/);
-  assert.match(gallery,/revealOffer\(run\)/);
-  assert.match(gallery,/className="os8-revealed-gallery"/);
-  assert.doesNotMatch(gallery,/RoyalPortrait|CARD_RANKS|os8-history-suits/);
-  const galleryCss=source('revealedCards.css');
-  assert.match(galleryCss,/aspect-ratio:0\.69/);
-  assert.match(galleryCss,/os8-revealed-red/);
-  assert.match(galleryCss,/os8-revealed-black/);
+  assert.match(controls,/ability\.visible\('burn'\)/);
+  assert.match(controls,/<AbilityIcon kind="burn"/);
+  assert.match(controls,/<span>BURN<\/span>/);
+  assert.match(controls,/burnQuote\.price/);
+  assert.match(jsx,/<BurnApproval/);
+  assert.doesNotMatch(jsx,/RevealedCards|Preview remaining deck|REMAINING DECK/);
+  assert.doesNotMatch(controls,/<span>DECK<\/span>|gridTemplateColumns/);
   const css=source('overswing.css');
   assert.match(css,/os8-actions-primary/);
   assert.match(css,/os8-abilities/);

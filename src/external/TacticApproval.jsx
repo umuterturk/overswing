@@ -1,5 +1,5 @@
 import React,{useState} from 'react';
-import {AbilityDialog} from './RevealedCards.jsx';
+import {AbilityDialog} from './AbilityDialog.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
 import GoldAmount from './GoldCoin.jsx';
 import {journeyGoldBalance,tacticOffer,journeyCanUseWild} from './overswingJourney.js';
@@ -46,7 +46,7 @@ export default function TacticApproval({id,run,bounds,pending,onClose,onConfirm}
     {offer&&<div className="tactic-note">{offer.item?
       <>Buy {offer.item.toLocaleString('en-US')} + use {offer.fee}</>:
       offer.price===0?'Challenge reward':offer.stock===1?'Uses your last charge':<>Uses 1 of {offer.stock} charges</>}</div>}
-    <button className="os8-reveal-all tactic-confirm" type="button"
+    <button className="abilityConfirm tactic-confirm" type="button"
       disabled={disabled} onClick={e=>onConfirm(id,index,e.currentTarget)}>
       {verb}{offer&&<GoldAmount value={offer.price}/>}
     </button>

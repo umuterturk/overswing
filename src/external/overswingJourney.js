@@ -8,12 +8,11 @@ import {draftPool,draftOffers} from './overswingDraft.js';
 import {recoveryDeck,recoveryTier} from '../forge/deals.js';
 import {campaignGoal,bossPenalty} from './overswingCampaign.js';
 import {openingGoal,openingDeal,openingRules,openingActions} from '../forge/opening.js';
-import {newOverswing,overswingActions,stepOverswing,overswingFinal,overswingPayout} from './engines.js';
+import {newOverswing,overswingActions,stepOverswing,overswingFinal,overswingPayout,burnHandCard,handRefillCount} from './engines.js';
 import {LAST_FLAME} from './overswingJourneyContent.js';
 import {ROYAL_NAMES,ROYAL_REWARD_LEVEL,royalCardsForLoadout,ROYAL_PRICES,royalRank} from './overswingRoyals.js';
 import {campaignLevel,campaignNextLevel,CAMPAIGN_LEVELS} from './overswingCampaign.js';
 import {WILD_IDS,wildInventory,wildBalance,shuffleWildHand} from './overswingWilds.js';
-import {revealOffer,sortDeckCards} from './overswingReveal.js';
 
 export const JOURNEY_SCHEMA=5;
 export const JOURNEY_PHASES=['playing','choosing_relic','choosing_wild','retry_offer','won','lost','abandoned'];
@@ -127,7 +126,6 @@ export function startJourney(runSeed=Date.now(),goldBalance=0,levelNumber=1,equi
     contentVersion:LAST_FLAME.version,runId:'last-flame-'+seed.toString(36),
     runSeed:seed,royalSeed,equippedRoyals:loadout,levelNumber,goldSpent:0,retryGoldSpent:0,
     goldStart:goldBalance,treasuryEvents:[],retryCount:0,
-    revealedCardIds:[],revealPurchaseCount:0,revealGoldSpent:0,
     wildInventoryStart:inventory,wildPurchases:{...options.wildPurchases},wildEvents:[],wildUsedIds:[],wildShieldArmed:false,
     wildRewardAvailable:false,wildRewardId:null,
     phase:initialShop?'choosing_relic':'playing',
@@ -201,13 +199,6 @@ export function isValidJourney(run){
     Number.isSafeInteger(run.retryGoldSpent)&&run.retryGoldSpent>=0&&
     Number.isSafeInteger(run.goldStart)&&run.goldStart>=0&&
     Array.isArray(run.treasuryEvents)&&
-    (run.revealedCardIds===undefined||
-      Array.isArray(run.revealedCardIds)&&
-      run.revealedCardIds.every(id=>Number.isInteger(id)&&id>=0&&id<52))&&
-    (run.revealPurchaseCount===undefined||
-      Number.isSafeInteger(run.revealPurchaseCount)&&run.revealPurchaseCount>=0)&&
-    (run.revealGoldSpent===undefined||
-      Number.isSafeInteger(run.revealGoldSpent)&&run.revealGoldSpent>=0)&&
     Array.isArray(run.wildEvents)&&run.wildEvents.every(e=>WILD_IDS.includes(e.wildId)&&
       (e.amount===1||e.amount===-1)&&typeof e.id==='string')&&
     WILD_IDS.every(id=>Number.isSafeInteger(run.wildInventoryStart?.[id])&&
@@ -268,6 +259,33 @@ export function journeyEarnedGold(run){
 }
 export function journeyGoldBalance(run){
   return run.goldStart+run.treasuryEvents.reduce((sum,e)=>sum+e.amount,0);
+}
+// A single ledger entry per gate doubles as the use record. Retrying keeps
+// the charge and the lock. Starting a new run or wave clears both.
+export function burnUsed(run,gate=run?.encounterIndex){
+  return !!run?.treasuryEvents?.some(e=>e.id===run.runId+'|burn:'+gate);
+}
+export function burnGoldSpent(run){
+  return run.treasuryEvents.reduce((sum,e)=>e.id?.startsWith(run.runId+'|burn:')?sum-e.amount:sum,0);
+}
+function priorBurns(run){
+  return LAST_FLAME.encounters.filter((_,i)=>i<run.encounterIndex&&burnUsed(run,i)).length;
+}
+export function burnPrice(run){
+  return 50*(1+priorBurns(run));
+}
+export function burnOffer(run){
+  if(run?.phase!=='playing'||run.opening||run.levelNumber<2||!isValidJourney(run)||burnUsed(run))return null;
+  const {status,deal}=run.encounter.engineState;
+  if(status!=='playing'||!deal||clockExpired(deal)||deal.pos>=deal.deck.length||
+     !deal.hand.some(id=>id>=0&&id<40))return null;
+  const price=burnPrice(run);
+  return {price,used:priorBurns(run),affordable:journeyGoldBalance(run)>=price};
+}
+export function burnRefillCount(run,index){
+  const d=run?.encounter?.engineState?.deal;
+  if(!Number.isInteger(index)||!(d?.hand[index]<40)||!burnOffer(run))return 0;
+  return handRefillCount(d,d.hand.filter((_,i)=>i!==index));
 }
 // Quote against the wallet before the tap. Unbanked points and pending fees
 // never affect protection. Each accepted quote stays fixed until settlement.
@@ -388,17 +406,14 @@ export function stepJourney(run,command){
     const refunds=spent.map(e=>({id:run.runId+'|wild:refund:'+
       run.encounterIndex+':'+run.retryCount+':'+e.wildId,wildId:e.wildId,amount:1}));
     const encounter=dealFor(run,run.encounterIndex);
-    const deck=encounter.engineState.deal;
     return {...run,phase:'playing',retryCount,
-      revealedCardIds:run.revealPurchaseCount?
-        deck.deck.slice(deck.pos).sort(sortDeckCards):[],
       wildEvents:[...run.wildEvents,...refunds],wildUsedIds:[],
       goldSpent:run.goldSpent+price,retryGoldSpent:run.retryGoldSpent+price,
       treasuryEvents:treasuryEvent(run,'retry:'+run.encounterIndex+':'+retryCount,-price),
       // Failed gate earnings are discarded, not counted toward Treasury or lifetime Gold.
       completedEncounters:run.completedEncounters.filter(e=>e.id!==run.encounter.encounterId),
       wildShieldArmed:false,
-      // Same Royal order, Relic and reveal entitlement each attempt.
+      // Same Royal order and Relic each attempt.
       encounter};
   }
   if(run.phase==='choosing_relic'&&run.trialRelic){
@@ -435,7 +450,6 @@ export function stepJourney(run,command){
     }
     const encounter=dealFor(run,nextIndex);
     return {...run,phase:'playing',encounterIndex:nextIndex,retryCount:0,
-      revealedCardIds:[],revealPurchaseCount:0,
       wildUsedIds:[],wildShieldArmed:false,
       relicIds:buying?[...run.relicIds,command.relicId]:run.relicIds,
       rerollCount:0,previousOffer:[],
@@ -449,15 +463,14 @@ export function stepJourney(run,command){
     if(!canFinishGate(run))return run;
     return settleGate(run);
   }
-  if(command.type==='BUY_REVEAL'){
-    const offer=revealOffer(run);
-    if(!offer||journeyGoldBalance(run)<offer.price)return run;
-    return {...trackMission(run,null,true),revealPurchaseCount:1,
-      revealedCardIds:offer.cards,
-      revealGoldSpent:(run.revealGoldSpent||0)+offer.price,
+  if(command.type==='BURN'){
+    const offer=burnOffer(run);
+    if(!offer?.affordable)return run;
+    const engineState=burnHandCard(run.encounter.engineState,command.index,command.card);
+    if(engineState===run.encounter.engineState)return run;
+    return {...trackMission(run,null,true),encounter:{...run.encounter,engineState},
       goldSpent:run.goldSpent+offer.price,
-      treasuryEvents:treasuryEvent(run,
-        'reveal:'+run.encounterIndex+':'+run.retryCount,-offer.price)};
+      treasuryEvents:treasuryEvent(run,'burn:'+run.encounterIndex,-offer.price)};
   }
   const mirror=command.type==='MIRROR'||(command.type==='USE_WILD'&&command.wildId==='mirror_shard');
   if(mirror&&(!journeyCanMirror(run)||!Number.isInteger(command.index)||
@@ -661,6 +674,11 @@ function restoreGateRelicState(run){
 export function restoreJourneyRun(value,progress=EMPTY_JOURNEY_PROGRESS){
   if(isValidJourney(value)){
     let saved=restoreGateRelicState(value);
+    // Retire the former Deck preview without touching its settled charges.
+    if('revealedCardIds' in saved||'revealPurchaseCount' in saved||'revealGoldSpent' in saved){
+      const {revealedCardIds,revealPurchaseCount,revealGoldSpent,...current}=saved;
+      saved=current;
+    }
     if(saved.opening&&saved.phase==='playing'&&saved.encounterIndex===2&&saved.encounter.effectiveTarget===450)
       saved={...saved,encounter:{...saved.encounter,effectiveTarget:openingGoal(2)}};
     if(!saved.wildPurchases&&progress?.wildPurchases)

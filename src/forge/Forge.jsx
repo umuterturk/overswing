@@ -110,6 +110,7 @@ export function ForgeBoard({
 
   campaignControls,
   covered,
+  burning,
   abilityLesson,
   welcomeHero,
   rules,
@@ -254,6 +255,7 @@ export function ForgeBoard({
     if (jackpotIntro && (locked || elapsed < 3000)) return 'JACKPOT ×' + d.jackpotFactor;
     if (ready && gate === 2 && Math.abs(d.S) >= 9) return 'AT THE LIMIT · BANK';
     if (ready || (canBank && !cleared && d.T + payout >= goal)) return 'BANK TO WIN';
+    if (last?.type === 'burn') return last.refilled.length ? 'HAND REFILLED · ×' + multiplier : 'BURNED ' + label(last.card) + ' · ×' + multiplier;
     if (last?.resetFour) return moveLabel(last.to)+' · RESET TO ×1';
     if (run.wildShieldArmed) return 'SHIELD ACTIVE';
     if (last?.shielded) return 'POT SAVED · ×' + multiplier;
@@ -329,7 +331,7 @@ export function ForgeBoard({
         (ready ? ' ready' : '') +
         (d.T >= goal && run.opening ? ' brokenGate' : '')
       }
-      ref={board} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
+      ref={board} inert={burning} data-burning={burning||undefined} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
       data-level={level}
       data-lesson={lesson.goal && !covered ? 'goal' : reveal.id || undefined}
       data-guard={canBank && rules.wardenGuard || undefined}
@@ -454,7 +456,7 @@ export function ForgeBoard({
         <div className={'prompt' + (jackpot ? ' bigHit' : '')} role="status">
           {cleared ? <GateChoice run={run} finish={finishGate} /> : prompt()}
         </div>
-        <div className="stack" ref={run.opening ? refs.discard : null}>
+        <div className="stack" ref={refs.discard}>
           {(!slots || (gate > 1 && !choosing && !teachingFlip)) && <>DECK {d.deck.length - d.pos}</>}
         </div>
       </section>

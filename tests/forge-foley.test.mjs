@@ -56,6 +56,37 @@ function graph() {
   return { ctx, starts, stops };
 }
 const flush = () => new Promise((r) => setImmediate(r));
+test('Burn plays a single gate-warmed ignition with WebKit delay compensation', async () => {
+  assert.equal(effectForAction({ type: 'burn', card: 4 }), 'burn');
+  const asset = readFileSync(new URL('../public/score/burn.mp3', import.meta.url));
+  assert.equal(asset.subarray(0, 3).toString(), 'ID3');
+  assert.ok(asset.length > 5000 && asset.length < 20000);
+  for (const delay of [0, 1105 / 24000]) {
+    const { ctx, starts, stops } = graph();
+    const burn = { duration: 0.9 + delay };
+    const loads = [];
+    const fx = createFoley(ctx, {}, {
+      get: async name => {
+        loads.push(name);
+        return name === 'burn' ? burn : { duration: 60 };
+      },
+    });
+    fx.change('menu');
+    assert.ok(!loads.includes('burn'));
+    fx.change(1);
+    assert.equal(fx.hit('burn', 1), false);
+    await flush();
+    const ignitions = () => starts.filter(s => s.node.buffer === burn);
+    assert.equal(ignitions().length, 0, 'no stale ignition on decode');
+    fx.change(2);
+    assert.equal(loads.filter(name => name === 'burn').length, 1);
+    assert.equal(fx.hit('burn', 2), true);
+    assert.deepEqual(ignitions().map(s => s.args), [[2, delay, 0.9]]);
+    fx.dispose();
+    assert.ok(stops.includes(ignitions()[0].node));
+    assert.equal(fx.hit('burn', 3), false);
+  }
+});
 test('all five rooms loop in sync, gate changes keep the same room, rapid taps have a voice limit', async () => {
   const { ctx, starts, stops } = graph();
   const effects = createFoley(

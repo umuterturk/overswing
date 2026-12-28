@@ -152,7 +152,9 @@ test('main menu and gameplay share sound controls, with explicit opt-in and pers
   assert.ok(map.includes("journey={run} fullView={fullView}"));
   assert.match(map,/sound=\{sound\}/);
   assert.match(play,/OverswingSoundControls sound=\{sound\}/);
-  assert.match(play,/const event=s\.lastAction;\s+if\(event\)sound\?\.play\(\{\.\.\.event,nearSnap:nearEdge\(bounds,event\.to\)\}\)/);
+  assert.match(play,/const event=s\.lastAction;\s+if\(event&&event.type!=='burn'\)sound\?\.play\(\{\.\.\.event,nearSnap:nearEdge\(bounds,event\.to\)\}\)/);
+  // Burn's sound starts with ignition. Do not play it again after the held frame.
+  assert.match(read('Burn.jsx'),/sound\?\.play\(\{type:'burn'\}\)/);
   assert.match(hook,/const \[musicVolume,setMusicVolumeState\]/);
   assert.match(hook,/const \[sfxVolume,setSfxVolumeState\]/);
   assert.match(hook,/const \[scene,setScene\]/);

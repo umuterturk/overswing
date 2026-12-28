@@ -104,7 +104,7 @@ try {
   deal.deck.splice(deal.pos,2,8,29);
   await load(board);
   await page.waitForSelector('.machine[data-welcome]');
-  await tap('[data-lesson=deck] .lessonPause button[aria-disabled=false]');
+  await tap('[data-lesson=burn] .lessonPause button[aria-disabled=false]');
   await tap('.os8-flip');
   await wait(1200);
   await tap('.os8-flip:enabled');

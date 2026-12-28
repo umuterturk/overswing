@@ -22,9 +22,9 @@ import {journeyCanMirror,unlockedWilds,canPreviewTactic,tacticOffer,journeyCanUs
 import {swingImpactForAction} from './overswingImpact.js';
 import DoomFire from './DoomFire.jsx';
 import GoldAmount,{GoldCoin} from './GoldCoin.jsx';
-import RevealedCards from './RevealedCards.jsx';
+import {BurnApproval, useBurnPresentation} from './Burn.jsx';
 import AbilityIcon from './OverswingAbilityIcon.jsx';
-import {revealOffer} from './overswingReveal.js';
+import {burnOffer,burnUsed} from './overswingJourney.js';
 import {qualifyingBank} from './overswingCombos.js';
 import {overswingTension} from './overswingTension.js';
 import {pixelPendulumFrame,PENDULUM_FPS,PENDULUM_REGULAR_MS,PENDULUM_SNAP_MS} from './overswingPendulum.js';
@@ -54,6 +54,7 @@ function Outcome({e}){
   if(!e)return <>Tap any hand card to <b>STEER</b>, or <b>FLIP</b> a random card.</>;
   if(e.type==='summon')return <><b>SUMMONED {name(e.card)}</b> · {e.remaining} Royals left.</>;
   if(e.type==='carry')return <><b>CARRIED {name(e.card)}</b> into the next hand.</>;
+  if(e.type==='burn')return <><b>{name(e.card)} BURNED.</b> Pot and multipliers kept.{e.refilled.length?' Hand refilled.':''}</>;
   if(e.type==='wild')return <><b>WILD SHUFFLE!</b> Refreshed {e.replaced} ordinary hand cards.</>;
   if(e.type==='bank')return <><b>{e.plain!=null?'✦ +'+e.points:<GoldAmount value={e.points} prefix="+"/>} BANKED</b>{e.taxPaid>0?<> · TAX <GoldAmount value={e.taxPaid} prefix="−"/></>:''}{e.crownBonus?' · CROWN +'+e.crownBonus+'%':''} · Hand limit {e.oldCap} → {e.newCap}. {e.dropped!=null?name(e.dropped)+' discarded. ':''}{e.refilled?.length?'Hand refilled.':''}</>;
   if(e.snap&&e.shielded)return <><b>EMBER SHIELD!</b> SNAP contained: <b>{name(e.card)}</b>. Pot and ×{e.prevMultiplier} multiplier saved.</>;
@@ -280,10 +281,14 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
-export default function OverswingPlay({s,covered=false,act,restart,onWild=null,onMirror=null,onReveal=null,purchasePending=false,abilityIntro=null,journey=null,onBack=null,fullView=false,sound=null}){
+export default function OverswingPlay({s:currentState,covered=false,act,restart,onWild=null,onMirror=null,onBurn=null,purchasePending=false,abilityIntro=null,journey:currentRun=null,onBack=null,fullView=false,sound=null}){
+  const handContainerRef=useRef(null);
+  const [burnOpen,setBurnOpen]=useState(false);
+  const {burnFrame,confirmBurn}=useBurnPresentation(currentRun,handContainerRef,onBurn,sound,setBurnOpen);
+  const journey=burnFrame||currentRun;
+  const s=burnFrame?.encounter.engineState||currentState;
   const [openFactor,setOpenFactor]=useState(null);
   const [polarityPick,setPolarityPick]=useState(false);
-  const [historyOpen,setHistoryOpen]=useState(false);
   const [helpOpen,setHelpOpen]=useState(false);
   const [idleHint,setIdleHint]=useState(false);
   const [queenPick,setQueenPick]=useState(null);
@@ -297,7 +302,7 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
   const flipButtonRef=useRef(null),summonButtonRef=useRef(null),bankButtonRef=useRef(null);
   const potTargetRef=useRef(null),potSectionRef=useRef(null);
   const meterRef=useRef(null),goldTargetRef=useRef(null);
-  const discardTargetRef=useRef(null),handContainerRef=useRef(null);
+  const discardTargetRef=useRef(null);
   const breakCard=useCardBreak(handContainerRef,s.lastAction);
   const steerSourceRef=useRef(null);
   // Bank can shift Flip to the left when a draw reaches the goal. Launch
@@ -323,7 +328,7 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
     if(s.lastAction===lastAudioAction.current)return;
     lastAudioAction.current=s.lastAction;
     const event=s.lastAction;
-    if(event)sound?.play({...event,nearSnap:nearEdge(bounds,event.to)});
+    if(event&&event.type!=='burn')sound?.play({...event,nearSnap:nearEdge(bounds,event.to)});
   },[s.lastAction]);
   useLayoutEffect(()=>{
     const action=s.lastAction;
@@ -459,7 +464,7 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
   // or with a help/choice dialog open. No recurring timers while inactive.
   useEffect(()=>{
     let timeout=null;
-    const active=s.status==='playing'&&legal.length>0&&!historyOpen&&
+    const active=s.status==='playing'&&legal.length>0&&!burnOpen&&
       !polarityPick&&queenPick===null&&!helpOpen;
     const arm=()=>{
       if(timeout!==null){window.clearTimeout(timeout);timeout=null;}
@@ -482,10 +487,10 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
       document.removeEventListener('visibilitychange',reset);
     };
   },[s.lastAction,s.dealIndex,s.seed,s.status,s.tutorialStep,s.tutorialIntroDone,
-    journey?.encounterIndex,journey?.retryCount,historyOpen,polarityPick,
+    journey?.encounterIndex,journey?.retryCount,burnOpen,polarityPick,
     queenPick,helpOpen,legal.length]);
   useEffect(()=>{setQueenPick(null);},[s.dealIndex,d.bankCount,s.status]);
-  useEffect(()=>{setHistoryOpen(false);setPolarityPick(false);},
+  useEffect(()=>{setBurnOpen(false);setPolarityPick(false);},
     [journey?.encounterIndex,journey?.retryCount,s.dealIndex]);
   const triggerWild=(wildId,index,target)=>{
     const mirror=wildId==='mirror_shard';
@@ -538,9 +543,13 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
     secondFlip!=null?'then '+name(secondFlip)+', '+sayDirection(signed(secondFlip)):null,
     flipsLeft!=null?flipsLeft+' remaining':null].filter(Boolean).join(', ');
   const deckRemaining=Math.max(0,d.deck.length-d.pos);
-  const deckOffer=revealOffer(journey);
-  const ability=useAbilityArrival(journey,abilityIntro,sound,deckOffer,
-    !!(flight||summonFlight||historyOpen||polarityPick||queenPick!==null||helpOpen||purchasePending));
+  const burnQuote=burnOffer(journey);
+  const burnState=burnUsed(journey)?'USED':!deckRemaining?'EMPTY':'LOCKED';
+  const lastMove=burnQuote?.affordable&&d.hand.length===1?forecast(bounds,d.S,signed(d.hand[0])):null;
+  const suggestBurn=lastMove&&d.pot.length>0&&!(canBank&&d.T+payout>=gateTarget)&&
+    (lastMove.snap?!shieldActive:multiplier>1&&((lastMove.S===0&&d.S!==0)||lastMove.resetsFour));
+  const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,
+    !!(covered||burnFrame||flight||summonFlight||burnOpen||polarityPick||queenPick!==null||helpOpen||purchasePending));
   const showSummon=isJourney&&journey.equippedRoyals?.length>0&&ability.showSummon;
   const scoutCue=guideScout&&!ability.summonArriving;
   const actionButtons=<div className="os8-controls">
@@ -596,7 +605,7 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
         {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAFE</em>}
       </button>
     </div>
-    {isJourney&&<div className="os8-abilities os8-abilities-journey" role="group" aria-label="Deck tools">
+    {isJourney&&<div className="os8-abilities os8-abilities-journey" role="group" aria-label="Helpers">
       {wilds.map(id=>ability.visible(id)&&<button type="button" key={id}
         data-arriving={ability.arriving(id)||undefined}
         className={'os8-ability os8-wild-action os8-ability-'+id}
@@ -610,15 +619,15 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
         <span>{id==='shuffle'?'SHUFFLE':id==='polarity'?'POLARITY':'SHIELD'}</span>
         <b>{id==='shield'&&shieldActive?'ACTIVE':journey.wildUsedIds.includes(id)?'USED':<GoldAmount value={tacticOffer(journey,id).price}/>}</b>
       </button>)}
-      {ability.visible('deck')&&<button type="button" key="deck" data-arriving={ability.arriving('deck')||undefined} ref={discardTargetRef} className="os8-ability os8-history-button"
-        onClick={()=>{ability.dismiss('deck');setHistoryOpen(true);}} aria-label={deckOffer?'Preview remaining deck, reveal for '+deckOffer.price+' Gold':'Remaining deck, '+deckRemaining+' cards'}
-        disabled={ability.arriving('deck')||(!deckOffer&&!journey.revealPurchaseCount)}>
-        <AbilityIcon kind="revealed"/>
-        {ability.cue==='deck'&&<Finger/>}
-        <span>DECK</span>
-        <b>{deckOffer?
-          <GoldAmount value={deckOffer.price}/>:
-          journey.revealPurchaseCount&&deckRemaining?'VIEW':'EMPTY'}</b>
+      {ability.visible('burn')&&<button type="button" key="burn"
+        data-arriving={ability.arriving('burn')||undefined} className="os8-ability os8-ability-burn"
+        onClick={()=>{ability.dismiss('burn');setBurnOpen(true);}}
+        aria-label={'Burn a card, '+(burnQuote?burnQuote.price+' Gold':burnState)}
+        disabled={!!burnFrame||purchasePending||ability.arriving('burn')||!burnQuote}>
+        <AbilityIcon kind="burn"/>
+        {ability.cue==='burn'&&<Finger/>}
+        <span>BURN</span>
+        <b>{burnQuote?<GoldAmount value={burnQuote.price}/>:burnState}</b>
       </button>}
     </div>}
   </div>;
@@ -686,9 +695,10 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
         {wilds.map(id=><p key={id}><b>{WILD_RULES[id].name}</b> {WILD_RULES[id].description}</p>)}
         <p>Each use costs gold. Without a charge, the price includes buying one.</p>
         <p>{journey.balance71?'Each tactic can be used once per attempt.':wilds.length===1?'Once per gate.':'Use up to two different cards per gate.'}</p></details>}
-      <details><summary>REMAINING DECK</summary>
-        <p>Spend Gold to inspect the remaining cards, sorted by rank and suit. Their draw order stays hidden. The fewer cards remain, the more a peek costs.</p>
-      </details>
+      {isJourney&&!journey.opening&&<details><summary>BURN</summary>
+        <p>Remove one ordinary card without moving the pendulum. Keep your pot and multipliers. Only burning your last ordinary card triggers a refill from the deck.</p>
+        <p>Once per gate, including retries. Each Burn in a level costs 50 more gold, starting at 50. You need at least one card left in the deck.</p>
+      </details>}
     </div>
     <button type="button" className="os8-help-return" onClick={()=>setHelpOpen(false)}>BACK TO GAME</button>
   </section>;
@@ -701,8 +711,9 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
       setCoinBurst(current=>current?.serial===serial?null:current)}/>}
     {potCrack&&<PotCrack key={potCrack.serial} crack={potCrack} onFinish={serial=>
       setPotCrack(current=>current?.serial===serial?null:current)}/>}
-    {historyOpen&&isJourney&&<RevealedCards deal={d} run={journey}
-      onPurchase={onReveal} pending={purchasePending} onClose={()=>setHistoryOpen(false)}/>}
+    {burnOpen&&burnQuote&&<BurnApproval run={journey} offer={burnQuote}
+      payout={canBank?payout:null} multiplier={multiplier} onConfirm={confirmBurn}
+      onClose={()=>setBurnOpen(false)}/>}
     {polarityPick&&isJourney&&<TacticApproval id={polarityPick} run={journey} bounds={bounds}
       pending={purchasePending} onConfirm={triggerWild} onClose={()=>setPolarityPick(false)}/>}
     {queenPick!==null&&<div className="os8-queen-overlay" role="presentation">
@@ -718,7 +729,7 @@ export default function OverswingPlay({s,covered=false,act,restart,onWild=null,o
   </>;
   if(isJourney)return <>
     <ForgeBoard
-    covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero}
+    burning={!!burnFrame} covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}

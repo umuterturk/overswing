@@ -21,13 +21,13 @@ try {
     await new Promise(r=>setTimeout(r,300));
     if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+name+'.png'});
   };
-  await page.goto(base+'?showcase=12&gate=1');
+  await page.goto(base+'?showcase=18&gate=1');
   for(const [id,width,height,stock,gold,cost] of [
-    ['shield',390,844,1,9000,200],['shuffle',360,640,0,9000,500],
-    ['polarity',320,568,0,9000,800],['shield',430,932,0,1099,1100]
+    ['shield',390,844,1,9000,150],['shuffle',360,640,0,9000,150],
+    ['polarity',320,568,0,9000,225],['shield',430,932,0,299,300]
   ]){
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:2});
-    const fixture=simulate({level:12,gate:3,gold},'gate');
+    const fixture=simulate({level:18,gate:3,gold},'gate');
     fixture.progress.wildInventory[id]=fixture.run.wildInventoryStart[id]=stock;
     await page.evaluate((f,p,r)=>{
       localStorage.setItem(p,JSON.stringify(f.progress));

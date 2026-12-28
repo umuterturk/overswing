@@ -1,6 +1,6 @@
 # Overswing — The Last Flame
 
-[Play Overswing](https://umuterturk.github.io/overswing/) · [Try the final chapter without changing your save](https://umuterturk.github.io/overswing/?showcase=30)
+[Play Overswing](https://umuterturk.github.io/overswing/) · [Preview Burn at −5 with just the 5♥](https://umuterturk.github.io/overswing/?showcase=2&burn=1) · [Try the final chapter without changing your save](https://umuterturk.github.io/overswing/?showcase=30)
 
 Your village has one live coal. Follow the pipes to the Pendulum King and bring the fire home before breakfast.
 
@@ -27,6 +27,7 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 - **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. On the map, **Continue Campaign** starts the next level directly. **Resume Campaign** returns to a paused run. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
 - **Story** begins after the first victory. Each win reveals one line. On clearing levels 1, 6, 12, 18, 24 and 30 for the first time, an illustrated scene follows the gold count. Tap Skip to leave early. The chapter book keeps the scenes and the journal. On a direct preview link, tap Replay to start the scene with sound using your saved settings. Previews leave campaign progress untouched.
 - **Heroes** unlock as the campaign advances. The Warden protects a hand slot, the Oracle scouts upcoming flips, and the Reaper rewards crossings from the edge.
+- **Burn** unlocks at level 2. Remove one ordinary card without moving the pendulum or losing your pot or multipliers. Burning the last ordinary card triggers the usual refill. You can Burn once per gate, including retries. Each use in the same level run costs 50 more gold (50, 100, 150). Skipping a gate keeps the price the same.
 - **Relics** start at level 3. A pick costs nothing and lasts through the boss. Rerolls spend earned gold. Tap your build during play for effects and charges.
 - **Codex** records relics and twelve named sets. Its Cards tab offers permanent cosmetic finishes, including First Dawn for clearing level 30.
 - **Trials** use a separate purse and inventory. Three Crowns gives you up to three moves and one Bank. In Daily Trial everyone plays the same three gates as the Warden, with a new deal at midnight UTC. Endless carries your build across waves and lets you swap one relic at six slots. Records are local to the browser.
@@ -40,6 +41,7 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 - `npm test` runs the automated game tests.
 - `npm run build` bundles the game and creates the offline cache.
 - `npm run verify` checks the release files and cache budget.
+- `CHROME_PATH=/path/to/chrome node scripts/verify-burn.mjs` checks Burn at four phone sizes against a release served on port 4173.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-story-flow.mjs` checks story timing, touch targets, the score and sound effects, skipping, unlocks, offline playback and recovery after a reload.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-trials.mjs` checks Trials on three phone sizes, including touch input, records, animation and reduced motion.

@@ -58,7 +58,7 @@ export function useBoardMotion(run, limit, source, sound, guarding) {
     const a = shield ? { type: 'wild', wildId: 'shield' } : action;
     const hero = (challenge?.heroCount || 0) > (old.challenge?.heroCount || 0);
     if(hero)audio.current?.play({type:(rites[run.heroId]||rites.warden).sound});
-    if(reduced())return;
+    if(reduced()||a.type==='burn')return;
     return playMotion(root.current, a, old.deal, deal, limit, hero&&run.heroId, source?.current);
   }, [action, armed, deal, challenge, run.encounterIndex, limit, source]);
   return root;

@@ -2,11 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newOverswing,overswingActions,stepOverswing,overswingPayout} from '../src/external/engines.js';
 import {royalCardsForLoadout,royalId,royalRank} from '../src/external/overswingRoyals.js';
-import {revealOffer,sortDeckCards} from '../src/external/overswingReveal.js';
 import {
   startJourney,stepJourney,journeySeed,journeyActions,journeyRules,
   journeyCanUseWild,journeyWildBalance,recordJourneyGold,restoreJourneyProgress,
-  EMPTY_JOURNEY_PROGRESS
+  EMPTY_JOURNEY_PROGRESS,restoreJourneyRun,journeyGoldBalance,burnOffer
 } from '../src/external/overswingJourney.js';
 
 const action=(s,kind)=>overswingActions(s).find(a=>a.type===kind);
@@ -163,24 +162,16 @@ test('Legacy v4 migration preserves settled Tactic IDs and grants already-cleare
   assert.equal(updated.lifetimeGold,12345);
 });
 
-test('A paid deck REVEALED purchase is retained after retry and never charged again',()=>{
-  let run=startJourney(989,6000,1,['J']);
-  assert.ok(revealOffer(run));
-  run=stepJourney(run,{type:'BUY_REVEAL'});
-  const originalExpense=run.revealGoldSpent;
-  assert.equal(run.revealPurchaseCount,1);
-  const engine=run.encounter.engineState;
-  run={...run,encounter:{...run.encounter,engineState:{...engine,deal:{
-    ...engine.deal,pos:engine.deal.deck.length,hand:[],pot:[0],plays:2,T:0}}}};
-  run=stepJourney(run,{type:'PLAY',action:{type:'bank'}});
-  assert.equal(run.phase,'retry_offer');
-  const retry=stepJourney(run,{type:'BUY_RETRY'});
-  assert.equal(retry.phase,'playing');
-  assert.equal(retry.revealPurchaseCount,1);
-  assert.equal(retry.revealGoldSpent,originalExpense);
-  assert.deepEqual(retry.revealedCardIds,
-    retry.encounter.engineState.deal.deck.slice(retry.encounter.engineState.deal.pos)
-      .sort(sortDeckCards));
-  assert.equal(revealOffer(retry),null);
-  assert.strictEqual(stepJourney(retry,{type:'BUY_REVEAL'}),retry);
+test('An older paid Deck save keeps its debit and starts with an unused Burn',()=>{
+  const old=startJourney(989,6000,2,['J'],{campaign:true});
+  const debit={id:old.runId+'|reveal:0:0',amount:-780,lifetimeDelta:0};
+  const saved={...old,revealedCardIds:[0,3,5],revealPurchaseCount:1,revealGoldSpent:780,
+    treasuryEvents:[debit],goldSpent:780};
+  const progress=recordJourneyGold({...EMPTY_JOURNEY_PROGRESS,lifetimeGold:6000},saved);
+  const restored=restoreJourneyRun(saved,progress);
+  assert.equal('revealedCardIds' in restored,false);
+  assert.equal(journeyGoldBalance(restored),5220);
+  assert.equal(burnOffer(restored).price,50);
+  assert.strictEqual(recordJourneyGold(progress,restored),progress);
+  assert.strictEqual(stepJourney(restored,{type:'BUY_REVEAL'}),restored);
 });

@@ -1,19 +1,22 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {reduced, useArrival} from './Effects.jsx';
-import {journeyCanUseWild, journeyGoldBalance, starterOptions} from '../external/overswingJourney.js';
+import {journeyCanUseWild, burnUsed, starterOptions} from '../external/overswingJourney.js';
 
 // OverswingPlay mounts once per gate. Snapshot eligibility so saving the
 // milestone cannot interrupt the landing animation or replay it on a retry.
-export function useAbilityArrival(run, intro, sound, offer, busy) {
+export function useAbilityArrival(run, intro, sound, suggestBurn, busy) {
   const [id] = useState(() => {
     if (!intro || run?.mode !== 'campaign' || run.opening || run.encounterIndex !== 0 ||
         run.phase !== 'playing' || run.levelNumber !== intro.frontier) return null;
-    const next = run.levelNumber === 2 ? 'deck' : starterOptions(run.levelNumber)[0];
+    // Players already past the old Deck lesson see the new tool once,
+    // at a gate with no competing tactic introduction.
+    const next = starterOptions(run.levelNumber)[0] ||
+      (run.levelNumber === 2 || intro.seen?.includes('button:deck') ? 'burn' : null);
     if (!next || intro.seen?.includes('button:' + next)) return null;
-    if (next === 'deck' ? run.revealPurchaseCount : run.wildUsedIds.includes(next)) return null;
+    if (next === 'burn' ? burnUsed(run) : run.wildUsedIds.includes(next)) return null;
     return next;
   });
-  const [welcomeHero]=useState(()=>id==='deck'&&run.heroId==='warden'&&
+  const [welcomeHero]=useState(()=>id==='burn'&&run.heroId==='warden'&&
     !intro.seen?.includes('hero:arrival')&&run.encounter.engineState.deal.plays===0);
   // A late first Royal and a tactic can arrive together. Give each its own impact.
   const [firstSummon] = useState(() => intro && run?.mode === 'campaign' &&
@@ -26,7 +29,8 @@ export function useAbilityArrival(run, intro, sound, offer, busy) {
   const {stage} = ability;
   const [dismissed, dismiss] = useState(false);
   const deal = run?.encounter.engineState.deal;
-  const useful = id === 'deck' ? offer && journeyGoldBalance(run) >= offer.price :
+  // A finger should never nudge a player to spend on their opening hand.
+  const useful = id === 'burn' ? suggestBurn :
     id && journeyCanUseWild(run, id) && (id !== 'shield' || deal.pot.length > 0);
   const cue = stage === 'done' && !busy && !dismissed && useful ? id : null;
   useEffect(() => {
@@ -52,7 +56,12 @@ function useButtonLanding(id, intro, sound, busy, welcomeHero = false) {
     const timer = setTimeout(() => enter(true), reduced() ? 0 : welcomeHero ? 1250 : 450);
     return () => clearTimeout(timer);
   }, [id, entered, busy, welcomeHero]);
+  const audio = useRef(sound);
+  audio.current = sound;
   const stage = useArrival(entered, sound);
+  useEffect(() => {
+    if (entered && id === 'burn') audio.current?.play({type:'discovery',id:'burn'});
+  }, [entered, id]);
   if (!id || seen) return {stage:'done'};
   if (!entered) return {stage:'waiting'};
   const advance = () => {

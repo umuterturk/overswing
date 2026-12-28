@@ -33,7 +33,7 @@ import OverswingEnemyIntro from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
-import {revealOffer} from './overswingReveal.js';
+import {burnGoldSpent} from './overswingJourney.js';
 import useOverswingSound from './useOverswingSound.js';
 import OverswingSoundControls from './OverswingSoundControls.jsx';
 import {potCrackForAction} from './overswingFeedback.js';
@@ -102,7 +102,7 @@ function Recap({run,onMenu,onReplay}){
         <span>{row.coin!=null?'✦ '+row.finalScore:<GoldAmount value={row.finalScore}/>} / {row.target}</span>
       </div>)}
     </div>
-    {run.goldSpent>0&&<small>REVEALS {run.revealGoldSpent||0} · RETRIES {run.retryGoldSpent} · REROLLS {run.goldSpent-run.retryGoldSpent-(run.revealGoldSpent||0)}</small>}
+    {run.goldSpent>0&&<small>BURNS {burnGoldSpent(run)} · RETRIES {run.retryGoldSpent} · OTHER {run.goldSpent-run.retryGoldSpent-burnGoldSpent(run)}</small>}
     <small>NET GOLD · AFTER FEES AND PURCHASES</small>
     {run.bossGold>0&&<small>BOSS REWARD +{run.bossGold} GOLD</small>}
     <h2><GoldAmount value={journeyRunScore(run)} size="lg"/></h2>
@@ -377,12 +377,12 @@ function Campaign({fullView,debug,simulation,reset}){
       return stepJourney(current,{type:'USE_WILD',wildId,index});
     }));
   };
-  const purchaseReveal=target=>{
-    if(run?.phase!=='playing')return;
-    const offer=revealOffer(run);
-    if(!offer||journeyGoldBalance(run)<offer.price)return;
-    launchPurchase(target,offer.price,'DECK REVEALED','reveal',
-      ()=>setRun(current=>current?stepJourney(current,{type:'BUY_REVEAL'}):current));
+  const useBurn=(index,card)=>{
+    if(purchaseLock.current)return false;
+    const next=stepJourney(run,{type:'BURN',index,card});
+    if(next===run)return false;
+    setRun(next);
+    return true;
   };
   const claimWild=wildId=>{
     sound.unlock();
@@ -570,7 +570,7 @@ function Campaign({fullView,debug,simulation,reset}){
     return <div className="oj-shell oj-playing">
     <OverswingPlay covered={entering} key={run.encounterIndex} s={run.encounter.engineState} act={play} onWild={useWild}
       onMirror={index=>setRun(current=>stepJourney(current,{type:'MIRROR',index}))}
-      onReveal={purchaseReveal} purchasePending={!!pendingPurchase}
+      onBurn={useBurn} purchasePending={!!pendingPurchase}
       abilityIntro={{frontier,seen:progress.seenScenes,remember}}
       journey={run} fullView={fullView} onBack={()=>askExit()}
       sound={sound}/>

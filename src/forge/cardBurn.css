@@ -1,0 +1,23 @@
+.cardBurn {
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.cardBurnPaper {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.cardBurn canvas {
+  position: absolute;
+  top: -150%;
+  left: -100%;
+  width: 300%;
+  height: 300%;
+}

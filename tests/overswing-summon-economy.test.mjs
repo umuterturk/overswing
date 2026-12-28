@@ -63,10 +63,10 @@ test('low balance protects all summons and a later purchase never changes a prio
     const run=summon(summon(summon(start(balance),0),0),0);
     assert.equal(run.encounter.summonFee,0);
   }
-  const run=summon(summon(start(2400),0),75);
-  const peek=stepJourney(run,{type:'BUY_REVEAL'});
-  assert.ok(journeyGoldBalance(peek)<2000);
-  assert.equal(summon(peek,0).encounter.summonFee,75);
+  const run=summon(summon(start(2049),0),75);
+  const burned=stepJourney(run,{type:'BURN',index:0,card:run.encounter.engineState.deal.hand[0]});
+  assert.equal(journeyGoldBalance(burned),1999);
+  assert.equal(summon(burned,0).encounter.summonFee,75);
 });
 
 test('a failed gate discards pending fees and a retry starts with a free summon',()=>{

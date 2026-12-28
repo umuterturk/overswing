@@ -67,10 +67,10 @@ try {
   await page.waitForSelector('.board .holding [data-hand-card]:enabled');
   assert.deepEqual(await controls(),[]);
   for (const [level,id,labels] of [
-    [2,'deck',['DECK']],
-    [8,'shield',['SHIELD','DECK']],
-    [12,'shuffle',['SHUFFLE','SHIELD','DECK']],
-    [17,'polarity',['SHUFFLE','POLARITY','SHIELD','DECK']],
+    [2,'burn',['BURN']],
+    [8,'shield',['SHIELD','BURN']],
+    [12,'shuffle',['SHUFFLE','SHIELD','BURN']],
+    [17,'polarity',['SHUFFLE','POLARITY','SHIELD','BURN']],
   ]) {
     const fixture=simulate({level,gate:1,gold:9000},'gate');
     await page.evaluate((f,p,r)=>{
@@ -96,8 +96,8 @@ try {
     });
     assert.deepEqual(geometry,{centered:true,slots:true,touchable:true});
     await capture(id);
-    if(id==='deck'){
-      await page.tap('.os8-history-button');
+    if(id==='burn'){
+      await page.tap('.os8-ability-burn');
       await page.waitForSelector('.os8-revealed-dialog');
       await page.tap('.os8-history-close');
       assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).goldSpent,run),0);
@@ -141,7 +141,7 @@ try {
   // Reduced motion skips the flight, but each lesson waits for its own tap.
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'reduce'}]);
   await page.setViewport({width:320,height:568,isMobile:true,hasTouch:true});
-  for(const [level,id] of [[2,'deck'],[8,'shield'],[12,'shuffle'],[17,'polarity']]){
+  for(const [level,id] of [[2,'burn'],[8,'shield'],[12,'shuffle'],[17,'polarity']]){
     const fixture=simulate({level,gate:1,gold:0,royals:level===8?['J']:[]},'gate');
     fixture.run.wildInventoryStart={shield:0,shuffle:0,polarity:0};
     await page.evaluate((f,p,r)=>{

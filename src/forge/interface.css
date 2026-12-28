@@ -27,7 +27,7 @@
 }
 .forge.trail,
 .forge.marketHall,
-.forge.hall:is(.heroes, .trials, .codex) {
+.forge.hall:is(.heroes, .codex) {
   background:
     linear-gradient(#100a11f5, #24131acc 37%, #100c14f2 80%, #08060b),
     url(./forge.webp) center/cover;
@@ -189,7 +189,6 @@
 .hall .heroBio h2,
 .relicPage h2,
 .relicPage small,
-.hall .hallTrials small,
 .finishes .finishBalance,
 .finishes .finishBalance small,
 .hall .finishGrid b,
@@ -208,19 +207,6 @@
 .heroBio {
   border-block: 1px solid #b87a394f;
   background: linear-gradient(90deg, transparent, #100a11cd 25% 75%, transparent);
-}
-.hall .hallTrials b {
-  font: 7.5cqw/1.1 var(--hall-type);
-}
-.hall .hallTrials small {
-  font-size: 3.6cqw;
-}
-.forge.hall .hallTrials button {
-  border: 1px solid var(--brass);
-  box-shadow: var(--bevel);
-}
-.forge.hall .hallTrials button:after {
-  background: linear-gradient(transparent 14%, #0b0710ed 68%, #090610);
 }
 .hall .hallTabs button {
   font: 4.25cqw/1 var(--hall-type);

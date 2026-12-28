@@ -15,19 +15,6 @@ import './threeCrowns.css';
 const numerals = ['I', 'II', 'III'];
 const fmt = value => value.toLocaleString('en-US');
 
-export function CrownTrial({onClick}){
-  const index = crownOfDay();
-  const best = crownBest(index);
-  return <button className="crownTrial" onClick={onClick}>
-    <GameIcon kind="eternal_crown"/>
-    <span>
-      <small>TODAY · DEAL {numerals[index]}{best ? ' · BEST ' + fmt(best) : ''}</small>
-      <b>THREE CROWNS</b>
-    </span>
-    <span>›</span>
-  </button>;
-}
-
 // Reuse the face artwork so dark suits stay legible against the brass controls.
 function CardLabel({id}){
   return <span className="crownLabel" aria-label={label(id)}>
@@ -49,7 +36,7 @@ function Charge({index, deal}){
   </div>;
 }
 
-export default function ThreeCrowns({sound,onClose}){
+export default function ThreeCrowns({sound,onClose,temporary}){
   const [today] = useState(crownOfDay);
   const [history, setHistory] = useState(() => [startCrown(today)]);
   const [records, setRecords] = useState(() => crowns.map((_,i) => crownBest(i)));
@@ -82,7 +69,7 @@ export default function ThreeCrowns({sound,onClose}){
     sound?.unlock();
     sound?.play(after.run.encounter.engineState.lastAction);
     if(after.result === 'win'){
-      const best = crownBest(index, crownScore(after));
+      const best = temporary ? crownScore(after) : crownBest(index, crownScore(after));
       setRecords(records.map((old,i) => i === index ? Math.max(old,best) : old));
       sound?.play({type:'clear'});
     }

@@ -12,7 +12,7 @@ import {builds,lore,masteryChapters} from './codex.js';
 import './codex.css';
 import './hall.css';
 import Finishes from './Finishes.jsx';
-import ThreeCrowns,{CrownTrial} from './ThreeCrowns.jsx';
+import Trials from './Trials.jsx';
 
 const fmt=value=>(value||0).toLocaleString('en-US');
 const relics=LAST_FLAME.relics;
@@ -47,24 +47,6 @@ function Heroes({profile,frontier,onSelect}){
     </button>
   </>;
 }
-function Trials({profile,onStart,frontier}){
-  const today=new Date().toISOString().slice(0,10);
-  const best=profile.dailyBest?.date===today?fmt(profile.dailyBest.score):'—';
-  return <div className="hallTrials">
-    <button onClick={()=>onStart('daily')}>
-      <small>BEST {best} · {today} UTC</small>
-      <b>DAILY TRIAL</b>
-      <p>Three gates as the Warden. Everyone gets the same deal. Try again for a higher score.</p>
-    </button>
-    {available(frontier).endless&&<button onClick={()=>onStart('endless')}>
-      <small>BEST {fmt(profile.endlessBest)} · {fmt(profile.endlessGates)} GATES</small>
-      <b>ENDLESS</b>
-      <p>Enter as the {heroFor(profile.heroId||'warden').name}. Carry six relics through ever harder waves. How far can you go?</p>
-    </button>}
-    <p>{available(frontier).endless?'Daily & Endless':'Daily'} · 1,500 gold, three Royals and one of each Wild. Spending lowers your score. Campaign gold stays safe.</p>
-  </div>;
-}
-
 function Mastery({marks}){
   const moves={warden:'Guard',oracle:'FLIP',reaper:'6+'};
   return <aside className="heroMarks" aria-label="Hero mastery">
@@ -144,17 +126,14 @@ function Codex({profile,onChange,locked,frontier}){
   </>;
 }
 
-export default function Hall({view,profile,frontier,onChange,locked,onSelect,onStart,onClose,sound}){
-  const [puzzle,setPuzzle]=useState(false);
-  if(view==='trials'&&puzzle)return <ThreeCrowns sound={sound} onClose={()=>setPuzzle(false)}/>;
+export default function Hall({view,profile,frontier,onChange,locked,onSelect,onStart,onClose,sound,temporary}){
+  if(view==='trials')return <Trials {...{profile,frontier,onStart,onClose,sound,temporary}}/>;
   return <main className={'forge hall '+view}>
     <div className="hallTitle">
       <button aria-label="Back to map" onClick={onClose}>‹</button>
-      <h1><Insignia kind={view}/>{{heroes:'HEROES',trials:'TRIALS',codex:'CODEX'}[view]}</h1>
+      <h1><Insignia kind={view}/>{{heroes:'HEROES',codex:'CODEX'}[view]}</h1>
     </div>
     {view==='heroes'&&<Heroes profile={profile} frontier={frontier} onSelect={onSelect}/>}
-    {view==='trials'&&<CrownTrial onClick={()=>setPuzzle(true)}/>}
-    {view==='trials'&&<Trials frontier={frontier} profile={profile} onStart={onStart}/>}
     {view==='codex'&&<Codex frontier={frontier} profile={profile} onChange={onChange} locked={locked}/>}
   </main>;
 }

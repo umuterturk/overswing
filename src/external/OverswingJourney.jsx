@@ -511,7 +511,7 @@ function Campaign({fullView,debug,simulation,reset}){
   if(scene)return null;
   if(passing && (run?.phase==='playing' || (!bankTransition && run?.encounter?.pairedOpening && run.phase==='choosing_relic')))return <GatePassage level={run.levelNumber}
     gate={run.encounterIndex+1} sound={sound} onFinish={()=>setPassing(false)}/>;
-  if(['codex','heroes','trials'].includes(view))return <Hall sound={sound} view={view} profile={progress}
+  if(['codex','heroes','trials'].includes(view))return <Hall sound={sound} temporary={preview?.temporary} view={view} profile={progress}
     frontier={frontier} locked={activeJourney} onChange={setProgress} onClose={()=>setView('map')} onStart={enterChallenge}
     onSelect={id=>{
       if(activeJourney)return;

@@ -13,6 +13,7 @@ Flip a hidden card or steer with one from your hand. Cross zero to build a multi
 | Game | [Play](https://umuterturk.github.io/overswing/) · [Play with DEV enabled](https://umuterturk.github.io/overswing/?debug=1) |
 | First play | [Replay all three opening gates without changing your save](https://umuterturk.github.io/overswing/?opening=1) |
 | Boss cards | [Cinder Wraith](https://umuterturk.github.io/overswing/?showcase=2&boss=1) · [The Ringer](https://umuterturk.github.io/overswing/?showcase=15&boss=1) · [Red Usurper](https://umuterturk.github.io/overswing/?showcase=29&boss=1) · [Pendulum King](https://umuterturk.github.io/overswing/?showcase=30&boss=1) |
+| Trials | [Two modes at Level 13](https://umuterturk.github.io/overswing/?showcase=13&trials=1) · [All three modes](https://umuterturk.github.io/overswing/?showcase=29&trials=1) |
 | Story previews | [Prologue](https://umuterturk.github.io/overswing/?story=1) · [Two loaves](https://umuterturk.github.io/overswing/?story=6) · [The first thief](https://umuterturk.github.io/overswing/?story=12) · [A knock from home](https://umuterturk.github.io/overswing/?story=18) · [The counterweight](https://umuterturk.github.io/overswing/?story=24) · [One last swing and Breakfast](https://umuterturk.github.io/overswing/?story=30) |
 | Developer Studio | [Animation gallery](https://umuterturk.github.io/overswing/?debug=animations) · [Progression simulator](https://umuterturk.github.io/overswing/?debug=progression) |
 | Heroes | [Warden](https://umuterturk.github.io/overswing/?debug=animations&play=warden) · [Oracle](https://umuterturk.github.io/overswing/?debug=animations&play=oracle) · [Reaper](https://umuterturk.github.io/overswing/?debug=animations&play=reaper) |
@@ -28,7 +29,7 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 - **Heroes** unlock as the campaign advances. The Warden protects a hand slot, the Oracle scouts upcoming flips, and the Reaper rewards crossings from the edge.
 - **Relics** start at level 3. A pick costs nothing and lasts through the boss. Rerolls spend earned gold. Tap your build during play for effects and charges.
 - **Codex** records relics and twelve named sets. Its Cards tab offers permanent cosmetic finishes, including First Dawn for clearing level 30.
-- **Trials** use a separate purse and inventory. The UTC daily deal is shared and repeatable. Endless carries your build across waves and lets you swap one relic at six slots. Records are local to the browser.
+- **Trials** use a separate purse and inventory. Three Crowns gives you up to three moves and one Bank. In Daily Trial everyone plays the same three gates as the Warden, with a new deal at midnight UTC. Endless carries your build across waves and lets you swap one relic at six slots. Records are local to the browser.
 
 The game runs in portrait mode and works offline after the first complete load and service worker installation. Your saves and unlocks stay in this browser. Clearing site data removes them. There are no ads or real-money transactions.
 
@@ -41,6 +42,7 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 - `npm run verify` checks the release files and cache budget.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-story-flow.mjs` checks story timing, touch targets, the score and sound effects, skipping, unlocks, offline playback and recovery after a reload.
+- `CHROME_PATH=/path/to/chrome node scripts/verify-trials.mjs` checks Trials on three phone sizes, including touch input, records, animation and reduced motion.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-boss-cards.mjs` checks all 30 boss cards at three phone sizes, including offline access, hero fees, replay and paused runs.
 - `node scripts/simulate-premium.mjs 96 27001` reproduces the [balance report](docs/premium-balance.md). Bot outcomes are simulation results. Prices for cosmetic finishes are excluded from the model.
 

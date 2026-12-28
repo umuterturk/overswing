@@ -31,3 +31,15 @@ test('showcase never commits a level jump and normal debug resets still work',()
   assert.equal(gameSession('?showcase=31&level=5'),null);
   assert.equal(gameSession(''),null);
 });
+
+test('Trials preview respects the unlock and leaves the saved campaign alone',()=>{
+  assert.equal(gameSession('?trials=1'),null);
+  assert.equal(gameSession('?showcase=12&trials=1').view,'map');
+  for(const level of [13,19,29]){
+    const session=gameSession('?showcase='+level+'&trials=1&level=1');
+    assert.equal(session.level,level);
+    assert.equal(session.view,'trials');
+    assert.equal(session.temporary,true);
+    assert.equal(session.showcase,true);
+  }
+});

@@ -1,0 +1,247 @@
+/* Text-free 852 x 1846 painting. The three 430px panels flex independently
+   of the cathedral ceiling and floor so the type and controls stay live. */
+.forge.hall.trials {
+  container-type: size;
+  padding: 0;
+  gap: 0;
+  background: #080711;
+  color: #ffedc0;
+}
+.trials .hallTitle, .trials .trialSafety {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.trials .hallTitle::before, .trialArt, .trialSafety::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url(./trials.webp);
+  background-repeat: no-repeat;
+  background-size: 100% calc(100% * 1846 / var(--slice));
+  background-position: center calc(100% * var(--y) / (1846 - var(--slice)));
+  pointer-events: none;
+}
+.trials .hallTitle::before {
+  --slice: 286;
+  --y: 0;
+  height: calc(100cqw * 286 / 852);
+  z-index: -1;
+}
+.trials .hallTitle {
+  display: block;
+  flex: 0 0 clamp(26cqw, 40cqh - 52cqw, 33.57cqw);
+}
+.forge.trials .hallTitle h1 {
+  margin: 15cqw auto 0;
+  gap: 3cqw;
+  font: bold 7.35cqw/1 "Times New Roman", Georgia, serif;
+  letter-spacing: .36cqw;
+  color: #ffdda1;
+  text-shadow: 0 .32cqw #884719, 0 .55cqw .9cqw #000;
+}
+.trials .hallTitle h1::before, .trials .hallTitle h1::after,
+.trialRule::before, .trialRule::after {
+  content: '';
+  width: 12cqw;
+  height: max(1px,.2cqw);
+  background: linear-gradient(90deg,transparent,#df9d42 30%,#ffdf83);
+}
+.trials .hallTitle h1::after, .trialRule::after { scale: -1 1 }
+.trialRule {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4.5cqw;
+  height: 2.4cqw;
+  width: 26cqw;
+  margin: .8cqw auto 0;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M8 2 14 8 8 14 2 8Z' stroke='%23ffd674' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+}
+.trialRule::before, .trialRule::after { flex: 1 }
+.forge.trials .hallTitle button, .forge.trials .hallTitle .os-sound-controls {
+  position: absolute;
+  top: 8.7cqw;
+  translate: 0 -50%;
+  width: max(44px,12cqw);
+  height: max(44px,12cqw);
+  border: none;
+  background: none;
+  box-shadow: none;
+  display: grid;
+  place-items: center;
+}
+.forge.trials .hallTitle > button { left: 8cqw; translate: -50% -50% }
+.forge.trials .hallTitle .os-sound-controls { right: max(22px,6.5cqw); translate: 50% -50% }
+.forge.trials .os-sound-controls button.os-audio-settings-trigger {
+  opacity: 1;
+  position: static;
+  translate: none;
+  display: flex;
+  background: none;
+  border: 0;
+  box-shadow: none;
+}
+.forge.trials .os-sound-controls button.os-audio-settings-trigger .insignia {
+  width: 6.65cqw;
+  mask-image: radial-gradient(circle,black 48%,transparent 71%);
+}
+.trials .os-audio-settings-trigger span { display: none }
+.trialModes {
+  display: grid;
+  grid-template-rows: repeat(3,minmax(0,1fr));
+  flex: 1;
+  min-height: 0;
+}
+.trials .hallTrials {
+  grid-row: 2 / -1;
+  display: grid;
+  grid-auto-rows: minmax(0,1fr);
+}
+.trials:has([data-count="2"]) .hallTitle { flex-basis: 33.57cqw }
+.trials:has([data-count="2"]) .trialSafety { flex-basis: 31.69cqw }
+.trials:has([data-count="2"]) .trialSafety::before { mask-image: linear-gradient(transparent, #000 30%) }
+.trialModes[data-count="2"] {
+  grid-template-rows: repeat(2,min(55cqw,49%));
+  align-content: space-evenly;
+  background: radial-gradient(ellipse,#38152e,transparent 73%);
+}
+.trials:has([data-count="2"]) .hallTitle::before {
+  mask-image: linear-gradient(#000 69%,transparent);
+}
+@container (min-aspect-ratio: 10/21) {
+  .trials .hallTitle::before { mask-image: linear-gradient(#000 60%,transparent 77%) }
+}
+.crownTrial .trialArt { mask-image: linear-gradient(transparent 1.9%, #000 2.5%) }
+.forge.trials .trialMode {
+  display: block;
+  position: relative;
+  isolation: isolate;
+  text-align: left;
+  min-height: 0;
+  background: #080711;
+  overflow: hidden;
+  touch-action: manipulation;
+  transition: filter .17s ease;
+}
+.trialMode.crownTrial { --y: 286 }
+.trialMode.daily { --y: 716 }
+.trialMode.endless { --y: 1146 }
+.trialArt {
+  --slice: 430;
+  isolation: isolate;
+}
+.trialArt canvas {
+  position: absolute;
+  right: 0;
+  width: 64%;
+  top: 0;
+  height: 100%;
+  mix-blend-mode: screen;
+}
+.trialCopy, .trialRecord {
+  position: absolute;
+  left: 5.7%;
+  white-space: nowrap;
+  text-shadow: 0 .25cqw .55cqw #000, 0 0 1cqw #06030c, 0 0 2cqw #080411;
+  pointer-events: none;
+}
+.trialCopy {
+  top: 16.6%;
+  bottom: 32%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.trialCategory {
+  align-self: start;
+  color: #ffd377;
+  font: bold max(10px,3.25cqw)/1.08 Georgia,serif;
+  letter-spacing: .83cqw;
+  padding-left: .36cqw;
+}
+.trialCategory .trialRule {
+  width: 100%;
+  height: 1.9cqw;
+  gap: 3.7cqw;
+  margin: .62cqw 0 0 -.36cqw;
+}
+.trialCopy b {
+  font: bold 6.6cqw/1 "Times New Roman", Georgia,serif;
+  color: #fff0be;
+  letter-spacing: -.08cqw;
+  transform-origin: left;
+  text-shadow: 0 .24cqw #713d1c, 0 .45cqw 1.1cqw #000, 0 0 2cqw #190905;
+}
+.crownTrial .trialCopy b { transform: scaleX(.84) }
+.daily .trialCopy b { transform: scaleX(.9) }
+.trialBrief {
+  font: 500 max(12px,3.52cqw)/1.2 var(--hall-text);
+  color: #fff0c9;
+  letter-spacing: -.035cqw;
+}
+.trialRecord, .trials .trialSafety {
+  display: flex;
+  align-items: center;
+  gap: 1.45cqw;
+  font: bold max(11px,3.51cqw)/1.16 Georgia,serif;
+  color: #ffda85;
+  text-shadow: 0 1px 2px #000, 0 0 1cqw #000;
+}
+.trialRecord { top: 80%; translate: 0 -50%; white-space: pre }
+.trialGold {
+  width: 5cqw;
+  height: 5cqw;
+  filter: drop-shadow(0 .3cqw .36cqw #070306);
+}
+.trialArrow {
+  width: 7.8cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg,#3a2114,#10070a 75%) padding-box,
+    linear-gradient(140deg,#a44f11,#ffe590 22%,#d7882a 60%,#80360b) border-box;
+  border: max(1.2px,.35cqw) solid transparent;
+  box-shadow: inset 0 0 0 .36cqw #1a0805, inset 0 0 0 .46cqw #854e18, 0 .35cqw .6cqw #07030a;
+}
+.trialArrow::after {
+  content: '';
+  width: 25%;
+  height: 25%;
+  border: solid #ffdc7b;
+  border-width: .63cqw .63cqw 0 0;
+  border-radius: .32cqw;
+  transform: translateX(-18%) rotate(45deg);
+  filter: drop-shadow(.12cqw .12cqw #7f3305);
+}
+.trialMode .trialArrow { position: absolute; right: 2.9%; top: 50%; translate: 0 -50% }
+.hallTitle .trialArrow { width: 8.65cqw; rotate: 180deg }
+.trials .trialSafety {
+  flex: 0 0 clamp(14cqw, 60cqh - 99cqw, 31.69cqw);
+  justify-content: center;
+  gap: 2.7cqw;
+  color: #ffdf9f;
+  font-size: 3.86cqw;
+  padding-bottom: clamp(0cqw, 60cqh - 121cqw, 6cqw);
+}
+.trialSafety::before {
+  --slice: 270;
+  --y: 1576;
+  height: 31.69cqw;
+  z-index: -1;
+}
+.trialSafety .trialGold { width: 9cqw; height: 9cqw }
+@media (hover:hover) {
+  .forge.trials .trialMode:hover { filter: brightness(1.1) }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .trialMode { animation: trialEnter .45s ease-out backwards }
+  .trialMode.daily { animation-delay: 75ms }
+  .trialMode.endless { animation-delay: 150ms }
+  .trialMode .trialArrow { transition: transform .16s }
+  .trialMode:active .trialArrow { transform: scale(.9) translateX(8%) }
+}
+@keyframes trialEnter {
+  from { opacity: 0; transform: translateY(2cqw) }
+}

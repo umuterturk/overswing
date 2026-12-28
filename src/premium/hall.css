@@ -38,13 +38,7 @@
 .hallCompany small{margin:1cqw 0 3cqw;font-size:4cqw}
 .heroBio,.relicPage{display:grid;gap:3cqw;padding:4cqw;align-content:center;animation:hallAppear .3s ease-out}
 .heroBio{background:linear-gradient(90deg,transparent,#12070cdf 20% 80%,transparent);min-height:44cqw}
-.hallTrials{flex:1;display:flex;flex-direction:column;gap:4cqw}
-.forge .hallTrials button{display:flex;flex:1;flex-direction:column;justify-content:flex-end;align-items:start;text-align:left;gap:1.3cqw;position:relative;isolation:isolate;overflow:hidden;border:3px ridge #b67543;padding:5cqw;background:#150408;border-radius:2cqw}
-.forge .hallTrials button:before{content:'';position:absolute;inset:0;background:url(chapters.webp) 100% 0%/300% auto no-repeat;z-index:-2;transition:transform 1s}
-.forge .hallTrials button:nth-child(2):before{background-position:0% 100%}
-.forge .hallTrials button:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 6%,#090207d9 61%,#13030b);z-index:-1}
-.hallTrials b{font:10cqw/.94 Forge;color:#fff0c8}
-.hallTrials>p,.hallShelf p,.buildList>p{font-size:3.55cqw;color:#f5c7a0}
+.hallShelf p,.buildList>p{font-size:3.55cqw;color:#f5c7a0}
 .hallTabs{display:flex;gap:1.4cqw}
 .forge .hallTabs button{flex:1;font:5.2cqw/1 Forge;padding:3cqw 0;border:2px ridge #82472c;background:#210710}
 .forge .hallTabs [aria-pressed=true]{border-color:#ffc165;background:#762917}
@@ -84,8 +78,6 @@
 .hallCompany button[aria-pressed=true]{flex:1.6}
 .hall .hallCompany b{font-size:4.9cqw}
 .hall .hallCompany small{font-size:3.7cqw}
-.forge.hall .hallTrials button{background-color:#120710}
-.hallTrials button:after{background:linear-gradient(transparent 0%,#090207c9 45%,#100408)}
 .hall .hallShelf .sealed{background:#150710e8;border-color:#77422f}
 .hallShelf .sealed svg{filter:saturate(.25) brightness(.68)}
 .hallShelf section{background:#10020877;margin-bottom:.6cqw}
@@ -171,13 +163,6 @@
 .hall .hallCompany small{font-size:4.25cqw}
 .hallCompany button[aria-pressed=true]{flex:1.88}
 .hallCompany .hallPortrait:before{width:max(100%,46cqw);background-size:300% auto;background-repeat:no-repeat}
-.forge .hallTrials button:before{
- inset:0 0 auto;aspect-ratio:1;
- background-image:url(../studio/halls.webp);
- background-size:204% auto;background-position:1% 100%;
-}
-.forge .hallTrials button:nth-child(2):before{background-position:99% 100%}
-.forge .hallTrials button:after{background:linear-gradient(transparent 18%,#0e0309db 65%,#100209)}
 .hallShelf{
   padding:3cqw;
   background:#100509a8;

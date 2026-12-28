@@ -23,7 +23,7 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 ## Play
 
 - **Campaign** has five chapters of six rivals each. Clear three gates per level. Revisit completed chapters through the book above the current rival.
-- **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. The map's Play button still starts the level directly. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
+- **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. On the map, **Continue Campaign** starts the next level directly. **Resume Campaign** returns to a paused run. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
 - **Story** begins after the first victory. Each win reveals one line. On clearing levels 1, 6, 12, 18, 24 and 30 for the first time, an illustrated scene follows the gold count. Tap Skip to leave early. The chapter book keeps the scenes and the journal. On a direct preview link, tap Replay to start the scene with sound using your saved settings. Previews leave campaign progress untouched.
 - **Heroes** unlock as the campaign advances. The Warden protects a hand slot, the Oracle scouts upcoming flips, and the Reaper rewards crossings from the edge.
 - **Relics** start at level 3. A pick costs nothing and lasts through the boss. Rerolls spend earned gold. Tap your build during play for effects and charges.

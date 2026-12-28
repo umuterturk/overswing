@@ -47,9 +47,7 @@ export default function BossCard({level,label,onClose,onPlay}){
         <h2 className="bossName" id="boss-title" data-long={enemy.name.length>15||undefined}>{enemy.name}</h2>
         <div className="bossRule" aria-hidden="true"><i/></div>
         <p className="bossLore" id="boss-lore">{bossStory(level)}</p>
-        <button className="bossPlay" type="button" data-priced={label.includes(' · ')||undefined} onClick={onPlay}>
-          {label} <span aria-hidden="true">›</span>
-        </button>
+        <button className="bossPlay" type="button" onClick={onPlay}>{label}</button>
       </div>
       <div className="bossTrim"><Corner/><Corner/><Corner/><Corner/></div>
     </div>

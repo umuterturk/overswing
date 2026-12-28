@@ -132,6 +132,13 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
   </div>;
 }
 
+function ActionLabel({title,detail}){
+  return <span className="campaignAction">
+    {title}{detail&&<> <small>{detail}</small></>}
+    <span aria-hidden="true">›</span>
+  </span>;
+}
+
 export default function OverswingCampaignMap({arrival,progress,selected,onSelect,onStart,activeRun,pausedLevel,onExit,challenge,wave,sound,bossLevel,onBoss}){
   const [book,setBook] = useState(false);
   const cleared=new Set(progress.clearedChapterIds);
@@ -139,15 +146,18 @@ export default function OverswingCampaignMap({arrival,progress,selected,onSelect
   const next=campaignNextLevel([...cleared]);
   const level=CAMPAIGN_LEVELS[(activeRun?pausedLevel:selected)-1]||CAMPAIGN_LEVELS[next-1];
   const chapter=storyChapter(level.number);
-  const challengeName=activeRun&&(challenge==='daily'?'DAILY CHALLENGE':challenge==='endless'?'ENDLESS · WAVE '+wave:'');
+  const challengeName=activeRun&&(challenge==='daily'?'DAILY TRIAL':challenge==='endless'?'ENDLESS · WAVE '+wave:'');
   const restored=chapter.index===0&&cleared.has(CAMPAIGN_LEVELS.at(-1).id);
   const inspected=CAMPAIGN_LEVELS[bossLevel-1];
   function playLabel(item){
-    if(challengeName)return 'RESUME RUN';
-    const action=activeRun?'RESUME':cleared.has(item.id)?'REPLAY':'PLAY';
-    const fee=!activeRun&&item.number>1?heroCost[progress.heroId]:0;
-    const cost=fee?(progress.lifetimeGold>=fee?' · '+fee+'G':' · WARDEN'):'';
-    return action+' LEVEL '+item.number+cost;
+    if(challengeName)return <ActionLabel title={challenge==='daily'?'RESUME DAILY TRIAL':'RESUME ENDLESS'}/>;
+    const stage='LEVEL '+item.number;
+    if(activeRun)return <ActionLabel title="RESUME CAMPAIGN" detail={stage}/>;
+    const fee=item.number>1?heroCost[progress.heroId]:0;
+    const cost=fee?(progress.lifetimeGold>=fee?fee+'G':'WARDEN'):'';
+    if(cleared.has(item.id))return <ActionLabel title={'REPLAY '+stage} detail={cost}/>;
+    return <ActionLabel title={item.number===1?'START CAMPAIGN':'CONTINUE CAMPAIGN'}
+      detail={cost?stage+' · '+cost:stage}/>;
   }
   function inspect(number){
     sound.play({type:'dealCard'});
@@ -164,7 +174,7 @@ export default function OverswingCampaignMap({arrival,progress,selected,onSelect
     </button>
     <div className="trailActions">
       <button className="trailPlay" type="button" onClick={activeRun||(()=>onStart(level.number))}>
-        {playLabel(level)} ›
+        {playLabel(level)}
       </button>
       {activeRun&&<button type="button" className="endPaused" onClick={onExit}>EXIT</button>}
     </div>

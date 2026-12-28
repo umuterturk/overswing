@@ -110,8 +110,6 @@
   background:radial-gradient(ellipse at 50% 4%,#bd2b13,#780b07 65%,#350203) padding-box,var(--edge) border-box;
   box-shadow:0 1cqw 2cqw #0009,inset 0 0 0 .56cqw #480201,inset 0 0 0 .85cqw #e99951,inset 0 0 2.4cqw 1cqw #490100
 }
-.bossPlay span{font-size:1.35em;line-height:.8}
-.trail .bossPlay[data-priced]{font-size:4.55cqw;letter-spacing:.04cqw}
 @media(prefers-reduced-motion:no-preference){
   .bossCard[open]{animation:bossEnter .32s cubic-bezier(.15,.74,.2,1) both}
   .bossCard[open]::backdrop{animation:bossVeil .24s both}

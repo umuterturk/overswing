@@ -550,8 +550,8 @@ function Campaign({fullView,debug,simulation,reset}){
       {access.heroes&&<button data-tab="heroes" type="button" disabled={activeJourney} onClick={()=>setView('heroes')}>
         <Insignia kind="heroes"/>HEROES
       </button>}
-      {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} aria-label={access.endless?"Daily and Endless trials":"Daily trial"} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
-        <Insignia kind="trials"/>DAILY
+      {access.daily&&<button className={freshTrial?"trialRenew":undefined} onAnimationEnd={()=>setFreshTrial(false)} data-tab="daily" type="button" disabled={activeJourney} onClick={()=>setView('trials')}>
+        <Insignia kind="trials"/>TRIALS
       </button>}
       {access.codex&&<button data-tab="codex" type="button" onClick={()=>setView('codex')}>
         <Insignia kind="codex"/>CODEX

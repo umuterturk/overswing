@@ -13,6 +13,7 @@ const play = '.trailActions .trailPlay';
 const pause = '.exitLevel[open] button:nth-of-type(2)';
 const saves = ['journey', 'journey-profile'].map(k => 'card-game-lab.overswing.' + k + '.v1');
 const sizes = [[320,568],[390,844],[430,932]];
+const label = text => text.replace(/›\s*$/, '').replace(/\s+/g,' ').trim();
 
 // Count bright copper on the rendered path, independent of the DOM's level labels.
 // Opaque samples exclude both the soft halo and transparent parts of the canvas.
@@ -52,13 +53,19 @@ function inspectMap() {
   if(!art.naturalWidth)issue.push('painting did not load');
   // Font ascenders can extend above the line box. Compare the painted text
   // to the surrounding panel, rather than requiring padded heading elements.
-  for (const el of all('.rivalName,.trailPlay,.trailTools button')) {
+  for (const el of all('.rivalName,.trailActions button,.trailTools button')) {
     const text = document.createRange();
     text.selectNodeContents(el);
     const ink = text.getBoundingClientRect();
     const r = (el.closest('.rivalName') || el).getBoundingClientRect();
     if (ink.left<r.left-1 || ink.right>r.right+1 || ink.top<r.top-1 || ink.bottom>r.bottom+1)
       issue.push('overflows: '+el.textContent);
+  }
+  const action=document.querySelector('.trailActions .trailPlay').getBoundingClientRect();
+  for(const other of all('.endPaused,.trailTools button')){
+    const r=other.getBoundingClientRect();
+    if(r.left<action.right-1 && r.right>action.left+1 && r.top<action.bottom-1 && r.bottom>action.top+1)
+      issue.push('campaign action overlaps '+other.textContent);
   }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const a of document.querySelector('.trailLevels').getAnimations({subtree:true}))
@@ -70,7 +77,7 @@ function inspectMap() {
     stations:buttons.map(b => [Number(b.getAttribute('aria-label')?.match(/\d+/)?.[0]),b.disabled,b.getAttribute('aria-current')==='step']),
     title:document.querySelector('.trailBook').textContent.toUpperCase(),
     opponent:document.querySelector('.rivalName').textContent.toUpperCase(),
-    play:document.querySelector('.trailActions .trailPlay').textContent.trim(),
+    play:document.querySelector('.trailActions .trailPlay').textContent,
     book:!document.querySelector('.trailBook').disabled,
     tabs:all('.trailTools [data-tab]').map(b=>b.dataset.tab),
   };
@@ -86,6 +93,7 @@ async function check(browser,base,width,height) {
   const show = (level,extra='') => p.goto(base+'?showcase='+level+extra);
   const motion = value => p.emulateMediaFeatures([{name:'prefers-reduced-motion',value}]);
   const visible = selector => p.waitForSelector(selector,{visible:true});
+  const readLabel = async selector => label(await p.$eval(selector,b=>b.textContent));
   const tap = async selector => {
     await p.waitForFunction(s=>{
       const b=document.querySelector(s);
@@ -98,6 +106,19 @@ async function check(browser,base,width,height) {
   const capture = async label=>{
     if (process.env.SHOTS) await p.screenshot({path:process.env.SHOTS+'/map-'+width+'-'+label+'.png'});
   };
+  async function checkTrials(level) {
+    const tab='.trailTools [data-tab="daily"]';
+    assert.equal(await readLabel(tab),'TRIALS');
+    await tap(tab);
+    await visible('.hall.trials .hallTitle h1');
+    assert.equal(await readLabel('.hallTitle h1'),'TRIALS');
+    assert.equal(await readLabel('.crownTrial b'),'THREE CROWNS');
+    const modes=await p.$$eval('.hallTrials button b',items=>items.map(el=>el.textContent));
+    assert.deepEqual(modes.map(label),level<19?['DAILY TRIAL']:['DAILY TRIAL','ENDLESS']);
+    await tap('.hallTitle button');
+    await visible(play);
+    assert.equal(await readLabel(play),'CONTINUE CAMPAIGN LEVEL '+level);
+  }
   // Swipe the actual map, keeping the selected level and pinned action intact.
   async function swipe() {
     const {x,y,dy,offset,range}=await p.$eval('.routeViewport',el=>{
@@ -112,7 +133,7 @@ async function check(browser,base,width,height) {
     for(let i=1;i<=8;i++) await p.touchscreen.touchMove(x,y+dy*i/8);
     await p.touchscreen.touchEnd();
     await p.waitForFunction(from=>Math.abs(document.querySelector('.routeViewport').scrollTop-from)>8,{},offset);
-    assert.match(await p.$eval(play,b=>b.textContent),/^PLAY LEVEL 3\b/);
+    assert.equal(await readLabel(play),'CONTINUE CAMPAIGN LEVEL 3');
   }
   const heat = () => p.$eval('canvas.copperPipe',heatedPixels);
   const temperature = new Map();
@@ -133,7 +154,7 @@ async function check(browser,base,width,height) {
     assert.equal(map.book,frontier>=7);
     assert.ok(map.title.includes(chapter.title.toUpperCase()),map.title);
     assert.ok(map.opponent.includes(rival.name),map.opponent);
-    assert.ok(map.play.startsWith((level<frontier?'REPLAY':'PLAY')+' LEVEL '+level),map.play);
+    assert.equal(label(map.play),(level<frontier?'REPLAY':'CONTINUE CAMPAIGN')+' LEVEL '+level);
     assert.deepEqual(map.stations,Array.from({length:6},(_,i)=>{
       const n=chapter.first+i;
       return [n,n>frontier,n===level];
@@ -156,7 +177,7 @@ async function check(browser,base,width,height) {
     // A fresh Level 1 normally opens the tutorial cover. Its map is reached by replay.
     await tap('.trailProgress button:first-of-type');
     await visible('.bossCard[open][data-level="1"]');
-    assert.match(await p.$eval('.bossPlay',b=>b.textContent),/REPLAY LEVEL 1/);
+    assert.equal(await readLabel('.bossPlay'),'REPLAY LEVEL 1');
     await tap('.bossClose');
     await inspect(2);
     assert.equal(await heat(),originalHeat,'browsing a replay should not erase progress');
@@ -165,6 +186,7 @@ async function check(browser,base,width,height) {
       await show(n);
       await inspect(n);
       if (n===3) await swipe();
+      if (n===13||n===19) await checkTrials(n);
     }
     await tap('.trailBook');
     await tap('.chapterPick');
@@ -182,10 +204,10 @@ async function check(browser,base,width,height) {
     await tap('.oe-intro-back');
     await tap(pause);
     await visible(play);
-    assert.match(await p.$eval(play,b=>b.textContent),/RESUME/);
+    assert.equal(await readLabel(play),'RESUME CAMPAIGN LEVEL 7');
     assert.equal((await p.$$('.trailProgress button:enabled:not([aria-current]),.trailBook:enabled')).length,0);
     await tap(current+' .ocm-opponent-art');
-    assert.match(await p.$eval('.bossPlay',b=>b.textContent),/RESUME LEVEL 7/);
+    assert.equal(await readLabel('.bossPlay'),'RESUME CAMPAIGN LEVEL 7');
     await tap('.bossClose');
     await tap(play);
     await visible('.oe-stage[data-level="7"]');
@@ -209,6 +231,7 @@ async function check(browser,base,width,height) {
     await tap('.storyNext');
     assert.equal(await p.$('[data-cinema="dawn"]'),null,'homecoming must play only once');
     await visible('.trail.mastered');
+    assert.equal(await readLabel(play),'REPLAY LEVEL 30');
     await tap('.trailBook');
     await tap('.chapterPick');
     await inspect(6,30);

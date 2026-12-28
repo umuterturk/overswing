@@ -12,6 +12,7 @@ Flip a hidden card or steer with one from your hand. Cross zero to build a multi
 | --- | --- |
 | Game | [Play](https://umuterturk.github.io/overswing/) · [Play with DEV enabled](https://umuterturk.github.io/overswing/?debug=1) |
 | First play | [Replay all three opening gates without changing your save](https://umuterturk.github.io/overswing/?opening=1) |
+| Boss cards | [Cinder Wraith](https://umuterturk.github.io/overswing/?showcase=2&boss=1) · [The Ringer](https://umuterturk.github.io/overswing/?showcase=15&boss=1) · [Red Usurper](https://umuterturk.github.io/overswing/?showcase=29&boss=1) · [Pendulum King](https://umuterturk.github.io/overswing/?showcase=30&boss=1) |
 | Story previews | [Prologue](https://umuterturk.github.io/overswing/?story=1) · [Two loaves](https://umuterturk.github.io/overswing/?story=6) · [The first thief](https://umuterturk.github.io/overswing/?story=12) · [A knock from home](https://umuterturk.github.io/overswing/?story=18) · [The counterweight](https://umuterturk.github.io/overswing/?story=24) · [One last swing and Breakfast](https://umuterturk.github.io/overswing/?story=30) |
 | Developer Studio | [Animation gallery](https://umuterturk.github.io/overswing/?debug=animations) · [Progression simulator](https://umuterturk.github.io/overswing/?debug=progression) |
 | Heroes | [Warden](https://umuterturk.github.io/overswing/?debug=animations&play=warden) · [Oracle](https://umuterturk.github.io/overswing/?debug=animations&play=oracle) · [Reaper](https://umuterturk.github.io/overswing/?debug=animations&play=reaper) |
@@ -22,6 +23,7 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 ## Play
 
 - **Campaign** has five chapters of six rivals each. Clear three gates per level. Revisit completed chapters through the book above the current rival.
+- **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. The map's Play button still starts the level directly. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
 - **Story** begins after the first victory. Each win reveals one line. On clearing levels 1, 6, 12, 18, 24 and 30 for the first time, an illustrated scene follows the gold count. Tap Skip to leave early. The chapter book keeps the scenes and the journal. On a direct preview link, tap Replay to start the scene with sound using your saved settings. Previews leave campaign progress untouched.
 - **Heroes** unlock as the campaign advances. The Warden protects a hand slot, the Oracle scouts upcoming flips, and the Reaper rewards crossings from the edge.
 - **Relics** start at level 3. A pick costs nothing and lasts through the boss. Rerolls spend earned gold. Tap your build during play for effects and charges.
@@ -39,6 +41,7 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 - `npm run verify` checks the release files and cache budget.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-story-flow.mjs` checks story timing, touch targets, the score and sound effects, skipping, unlocks, offline playback and recovery after a reload.
+- `CHROME_PATH=/path/to/chrome node scripts/verify-boss-cards.mjs` checks all 30 boss cards at three phone sizes, including offline access, hero fees, replay and paused runs.
 - `node scripts/simulate-premium.mjs 96 27001` reproduces the [balance report](docs/premium-balance.md). Bot outcomes are simulation results. Prices for cosmetic finishes are excluded from the model.
 
 For QA, `?showcase=30` opens a temporary, unsaved campaign at level 30. `?story=30` previews the ending. **The existing `?level=X` debug link permanently replaces local progress.** Only use it on a test profile.

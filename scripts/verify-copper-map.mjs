@@ -152,10 +152,14 @@ async function check(browser,base,width,height) {
     await show(2);
     await p.evaluate(keys=>keys.forEach(key=>localStorage.setItem(key,'original-save')),saves);
     await inspect(2);
+    const originalHeat=temperature.get(2);
     // A fresh Level 1 normally opens the tutorial cover. Its map is reached by replay.
     await tap('.trailProgress button:first-of-type');
-    await inspect(1,2);
-    assert.equal(await heat(),temperature.get(2),'browsing a replay should not erase progress');
+    await visible('.bossCard[open][data-level="1"]');
+    assert.match(await p.$eval('.bossPlay',b=>b.textContent),/REPLAY LEVEL 1/);
+    await tap('.bossClose');
+    await inspect(2);
+    assert.equal(await heat(),originalHeat,'browsing a replay should not erase progress');
     await p.waitForFunction(()=>navigator.serviceWorker?.controller!=null);
     for(let n=3;n<=30;n++) {
       await show(n);
@@ -179,7 +183,10 @@ async function check(browser,base,width,height) {
     await tap(pause);
     await visible(play);
     assert.match(await p.$eval(play,b=>b.textContent),/RESUME/);
-    assert.equal((await p.$$('.trailProgress button:enabled,.trailBook:enabled')).length,0);
+    assert.equal((await p.$$('.trailProgress button:enabled:not([aria-current]),.trailBook:enabled')).length,0);
+    await tap(current+' .ocm-opponent-art');
+    assert.match(await p.$eval('.bossPlay',b=>b.textContent),/RESUME LEVEL 7/);
+    await tap('.bossClose');
     await tap(play);
     await visible('.oe-stage[data-level="7"]');
 

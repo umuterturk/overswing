@@ -154,6 +154,15 @@
   mask-image:linear-gradient(black 40%,transparent 96%)
 }
 .trail .trailProgress button[aria-current] {z-index:2}
+.trailProgress button:enabled .ocm-opponent-art {pointer-events:auto;touch-action:pan-y}
+.trailProgress .storySeal{
+  position:absolute;left:calc(50% + 8cqw);bottom:5.1cqw;
+  display:grid;place-items:center;width:8cqw;aspect-ratio:1;
+  border:.48cqw solid transparent;border-radius:50%;
+  background:radial-gradient(#481a0d,#130505 72%) padding-box,var(--bronze) border-box;
+  box-shadow:0 0 0 .36cqw #230b05,0 .7cqw 1.3cqw #050102;
+}
+.trailProgress .storySeal .insignia{width:5.4cqw}
 .trailProgress .ocm-opponent-art {
   position:absolute;width:31cqw;aspect-ratio:1;bottom:27%;border-radius:50%;
   background:radial-gradient(#fff38f,#d63207 45%,#380604 66%) padding-box,var(--bronze) border-box;
@@ -183,6 +192,7 @@
 @media(prefers-reduced-motion:no-preference){
   .arriving .routeFog{animation:liftMist 1.15s ease-out both;transform-origin:top}
   .arriving .ocm-opponent-art{animation:arrival .55s .68s both}
+  .arriving .storySeal{animation:arrival .38s .94s both}
   .apparition{animation:arrival 1.6s both}
 }
 @keyframes liftMist{from{transform:scaleY(1.35);opacity:.96}to{opacity:.7}}

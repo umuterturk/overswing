@@ -1,0 +1,130 @@
+.trail .bossCard{
+  --paper:#18090a;
+  --aura:#ff6610;
+  --edge:linear-gradient(135deg,#ffe2a3,#9b4c1c 21%,#ffd97a 43%,#7c3a15 62%,#efb455 78%,#ffdf91);
+  container-type:inline-size;
+  margin:auto;
+  width:min(91vw,54dvh,454px);
+  max-width:none;
+  max-height:calc(96dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  padding:0;
+  overscroll-behavior:contain;
+  border:2px solid transparent;
+  border-radius:13px;
+  background:linear-gradient(var(--paper),var(--paper)) padding-box,var(--edge) border-box;
+  color:#ffebc6;
+  box-shadow:0 0 0 2px #240c06,0 12px 52px #020105db,0 0 26px #ffc07425;
+  text-align:center;
+}
+.bossCard::backdrop{background:#030309b8;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.bossCard[data-chapter="I"]{--paper:#080c17;--aura:#badbfe}
+.bossCard[data-chapter="III"]{--paper:#060e14;--aura:#58eeff}
+.bossCard[data-chapter="V"]{--paper:#110813;--aura:#e597ff}
+.bossSheet{isolation:isolate;position:relative;overflow:hidden;border-radius:11px;background:var(--paper)}
+.bossTrim{
+  position:absolute;inset:1cqw;border:1px solid #eda9528c;
+  box-shadow:0 0 0 1cqw #160601b0,inset 0 0 5cqw #070204;
+  border-radius:2.35cqw;overflow:hidden;pointer-events:none
+}
+.bossCorner{position:absolute;top:0;left:0;width:13cqw}
+.bossCorner:nth-child(even){right:0;left:auto;scale:-1 1}
+.bossCorner:nth-child(n+3){bottom:0;top:auto;transform:scaleY(-1)}
+.bossArt{height:89cqw;position:relative;isolation:isolate;overflow:hidden;pointer-events:none}
+.bossArt .chapterScene{background:#070401}
+.bossArt .chapterScene::after{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse at center,transparent 23%,#08041340 62%,#06030acc),
+    radial-gradient(ellipse at 50% 50%,var(--aura),transparent 67%)
+}
+.bossCard .bossPortrait{
+  width:90cqw;aspect-ratio:1;position:absolute;left:5%;top:5cqw;
+  mask-image:linear-gradient(transparent,#000 3% 79%,transparent 96%);
+  filter:drop-shadow(0 0 1.2cqw #0a020877)
+}
+.bossArt .bossAir{opacity:.7}
+.bossArt::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(transparent 58%,var(--paper) 99%),
+    radial-gradient(ellipse at 50% 26%,transparent 44%,#09030866)
+}
+.bossPennant{
+  position:absolute;left:6.2cqw;top:0;
+  filter:drop-shadow(0 1.3cqw 1.1cqw #0b0509aa);
+  width:15.6cqw;padding:4.4cqw 0 5cqw;
+  font:bold 7.8cqw/1 Georgia,serif;color:#ffe29b;text-shadow:0 1px 2px #200203
+}
+.bossPennant::before,.bossPennant::after{
+  content:'';position:absolute;inset:0;z-index:-1;background:var(--edge);
+  clip-path:polygon(0 0,100% 0,100% 79%,50% 100%,0 79%)
+}
+.bossPennant::after{
+  inset:0 .55cqw .7cqw;
+  background:linear-gradient(90deg,#3e0502,#891809 14%,#550604 53%,#791404 85%,#360000);
+  box-shadow:inset 0 0 0 .52cqw #3e0e08,inset 0 0 0 .77cqw #d08542
+}
+.bossPennant small{display:block;font:bold 2.64cqw/1.5 Georgia,serif;letter-spacing:.26cqw;color:#ffda8d}
+.bossCard button.bossClose{
+  position:absolute;top:2.7cqw;right:2.7cqw;
+  width:max(13cqw,44px);aspect-ratio:1;display:grid;place-items:center;
+  border-radius:50%;filter:drop-shadow(0 2px 2px #060306b3)
+}
+.bossClose svg{width:74%}
+.bossWords{
+  position:relative;
+  margin-top:-12cqw;
+  padding:0 6.6cqw 7.1cqw;
+  background:radial-gradient(ellipse at 50% 100%,#a34b2129,transparent 67%);
+  text-shadow:0 .4cqw 1cqw #000
+}
+.bossChapter{
+  color:#ffd78f;font:700 3.05cqw/1.3 Georgia,serif;
+  letter-spacing:.36cqw;text-shadow:0 1px 3px #000,0 0 8px #000
+}
+.bossName{
+  margin:2.55cqw -2cqw 0;
+  font:700 7.65cqw/1.1 Georgia,serif;
+  letter-spacing:-.16cqw;
+  color:#fff1c9;text-wrap:balance;
+  text-shadow:0 .45cqw #6b3614,0 .8cqw 2cqw black
+}
+.bossName[data-long]{font-size:6.55cqw}
+.bossRule{display:flex;align-items:center;justify-content:center;gap:2.5cqw;margin:3.4cqw 0 4.2cqw}
+.bossRule::before,.bossRule::after{
+  content:'';width:25cqw;height:1px;
+  background:linear-gradient(90deg,transparent,#ad5b23 56%,#ffe7a4)
+}
+.bossRule::after{scale:-1 1}
+.bossRule i{width:2cqw;height:2cqw;transform:rotate(45deg);background:#ffcf6e;box-shadow:0 0 2cqw #ff7e1f}
+.bossLore{
+  margin:0 auto;
+  font:400 max(14px,4.52cqw)/1.42 var(--hall-text);
+  color:#ffeed8;text-wrap:balance
+}
+.trail .bossPlay{
+  position:relative;display:flex;align-items:center;justify-content:center;gap:2.2cqw;
+  margin:6.3cqw auto 0;overflow:hidden;
+  width:100%;min-height:max(16.4cqw,48px);
+  border:.84cqw solid transparent;border-radius:2.25cqw;
+  font:700 5.35cqw/1.15 Georgia,serif;letter-spacing:.12cqw;
+  color:#ffeaba;text-shadow:0 2px 2px #3c0101;
+  background:radial-gradient(ellipse at 50% 4%,#bd2b13,#780b07 65%,#350203) padding-box,var(--edge) border-box;
+  box-shadow:0 1cqw 2cqw #0009,inset 0 0 0 .56cqw #480201,inset 0 0 0 .85cqw #e99951,inset 0 0 2.4cqw 1cqw #490100
+}
+.bossPlay span{font-size:1.35em;line-height:.8}
+.trail .bossPlay[data-priced]{font-size:4.55cqw;letter-spacing:.04cqw}
+@media(prefers-reduced-motion:no-preference){
+  .bossCard[open]{animation:bossEnter .32s cubic-bezier(.15,.74,.2,1) both}
+  .bossCard[open]::backdrop{animation:bossVeil .24s both}
+  .bossCard .bossPortrait .oe-sprite.lit{animation:oe-breath 3.4s ease-in-out infinite alternate}
+  .bossCard .bossPortrait[data-motion=spirit] .oe-sprite.lit{animation:oe-float 3.8s ease-in-out infinite alternate}
+  .bossCard .bossPortrait[data-motion=beast] .oe-sprite.lit{animation:oe-stalk 3.4s ease-in-out infinite alternate}
+  .bossCard .bossPortrait[data-motion=fire] .oe-paint{animation:oe-blaze 1.6s ease-in-out alternate infinite}
+  .bossCard .bossPlay::after{
+    content:'';position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(110deg,transparent 30%,#ffe39942 50%,transparent 70%);
+    animation:bossShine .95s .35s both
+  }
+}
+@keyframes bossEnter{from{opacity:0;transform:translateY(2.2vh) scale(.94)}}
+@keyframes bossVeil{from{opacity:0}}
+@keyframes bossShine{from{transform:translateX(-110%)}to{transform:translateX(110%)}}

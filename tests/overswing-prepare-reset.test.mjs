@@ -81,7 +81,9 @@ test('PREPARE always runs the cinematic, while RESUME continues the saved run',(
   const journey=read('OverswingJourney.jsx');
   const map=read('OverswingCampaignMap.jsx');
   const press=journey.slice(journey.indexOf('const enterLevel='),journey.indexOf('const play=action'));
-  assert.match(journey,/onStart=\{\(\)=>enterLevel\(selectedLevel\)\}/);
+  assert.match(journey,/onStart=\{enterLevel\}/);
+  assert.match(map,/onStart\(level\.number\)/);
+  assert.match(map,/onStart\(inspected\.number\)/);
   assert.match(press,/begin\(level,hero\|\|progress\.heroId\)/);
   assert.match(press,/sound\.setAtmosphere\('cinematic'\)/);
   assert.match(press,/setBriefingReady\(false\)/);

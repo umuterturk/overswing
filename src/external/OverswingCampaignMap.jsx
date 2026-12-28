@@ -8,6 +8,7 @@ import {opponentForLevel} from './overswingEnemies.js';
 import {EnemyPortrait} from './OverswingEnemy.jsx';
 import {CHAPTERS,storyChapter} from '../premium/story.js';
 import {ChapterScene,StoryInterlude} from '../premium/StoryInterlude.jsx';
+import BossCard from '../premium/BossCard.jsx';
 import './overswingCampaignMap.css';
 
 function ChapterBook({current,frontier,cleared,onSelect,onClose,sound}) {
@@ -110,16 +111,20 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
         const won=!challenge&&cleared.has(item.id);
         const locked=!challenge&&item.number>next;
         const boss=!!bosses[item.number];
+        const disabled=locked||!!challenge||(!!activeRun&&!current);
         const [x,y]=points[i];
         return <button type="button" key={item.id}
           style={{left:x/4+'%',top:y/HEIGHT*100+'%'}}
           className={[won?'defeated':'',boss?'sentinel':'',locked?'sealed':''].join(' ')}
-          aria-label={'Level '+item.number+(boss?', boss':'')+(locked?', locked':won?', cleared':'')}
-          aria-current={current?'step':undefined} disabled={locked||!!activeRun}
+          aria-label={'Level '+item.number+(boss?', boss':'')+(locked?', locked':won?', cleared':'')+
+            (disabled?'':', '+opponentForLevel(item.number).name+', view boss story')}
+          aria-haspopup={disabled?undefined:'dialog'}
+          aria-current={current?'step':undefined} disabled={disabled}
           onClick={()=>onSelect(item.number)}>
           {current?<EnemyPortrait level={item.number} className="ocm-opponent-art" alt=""/>:
             boss&&locked&&item.number-next<=2?<EnemyPortrait level={item.number} className="apparition" alt=""/>:null}
           {current&&<b className="rivalName" aria-live="polite">{opponentForLevel(item.number).name}</b>}
+          {current&&!disabled&&<i className="storySeal" aria-hidden="true"><Insignia kind="chapters"/></i>}
           <span>{locked&&!boss?<Insignia kind="lock"/>:item.number}</span>
         </button>;
       })}
@@ -127,18 +132,29 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
   </div>;
 }
 
-export default function OverswingCampaignMap({arrival,progress,selected,onSelect,onStart,activeRun,pausedLevel,onExit,challenge,wave,sound}){
+export default function OverswingCampaignMap({arrival,progress,selected,onSelect,onStart,activeRun,pausedLevel,onExit,challenge,wave,sound,bossLevel,onBoss}){
   const [book,setBook] = useState(false);
   const cleared=new Set(progress.clearedChapterIds);
   if(cleared.has('last_flame_v1'))cleared.add(CAMPAIGN_LEVELS[0].id);
   const next=campaignNextLevel([...cleared]);
   const level=CAMPAIGN_LEVELS[(activeRun?pausedLevel:selected)-1]||CAMPAIGN_LEVELS[next-1];
   const chapter=storyChapter(level.number);
-  const replay=cleared.has(level.id);
   const challengeName=activeRun&&(challenge==='daily'?'DAILY CHALLENGE':challenge==='endless'?'ENDLESS · WAVE '+wave:'');
   const restored=chapter.index===0&&cleared.has(CAMPAIGN_LEVELS.at(-1).id);
+  const inspected=CAMPAIGN_LEVELS[bossLevel-1];
+  function playLabel(item){
+    if(challengeName)return 'RESUME RUN';
+    const action=activeRun?'RESUME':cleared.has(item.id)?'REPLAY':'PLAY';
+    const fee=!activeRun&&item.number>1?heroCost[progress.heroId]:0;
+    const cost=fee?(progress.lifetimeGold>=fee?' · '+fee+'G':' · WARDEN'):'';
+    return action+' LEVEL '+item.number+cost;
+  }
+  function inspect(number){
+    sound.play({type:'dealCard'});
+    onBoss(number);
+  }
   return <section className="trailLevels" aria-label="Choose level">
-    <Route chapter={chapter} level={level} next={next} cleared={cleared} onSelect={onSelect}
+    <Route chapter={chapter} level={level} next={next} cleared={cleared} onSelect={inspect}
       activeRun={activeRun} challenge={challengeName} animate={arrival===level.number} restored={restored}/>
     <button type="button" className="trailBook" onClick={()=>setBook(true)} disabled={!!activeRun||next<7}
       aria-label={challengeName || 'Choose chapter · '+chapter.title}>
@@ -147,11 +163,17 @@ export default function OverswingCampaignMap({arrival,progress,selected,onSelect
 
     </button>
     <div className="trailActions">
-      <button className="trailPlay" type="button" onClick={activeRun||onStart}>
-        {challengeName?'RESUME RUN':(activeRun?'RESUME':replay?'REPLAY':'PLAY')+' LEVEL '+level.number}{!activeRun&&level.number>1&&heroCost[progress.heroId]>0?(progress.lifetimeGold>=heroCost[progress.heroId]?' · '+heroCost[progress.heroId]+'G':' · WARDEN'):''} ›
+      <button className="trailPlay" type="button" onClick={activeRun||(()=>onStart(level.number))}>
+        {playLabel(level)} ›
       </button>
       {activeRun&&<button type="button" className="endPaused" onClick={onExit}>EXIT</button>}
     </div>
     {book&&<ChapterBook sound={sound} current={chapter} frontier={next} cleared={cleared} onSelect={onSelect} onClose={()=>setBook(false)}/>}
+    {inspected&&<BossCard level={inspected.number} label={playLabel(inspected)}
+      onClose={()=>onBoss(null)} onPlay={()=>{
+        onBoss(null);
+        if(activeRun)activeRun();
+        else onStart(inspected.number);
+      }}/>}
   </section>;
 }

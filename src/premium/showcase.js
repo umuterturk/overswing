@@ -8,6 +8,8 @@ export function gameSession(search){
   const preview=debugSession('?level='+encodeURIComponent(params.get('showcase')));
   if(!preview)return null;
   const {level,progress}=preview;
+  if(params.get('boss')==='1')
+    return {level,progress,view:'map',bossLevel:level,temporary:true,showcase:true};
   const scene=params.get('hero');
   if(({warden:2,oracle:11,reaper:21})[scene]===level)
     return {level,progress,scene,run:null,view:'map',temporary:true,showcase:true};

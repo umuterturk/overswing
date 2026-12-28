@@ -206,6 +206,7 @@ function Campaign({fullView,debug,simulation,reset}){
   },[view]);
   const [selectedLevel,setSelectedLevel]=useState(()=>
     campaignNextLevel(progress.clearedChapterIds));
+  const [bossLevel,setBossLevel]=useState(preview?.bossLevel);
   const activeJourney=!!run&&!['won','lost','abandoned'].includes(run.phase);
   const sceneLevel=run&&(activeJourney||view==='journey')?run.levelNumber:selectedLevel;
   const activeChapter=storyChapter(sceneLevel)?.index??0;
@@ -535,12 +536,13 @@ function Campaign({fullView,debug,simulation,reset}){
       <OverswingSoundControls sound={sound}/>
     </header>
     <OverswingCampaignMap arrival={arrival} sound={sound} progress={progress} selected={selectedLevel}
+      bossLevel={bossLevel} onBoss={setBossLevel}
       onSelect={level=>{
         setArrival(null);
         const chapter=Math.ceil(level/6);
         if(chapter!==Math.ceil(selectedLevel/6))show('chapter'+chapter,()=>setSelectedLevel(level));
         else setSelectedLevel(level);
-      }} onStart={()=>enterLevel(selectedLevel)}
+      }} onStart={enterLevel}
       activeRun={run&&activeJourney?()=>setView('journey'):null}
       onExit={()=>askExit()} pausedLevel={run?.levelNumber} challenge={challenge?run.mode:null} wave={run?.wave}/>
     {access.codex&&<nav className="trailTools hallNav" aria-label="Camp"

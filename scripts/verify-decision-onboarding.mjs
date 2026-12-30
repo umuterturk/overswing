@@ -26,7 +26,12 @@ try{
       async function dismiss(id){await tap('.board[data-lesson="'+id+'"] .lessonPause[open] button[aria-disabled=false]');await page.waitForSelector('.lessonPause',{hidden:true});}
       async function enterNext(gate){
         await page.waitForSelector('.brokenGate');
-        if(!reduced){await page.waitForSelector('.passage button',{visible:true});await tap('.passage button');}
+        if(gate===2&&!reduced){
+          await page.waitForSelector('.passage button,.result button.metal',{visible:true});
+          if(await page.$('.passage button'))await tap('.passage button');
+        }
+        // Gate 2 has an explicit claim; only paired Gate 1 auto-settles.
+        if(gate===3)await tap('.gateChoice[open] .claimGate');
         await tap('.result button.metal');
         await page.waitForSelector('.machine.gate'+gate);
       }

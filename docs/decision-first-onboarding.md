@@ -42,3 +42,8 @@ These runs called the repository's real engine and opening-action filters (no DO
 | Strategic card gamer | 30/30 | 30/30 | 30/30 | 19 | 0 | 9 |
 
 Baseline was 16 moves and 12 single-action turns for all five policies. v1 completed 132/150; v3 completed 149/150. The remaining failed exploration-policy route warrants browser/human observation, not a claim of perfect onboarding. These policies do not model real reading, abandonment, emotional engagement or audio. The impatient policy does not actually quit. Run `node scripts/simulate-decision-gates.mjs 30` to reproduce this gate-level comparison, and `node scripts/simulate-decision-onboarding.mjs 30` for full journey transitions/retries. The latter is a separate test and its figures may differ. Neither establishes retention or a human player rating.
+
+
+### Full journey CI verification
+
+The first branch CI run executed both simulators, all npm unit tests, release build and release verification successfully. The full journey (actual journey seed derivation and transitions, up to two retries) recorded 150/150 completions for both baseline and v3. Mean moves by profile in order: 18, 18.7, 20, 19.67, 19. Mean snaps: 0, 0.13, 0, 0.33, 0. Mean forced actions: 9, 9.5, 9, 10, 9. Gate-only and journey metrics differ because the seed derivation and retry behavior differ. The first mobile test reached the end of Gate 2 but waited for the Gate 1-style passage before the actual Gate 2 claim dialog; the test was corrected to exercise the actual transition. This does not constitute a successful full mobile pass until the rerun completes.

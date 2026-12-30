@@ -18,6 +18,10 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run verify
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decision-first-preview
+          path: dist
       - name: Matched policy simulations
         run: |
           mkdir -p onboarding-results
@@ -32,10 +36,6 @@ jobs:
           export CHROME_NO_SANDBOX=1
           export SHOTS="$PWD/onboarding-results/screenshots"
           node scripts/verify-decision-onboarding.mjs http://127.0.0.1:4173/
-      - uses: actions/upload-artifact@v4
-        with:
-          name: decision-first-preview
-          path: dist
       - uses: actions/upload-artifact@v4
         if: always()
         with:

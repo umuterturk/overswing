@@ -1,0 +1,44 @@
+name: Decision-first onboarding preview
+on:
+  push:
+    branches: [onboarding/decision-first-preview]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run verify
+      - name: Matched policy simulations
+        run: |
+          mkdir -p onboarding-results
+          node scripts/simulate-decision-gates.mjs 30 | tee onboarding-results/gates.json
+          node scripts/simulate-decision-onboarding.mjs 30 | tee onboarding-results/journey.json
+      - name: Mobile browser verification
+        run: |
+          mkdir -p onboarding-results/screenshots
+          npm run preview -- --host 127.0.0.1 > /tmp/overswing-preview.log 2>&1 &
+          for n in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/ > /dev/null && break; sleep 1; done
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          export CHROME_NO_SANDBOX=1
+          export SHOTS="$PWD/onboarding-results/screenshots"
+          node scripts/verify-decision-onboarding.mjs http://127.0.0.1:4173/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decision-first-preview
+          path: dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: onboarding-results
+          path: onboarding-results
+          if-no-files-found: ignore

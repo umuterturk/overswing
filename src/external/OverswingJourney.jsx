@@ -323,7 +323,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const enterLevel=(level,hero)=>{
     if(level===1){
-      sound.unlock();setRun(startOpening(Date.now(),progress));setPassing(true);setView('journey');return;
+      sound.unlock();setRun(startOpening(Date.now(),progress,new URLSearchParams(window.location.search).get('decision')==='1'));setPassing(true);setView('journey');return;
     }
     if(!begin(level,hero||progress.heroId))return;
     sound.unlock();
@@ -505,7 +505,7 @@ function Campaign({fullView,debug,simulation,reset}){
     sound.unlock();sound.play({type:'gateRumble',gate:1});
     remember('ignition');
     setEntering(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    setRun(startOpening(Date.now(),progress));
+    setRun(startOpening(Date.now(),progress,new URLSearchParams(window.location.search).get('decision')==='1'));
   };
   const screen=(()=>{
   if(scene)return null;

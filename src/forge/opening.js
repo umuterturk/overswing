@@ -15,8 +15,12 @@ const gates = [
 
 export const openingGoal = index => index === 2 ? 100 : targets[1][index];
 
-export function openingDeal(encounter, index) {
-  const { hand, draws } = gates[index];
+export function openingDeal(encounter, index, decisionOpening = false) {
+  const { hand, draws: originalDraws } = gates[index];
+  // The mixed pair remains a real choice. A fixed follow-up pair provides a
+  // recovery opportunity without silently changing the card the player chose.
+  const draws = decisionOpening && index === 0
+    ? [...originalDraws, 4, 22, 5, 24] : originalDraws;
   const { seed, deal } = encounter.engineState;
   const prefix = [...hand, ...draws];
   const deckOverride = [...prefix, ...deal.deck.filter((id) => !prefix.includes(id))];
@@ -26,12 +30,12 @@ export function openingDeal(encounter, index) {
   // their original choices, target and refill behavior.
   const pairedOpening = index === 0;
   if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
-  return { ...encounter, guided: true, pairedOpening, returnSwing: pairedOpening,
+  return { ...encounter, guided: true, decisionOpening, pairedOpening, returnSwing: pairedOpening,
     twoFlipOpening: index === 1, engineState, effectiveTarget: openingGoal(index), snapCount: 0 };
 }
 
 export function openingRules(index, encounter) {
-  const pairs = index === 0 && encounter?.pairedOpening && encounter.engineState.deal.pos < 6;
+  const pairs = index === 0 && encounter?.pairedOpening && (encounter.decisionOpening || encounter.engineState.deal.pos < 6);
   // Two-ace saves from the earlier lesson must keep their original draw order.
   const fullHand = encounter?.twoFlipOpening && encounter.engineState.deal.startingCapacity > 2;
   return {
@@ -53,6 +57,18 @@ export function openingActions(run, actions) {
   if (d.T >= effectiveTarget) return [];
   if (d.T + overswingPayout(s, openingRules(index, encounter)) >= effectiveTarget)
     return actions.filter(a => a.type === 'bank');
+  if (encounter.decisionOpening) {
+    // Demonstrate the direction rule twice, then keep the learner's choices
+    // legal. The target remains the only mandatory Bank.
+    if (index === 0) return actions.filter(a => a.type === 'steer' ||
+      (a.type === 'flip' && !d.hand.length));
+    // Gate 2: any two visible cards set up the first Flip; after seeing the
+    // draw, the learner can steer, draw again or secure a small payout.
+    if (index === 1 && !d.flips) return actions.filter(a => a.type === (d.plays < 2 ? 'steer' : 'flip'));
+    // Gate 3: demonstrate the Jackpot once; leave Bank versus push genuinely open.
+    if (index === 2 && !d.bankCount && d.flips < 2) return actions.filter(a => a.type === 'flip');
+    return actions;
+  }
   if (index === 2) {
     if (!d.bankCount && d.plays === d.flips) {
       if (d.flips < 2) return actions.filter(a => a.type === 'flip');

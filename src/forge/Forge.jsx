@@ -143,6 +143,7 @@ export function ForgeBoard({
   const guided = !cleared && run.opening && run.encounter.guided;
   const ready = !cleared && run.opening && canBank && d.T + payout >= goal;
   const step = steeringStep(run);
+  const decision = guided && !!run.encounter.decisionOpening;
   const paired = !!run.encounter.pairedOpening;
   const returnSwing = paired && run.encounter.returnSwing;
   const slots = run.opening && run.encounter.guided;
@@ -222,11 +223,12 @@ export function ForgeBoard({
   const coach = !flight && !locked && !hint && !jackpotIntro &&
     bankLesson(run, crosses, payout, canBank, multiplier, rules);
   const crossing = !!path || (choosing && !teachingFlip && (paired ? d.plays >= 4 : d.plays > 0));
+  const independent = decision && ((gate === 1 && d.plays >= 4) || (gate === 2 && (d.plays < 2 || d.flips > 0)) || (gate === 3 && d.flips >= 2));
   const point = !ready && gate === 3 && run.opening && elapsed >= 8000
       ? crosses[0]?.index : tier >= 3 && tip && level !== 12 ? tip.index : null;
-  const swingPreview = returnSwing && choosing && d.plays === 4 && !locked && crosses.length === 1;
+  const swingPreview = !decision && returnSwing && choosing && d.plays === 4 && !locked && crosses.length === 1;
   const preview = swingPreview ? forecast(view,d.S,move(crosses[0])).S : path ? path.S : null;
-  const flipCue = guided && canFlip && !ready && !locked &&
+  const flipCue = guided && canFlip && !ready && !locked && (!independent || elapsed >= 8000) &&
     (flipIntro || (teachingFlip && factorIntro) || (elapsed >= 3000 && (gate < 3 || (d.flips < 2 && !crosses.length))));
   const jackpot = gate === 3 && last?.swung && last.type === 'flip';
   function prompt() {
@@ -237,6 +239,24 @@ export function ForgeBoard({
       <strong className="goalReached">Goal reached!</strong>
       <span>Tap Bank to open the next gate.</span>
     </>;
+    if (decision) {
+      if (gate === 1 && d.plays < 4 && !d.flips && !last?.snap)
+        return <DirectionText black={d.plays < 2} decision/>;
+      if (last?.snap) return 'Snap! Your pot is lost. Try staying inside the limits.';
+      if (last?.zeroBreak) return 'Exactly zero resets multipliers. Cross to the other side.';
+      if (gate === 1 && choosing) return last?.swung
+        ? 'Swing ×' + (d.W + 1) + ' · Can you cross back?'
+        : 'Can you swing to the other side?';
+      if (gate === 2 && teachingFlip) {
+        if (choosing) return 'Play two cards to set up a Flip.';
+        if (!d.flips) return 'Flip draws an unknown card. Try it.';
+        if (factorIntro) return 'A safe same-side Flip grows Flip. Draw again, steer or Bank.';
+      }
+      if (gate === 3 && d.flips >= 2 && canBank && !ready)
+        return 'Bank ' + payout + ' safely, or risk it to build more.';
+      if (gate === 3 && d.flips < 2 && !d.bankCount)
+        return d.flips ? 'Try another Flip. It might cross zero.' : 'Flip draws an unknown card.';
+    }
     if (teachingFlip) {
       if (choosing) return d.plays ? 'Play your last ace.' : 'Play either ace.';
       if (flipIntro) return <strong className="drawHint">{lessonMessages.draw}</strong>;
@@ -487,15 +507,15 @@ export function ForgeBoard({
               );
               const kind = o.snap
                   ? 'unsafe'
-                  : enabled && !o.resetsFour && o.earnsSwing && (gate === 3 || idle)
+                  : enabled && !o.resetsFour && o.earnsSwing && (gate === 3 || idle) && (!independent || elapsed >= 8000)
                     ? 'good'
                     : '';
               return (
                 <PlayingCard
                   key={id}
-                  mark={mark} cue={point === index || (choosing && !locked && enabled &&
+                  mark={mark} cue={(!independent || elapsed >= 8000) && (point === index || (choosing && !locked && enabled &&
                     (fixedHand ? index === legal[0]?.index :
-                      index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000)))}
+                      index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000))))}
                   id={id}
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
@@ -562,10 +582,10 @@ export function ForgeBoard({
         </footer>
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
-      {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection}/>}
+      {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection} decision={decision}/>}
       {showingProduct ? <JackpotLesson lesson={lesson} factors={factors} equation={equation}
-        multiplier={multiplier} pot={pot} payout={payout} /> :
-      (abilityLesson?.id || pause) && <LessonPause key={reveal.id} {...reveal}>
+        multiplier={multiplier} pot={pot} payout={payout} decision={decision} /> :
+      (abilityLesson?.id || pause) && <LessonPause key={reveal.id} {...reveal} message={decision && swingIntro ? 'You crossed zero! Swing multiplies your pot. Cross back to grow it again.' : undefined}>
         {paired && swingIntro && <span className="potBreakdown">
           {d.pot.map(id => label(id)).join(' + ')} = {pot} in the pot
         </span>}

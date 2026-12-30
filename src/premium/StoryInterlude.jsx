@@ -38,6 +38,7 @@ function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,rest
       if(e.key==='Escape'&&onSkip){e.preventDefault();onSkip();}
     }}>
     <StoryStage id={id} chapter={chapter}/>
+    <span className="storyDescription">{page.scene}</span>
     <div className="storyBar">
       {preview&&<button type="button" className="storySound" aria-label="Replay scene with saved sound settings"
         onClick={()=>{sound.unlock();restart();}}>
@@ -61,7 +62,7 @@ function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,rest
   </section>;
 }
 
-export function StoryInterlude({level,onContinue,sound,replay=false,preview=false,toMap=false,onSkip,onMap,fee=0}){
+export function StoryInterlude({level,onContinue,sound,replay=false,preview=false,toMap=false,onSkip,onMap,onHomecoming,fee=0}){
   const [id,setId]=useState(replay?'journal':level);
   const [take,setTake]=useState(0);
   const chapter=storyChapter(level);
@@ -77,6 +78,7 @@ export function StoryInterlude({level,onContinue,sound,replay=false,preview=fals
     label={ending?page.action:destination} onMap={onMap} preview={preview} restart={()=>setTake(t=>t+1)}
     onSkip={onSkip||exit} onNext={()=>{
       if(ending){sound.unlock();setId('dawn');}
+      else if(onHomecoming&&(id===1||id==='dawn'))onHomecoming();
       else exit();
     }}/>;
 }

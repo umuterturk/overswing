@@ -172,11 +172,30 @@ function light(ctx,leg,hot){
   ctx.restore();
 }
 
+// The illustrated interludes give us time to shade one leg per frame.
+// Never expose a partial painting. An immediate skip uses the normal path.
+const prepared=new WeakMap();
+export function preparePipe(points,height,reached){
+  const legs=route(points,height);
+  const pixels=new ImageData(WIDTH*SCALE,Math.round(height*SCALE));
+  let i=0;
+  function step(){
+    surface(pixels,legs[i],i<=reached);
+    if(++i<legs.length)frame=requestAnimationFrame(step);
+    else prepared.set(points,{reached,height,pixels});
+  }
+  let frame=requestAnimationFrame(step);
+  return ()=>{
+    cancelAnimationFrame(frame);
+    prepared.delete(points);
+  };
+}
+
 function paint(ctx,legs,reached,pixels) {
   if(!pixels){
     pixels=ctx.createImageData(ctx.canvas.width,ctx.canvas.height);
     legs.forEach((leg,i)=>surface(pixels,leg,i<=reached));
-  }else surface(pixels,legs[reached],true);
+  }
   ctx.putImageData(pixels,0,0);
   ctx.save();
   ctx.globalCompositeOperation='destination-over';
@@ -185,7 +204,7 @@ function paint(ctx,legs,reached,pixels) {
   return pixels;
 }
 
-function ignite(ctx,legs,reached,motion){
+function ignite(ctx,legs,reached,motion,base){
   const {line,length}=legs[reached];
   // Blend only the advancing section each frame. The metal is shaded just
   // once in each state, and all temporary bitmaps go away after the reveal.
@@ -201,8 +220,9 @@ function ignite(ctx,legs,reached,motion){
     return canvas.getContext('2d');
   }
   const before=layer(), after=layer(), reveal=layer();
-  const pixels=paint(ctx,legs,reached-1);
+  const pixels=paint(ctx,legs,reached-1,base);
   before.drawImage(ctx.canvas,-left,-top);
+  surface(pixels,legs[reached],true);
   paint(ctx,legs,reached,pixels);
   after.drawImage(ctx.canvas,-left,-top);
   const start=performance.now();
@@ -253,14 +273,20 @@ function ignite(ctx,legs,reached,motion){
 
 export default function CopperPipe({points, reached, animate, height}) {
   const ref=useRef(null);
-  const coordinates=JSON.stringify(points);
   useLayoutEffect(()=>{
     const ctx=ref.current.getContext('2d');
     if(!ctx)return;
-    const legs=route(JSON.parse(coordinates),height);
+    const legs=route(points,height);
     const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-    if(animate && !motion?.matches && legs[reached])return ignite(ctx,legs,reached,motion);
-    paint(ctx,legs,reached);
-  },[coordinates,reached,animate,height]);
+    const moving=animate&&!motion?.matches&&legs[reached];
+    const cached=prepared.get(points);
+    const base=cached?.height===height&&cached.reached===(moving?reached-1:reached)?cached.pixels:null;
+    if(moving){
+      // Ignition modifies the old pixels in place.
+      if(base)prepared.delete(points);
+      return ignite(ctx,legs,reached,motion,base);
+    }
+    paint(ctx,legs,reached,base);
+  },[points,reached,animate,height]);
   return <canvas ref={ref} className="copperPipe" width={WIDTH*SCALE} height={Math.round(height*SCALE)} aria-hidden="true"/>;
 }

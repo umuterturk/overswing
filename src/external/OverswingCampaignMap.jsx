@@ -1,7 +1,7 @@
 import {heroCost,bosses} from './campaignBalance.js';
 import Atmosphere from '../premium/Atmosphere.jsx';
 import Insignia from '../forge/Insignia.jsx';
-import CopperPipe from "./CopperPipe.jsx";
+import CopperPipe,{preparePipe} from "./CopperPipe.jsx";
 import React, {useLayoutEffect, useEffect, useRef, useState} from 'react';
 import {CAMPAIGN_LEVELS,campaignNextLevel} from './overswingCampaign.js';
 import {opponentForLevel} from './overswingEnemies.js';
@@ -63,10 +63,20 @@ const worlds=[
 ];
 const paintings=import.meta.glob('./journey-art/*.webp',{eager:true,import:'default'});
 
-function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,challenge}){
+export function prepareReturnRoute(level){
+  const chapter=storyChapter(level);
+  const art=new Image();
+  art.src=paintings['./journey-art/'+(chapter.index+1)+'.webp'];
+  return preparePipe(worlds[chapter.index],HEIGHT,level-chapter.first);
+}
+
+function Route({chapter,level,next,cleared,onSelect,activeRun,arrival,restored,challenge}){
   const viewport=useRef(null);
   const points=worlds[chapter.index];
   const selected=level.number-chapter.first;
+  const animate=arrival===level.number;
+  // The bakery coal lands at the cleared station before the pipe heats up.
+  const waiting=arrival==='ember'&&selected>0;
   // Daily rivals can come from worlds still locked in the campaign.
   const reached=challenge?selected:Math.max(0,Math.min(5,next-chapter.first));
   const fog=points[reached][1]-60;
@@ -74,7 +84,7 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
     const el=viewport.current;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const offset=i=>Math.max(0,(points[i][1]+144)*el.clientWidth/400-el.clientHeight*(next >= 7 ? .54 : .59));
-    function align(){el.scrollTop=offset(selected);}
+    function align(){el.scrollTop=offset(waiting?selected-1:selected);}
     let frame;
     if(animate && selected && !motion.matches){
       const start=performance.now();
@@ -97,12 +107,12 @@ function Route({chapter,level,next,cleared,onSelect,activeRun,animate,restored,c
       el.removeEventListener('wheel',stop);
       window.removeEventListener('resize',align);
     };
-  },[points,selected,animate,next]);
+  },[points,selected,animate,waiting,next]);
   const image=restored?6:chapter.index+1;
   return <div className="routeViewport" ref={viewport} style={{'--painting':'url('+paintings['./journey-art/'+image+'.webp']+')'}}>
-    <div className={'trailProgress'+(animate?' arriving':'')} role="group" aria-label={'Level '+level.number+' of '+CAMPAIGN_LEVELS.length}>
+    <div className={'trailProgress'+(animate?' arriving':waiting?' awaitingEmber':'')} role="group" aria-label={'Level '+level.number+' of '+CAMPAIGN_LEVELS.length}>
       <img className="worldArt" src={paintings['./journey-art/'+image+'.webp']} alt="" draggable={false}/>
-      <CopperPipe points={points} height={HEIGHT} reached={reached} animate={animate}/>
+      <CopperPipe points={points} height={HEIGHT} reached={waiting?reached-1:reached} animate={animate}/>
       {reached<5&&<div className="routeFog" style={{height:fog/HEIGHT*100+'%'}}/>}
       <Atmosphere chapter={chapter.index} className="trailSparks"/>
       {CAMPAIGN_LEVELS.slice(chapter.first-1,chapter.last).map((item,i)=>{
@@ -165,7 +175,7 @@ export default function OverswingCampaignMap({arrival,progress,selected,onSelect
   }
   return <section className="trailLevels" aria-label="Choose level">
     <Route chapter={chapter} level={level} next={next} cleared={cleared} onSelect={inspect}
-      activeRun={activeRun} challenge={challengeName} animate={arrival===level.number} restored={restored}/>
+      activeRun={activeRun} challenge={challengeName} arrival={arrival} restored={restored}/>
     <button type="button" className="trailBook" onClick={()=>setBook(true)} disabled={!!activeRun||next<7}
       aria-label={challengeName || 'Choose chapter · '+chapter.title}>
       <small>{challengeName||'CHAPTER '+chapter.numeral}</small>

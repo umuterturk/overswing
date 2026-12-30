@@ -54,6 +54,16 @@ async function checkOpeningAudio(page,tap) {
   await playback.dispose();
 }
 
+// Sample the effects surface itself, independent of any moving camera or text.
+async function changesOnScreen(canvas) {
+  const context=canvas.getContext('2d');
+  const frame=()=>context.getImageData(0,0,canvas.width,canvas.height).data;
+  const first=frame();
+  await new Promise(resolve=>setTimeout(resolve,300));
+  const next=frame();
+  return first.some((value,i)=>value!==next[i]);
+}
+
 // Check the actual lines and touch targets after font loading and responsive fit.
 // A correctly sized box alone does not guarantee that text or taps get through.
 async function inspectScene(scene) {
@@ -131,12 +141,30 @@ async function check(browser,base,width,height) {
     for(const line of content.paragraphs) assert.ok(text.includes(line),'missing '+line);
     const issues=await page.$eval(story(level),inspectScene);
     assert.deepEqual(issues,[],width+' story '+level+': '+issues.join(', '));
+    if((level===1||level==='dawn') && await page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches))
+      assert.equal(await page.$eval('.bakeryArt canvas',changesOnScreen),false,'bakery moves with reduced motion');
     await capture(level);
   }
   async function reward(n) {
     await page.goto(base+'?showcase='+n+'&result=won');
     await visible('.victoryBeat');
     assert.equal(await page.$eval('.victoryBeat',el=>el.textContent),victoryLine(n));
+  }
+  // Watch the offline build through the last line without seeking the timeline.
+  async function bakery(dawn) {
+    const art='.bakeryArt';
+    await visible(art+' canvas');
+    const image=await page.$eval(art+' img',async img=>{
+      await img.decode();
+      return img.currentSrc;
+    });
+    const animated=await page.$eval(art+' canvas',changesOnScreen);
+    assert.ok(animated,'no moving bakery effects at '+(dawn?'dawn':'night'));
+    if(!dawn) await capture('bakery');
+    await page.waitForFunction(s=>getComputedStyle(document.querySelector(s)).opacity==='1',
+      {},dawn?'.storyEnd':'.storyLines p:last-of-type');
+    await capture(dawn?'breakfast':'last-ember');
+    return image;
   }
   try {
     await page.setViewport({width,height,deviceScaleFactor:2,isMobile:true,hasTouch:true});
@@ -172,7 +200,9 @@ async function check(browser,base,width,height) {
       if(n===30 && width!==320) {
         await tap('.storyNext');
         await scene('dawn');
+        assert.match(await page.$eval('.storyNext',b=>b.textContent),/RETURN HOME/);
         await tap('.storyNext');
+        assert.equal(await page.$('.homecoming'),null,'reduced motion should return immediately');
       } else {
         // Reduced-motion unlocks may finish on the next frame. Listen before tapping.
         const unlock={1:'warden',12:'daily',18:'endless',24:'crown'}[n];
@@ -195,6 +225,41 @@ async function check(browser,base,width,height) {
       await tap('.storyNext');
       await visible('.chapterBook[open] .chapterPick');
     }
+    await motion('no-preference');
+    await reward(1);
+    await tap('.toChapter');
+    await visible(story(1));
+    assert.match(await page.$eval('.storyNext',b=>b.textContent),/FOLLOW THE FIRE/);
+    await tap('.storyNext');
+    await visible('.homecoming');
+    await visible('.trailProgress.arriving');
+    await visible('[data-cinema="warden"]');
+    await page.waitForSelector('.homecoming',{hidden:true});
+    await tap('.riteBuy');
+    await tap('.rite[data-claimed] .riteBuy');
+    const current='.trailProgress button[aria-current="step"]';
+    await visible(current);
+    assert.match(await page.$eval('.trailProgress button.defeated',b=>b.ariaLabel),/^Level 1, cleared/);
+    assert.match(await page.$eval(current,b=>b.ariaLabel),/^Level 2,/);
+    assert.ok(await page.$eval(current,b=>{
+      const r=b.getBoundingClientRect();
+      return r.left>=0 && r.top>=0 && r.right<=innerWidth && r.bottom<=innerHeight;
+    }),'arrival must bring the new level into view');
+    await capture('arrival');
+    await tap(current);
+    await visible('.bossCard[open][data-level="2"] .bossPlay:enabled');
+    if(width===390) {
+      await reward(30);
+      await tap('.toChapter');
+      await tap('.storyNext');
+      await visible(story('dawn'));
+      await tap('.storyNext');
+      await visible('.trail.mastered');
+      await page.waitForSelector('.homecoming',{hidden:true});
+      await tap(current);
+      await visible('.bossCard[open][data-level="30"] .bossPlay:enabled');
+    }
+    await motion('reduce');
     assert.deepEqual(await saved(),fixture,'showcase replaced the active save');
 
     // Direct links must also work offline and never forward a debug reset.
@@ -204,13 +269,10 @@ async function check(browser,base,width,height) {
       await page.goto(base+'?story=1');
       await visible(story(1));
       await checkOpeningAudio(page,tap);
-      // Follow real time through the strike and pipe ignition. Never seek the timeline.
-      await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.lastWindow')).opacity)>.1);
-      await capture('bakery');
-      await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('.lastWindow')).opacity)===0);
-      await page.waitForFunction(()=>document.querySelector('.coalTravel').getAnimations()
-        .some(animation=>animation.playState==='finished'));
-      await capture('fire');
+      const night=await bakery(false);
+      await page.goto(base+'?story=30');
+      await tap('.storyNext');
+      assert.notEqual(await bakery(true),night,'breakfast reused the night painting');
       await motion('reduce');
     }
     for(const n of milestones) {

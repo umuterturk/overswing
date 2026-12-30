@@ -1,49 +1,16 @@
 import React, {useId} from 'react';
-import CopperPipe from '../external/CopperPipe.jsx';
-import night from '../external/journey-art/1.webp';
-import sunrise from '../external/journey-art/6.webp';
+import BakeryEffects from './BakeryEffects.jsx';
 import Atmosphere from './Atmosphere.jsx';
 import './story-stage.css';
 
 const paintings = import.meta.glob('./story-art/*.webp', {eager:true,import:'default'});
 
-// The two village paintings use the same camera. Anchor each light to the
-// original 480 × 1040 view, including when a short screen crops the lower road.
-const windows = [
-  [97,274,11],[295,262,11],[314,292,9],[377,206,15],[407,202,11],
-  [411,307,19],[110,324,12],[153,396,16],[435,554,36],[44,633,51],
-];
-const pipe = [[205,323],[137,229],[225,146],[100,65]];
-
-function Village({dawn}) {
-  return <div className="storyVillage">
-    <img src={night} alt="" draggable={false}/>
-    {windows.map(([x,y,r])=><i key={x} className="shutter" style={{
-      left:x/4.8+'%',top:y/10.4+'%',width:r/2.4+'%'
-    }}/>)}
-    <i className="shutter bakery"/>
-    {dawn?<React.Fragment>
-      <img src={sunrise} alt="" draggable={false} className="morning"/>
-      <i className="sunriseFlare"/>
-      <Chimneys/>
-      {[[80,445],[154,395],[432,552],[415,306],[96,275],[376,205]].map(([x,y],i)=>
-        <i className="litHearth" key={x} style={{left:x/4.8+'%',top:y/10.4+'%',animationDelay:1.1+i*.45+'s'}}/>)}
-    </React.Fragment>:<React.Fragment>
-      <i className="lastWindow"/>
-      <div className="buriedPipe">
-        <CopperPipe points={pipe} height={414} reached={-1}/>
-        <div className="coalTravel"><CopperPipe points={pipe} height={414} reached={3}/></div>
-      </div>
-    </React.Fragment>}
+function Bakery({dawn}) {
+  const art=dawn?'linn-dawn':'linn-night';
+  return <div className="bakeryArt">
+    <img src={paintings['./story-art/'+art+'.webp']} alt="" draggable={false}/>
+    <BakeryEffects dawn={dawn}/>
   </div>;
-}
-
-function Chimneys() {
-  return [[39,314],[141,359],[404,448],[73,235],[280,222]].map(([x,y],i)=>
-    <div className="chimney" key={x} style={{left:x/4.8+'%',top:y/10.4+'%',scale:1-i*.12}}>
-      {[0,1,2,3].map(n=><i key={n} style={{animationDelay:1+i*.42+n*1.34+'s'}}/>)}
-    </div>
-  );
 }
 
 // The shaft, counterweight and finial move together around the upper
@@ -110,14 +77,14 @@ function ChapterLight({id}) {
 }
 
 export default function StoryStage({id,chapter}) {
-  const village=id===1||id==='dawn';
+  const bakery=id===1||id==='dawn';
   return <div className="storyStage" aria-hidden="true">
     <div className="storyCamera">
-      {village?<Village dawn={id==='dawn'}/>:<div className="storyPainting">
+      {bakery?<Bakery dawn={id==='dawn'}/>:<div className="storyPainting">
         <img src={paintings['./story-art/'+id+'.webp']} alt="" draggable={false}/>
         <ChapterLight id={id}/>
       </div>}
     </div>
-    {id!=='dawn'&&<Atmosphere chapter={chapter.index} className="storyAir"/>}
+    {!bakery&&<Atmosphere chapter={chapter.index} className="storyAir"/>}
   </div>;
 }

@@ -240,8 +240,8 @@ async function check(browser,width,height){
     await page.waitForSelector('[data-story="30"]',{visible:true,timeout:12000});
     await tap('.storyNext');
     await visible('.daybreak');
-    const morning='.daybreak .morning';
-    await page.$eval(morning,img=>img.decode());
+    const morning='.daybreak .bakeryArt';
+    await page.$eval(morning+' img',img=>img.decode());
     if(width===390){
       await page.waitForFunction(s=>Number(getComputedStyle(document.querySelector(s)).opacity)>.95,{},morning);
     }else assert.equal(await page.$eval(morning,img=>getComputedStyle(img).opacity),'1');

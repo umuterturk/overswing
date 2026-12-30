@@ -1,6 +1,6 @@
 export const PROLOGUE = {
   heading: 'The last ember',
-  scene: 'Snow falls over the village. The last lit window goes dark. Fire travels through the copper pipe.',
+  scene: 'Linn holds out the last crust of bread. The bakery fire fades to one ember as snow falls beyond the door.',
   paragraphs: [
     '“Bring back enough fire for breakfast.”',
     'Those were your sister Linn’s last words before the village went cold.',
@@ -106,7 +106,7 @@ export const CHAPTERS = [
 }));
 
 export const DAWN = {
-  index: 5, scene: 'Sunlight fills the village and every hearth is lit.',
+  index: 5, scene: 'Linn offers a steaming loaf with a grin. Morning sunlight fills the bakery and every chimney smokes.',
   heading: 'Breakfast',
   paragraphs: [
     'At dawn, two knocks wake you. Linn has flour in her hair. Smoke curls from every chimney in the valley.',

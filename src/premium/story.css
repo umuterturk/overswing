@@ -73,7 +73,7 @@
 .storyFilm[data-story="18"]{--ink:2,14,20;--delay:5.4s}
 .storyFilm[data-story="24"]{--ink:13,4,9;--delay:5.55s}
 .storyFilm[data-story="30"]{--ink:11,4,17;--delay:4.25s}
-.storyFilm.daybreak{--ink:23,9,7;--metal:#ffce7f;--delay:4.25s}
+.storyFilm.daybreak{--ink:6,6,16;--metal:#ffce7f;--delay:4.25s}
 .storyFilm .storyStage{
   background:linear-gradient(to bottom,transparent 40%,rgb(var(--ink)) 62%);
 }
@@ -83,9 +83,8 @@
     linear-gradient(transparent 91cqw,rgb(var(--ink)) 124cqw),
     radial-gradient(ellipse at 50% 31%,transparent 40%,rgba(var(--ink),.4) 80%);
 }
-.storyFilm:is([data-story="1"],.daybreak) .storyStage::after{
-  background:linear-gradient(#0304148f,transparent 18%,transparent 40%,rgb(var(--ink)) 70%),
-    radial-gradient(ellipse at 50% 30%,transparent 45%,rgba(var(--ink),.4) 75%);
+.storyDescription{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
 }
 .storyFilm .storyBar{
   position:absolute;left:3%;right:3%;top:max(1.8cqw,env(safe-area-inset-top,0px));
@@ -130,7 +129,7 @@
 .storyFilm[data-story="1"] .storyLines p:first-of-type{
   font:italic 5.65cqw/1.17 Georgia,serif;color:#ffdf9e;width:89%
 }
-.daybreak .storyEnd{margin-top:3.2cqw;letter-spacing:.34em}
+.daybreak .storyEnd{letter-spacing:.34em}
 .forge .storyNext{
   padding:0 2cqw;width:100%;min-height:max(13.2cqw,44px);
   font:700 4.15cqw/1.15 Georgia,serif;color:#ffe9b2;letter-spacing:.045em;
@@ -153,3 +152,67 @@
 @keyframes storyOpen{from{opacity:0}}
 @keyframes inkAppear{from{opacity:0;transform:translateY(1.1cqw)}}
 @keyframes storyPrompt{from{opacity:.72}70%{opacity:1;box-shadow:0 0 5cqw #ff94224f,inset 0 0 0 .5cqw #741708}to{opacity:1}}
+
+/* Both halves of the story share the same painted frame. Keep the left
+   hearth in view even on tall phones and leave room below for live type. */
+.storyFilm:is([data-story="1"],.daybreak){
+  background:rgb(var(--ink));
+  --spare:clamp(0cqw,100cqh - 176cqw,40cqw);
+}
+.bakeryArt{
+  position:relative;isolation:isolate;
+  width:calc(100% + var(--spare)*.16);aspect-ratio:948/970;
+  left:calc(var(--spare)*-.05);top:calc(var(--spare)*.22);
+  mask-image:linear-gradient(transparent,#000 calc(var(--spare)*.38),#000 86%,transparent 100%);
+}
+.storyFilm:is([data-story="1"],.daybreak) .storyStage::after{
+  background:linear-gradient(#02010b8a,transparent 16%),
+    radial-gradient(ellipse 76% 50% at 48% 30%,transparent 62%,rgba(var(--ink),.28));
+}
+.storyFilm.daybreak .storyStage::after{background:none}
+.storyFilm:is([data-story="1"],.daybreak) .storyCaption::before{
+  inset:-13cqw 0 0;
+  background:linear-gradient(transparent,rgb(var(--ink)) 22cqw)
+}
+.storyFilm:is([data-story="1"],.daybreak) .storyLines{
+  margin-bottom:calc(6cqw + var(--spare)*.22);
+}
+.storyFilm:is([data-story="1"],.daybreak) .storyLines h1{
+  font-variant-caps:normal;font-size:9cqw;margin:2.2cqw 0 calc(3.5cqw + var(--spare)*.06)
+}
+.storyFilm[data-story="1"] .storyLines p:first-of-type{
+  width:74%;font-size:6.25cqw;line-height:1.13
+}
+.storyFilm[data-story="1"] .storyLines p+p{
+  margin-top:calc(3.4cqw + var(--spare)*.1);font-size:4.4cqw;
+}
+.storyFilm.daybreak .storyLines h1{margin-bottom:2.2cqw}
+.daybreak .storyLines p{font-size:3.95cqw;line-height:1.22}
+.daybreak .storyLines p+p{margin-top:calc(1.8cqw + var(--spare)*.065)}
+.daybreak .storyLines p:nth-of-type(2){
+  font:italic 5.12cqw/1.15 Georgia,serif;color:#ffdf9e;
+}
+.daybreak .storyEnd{margin-top:calc(3cqw + var(--spare)*.05)}
+@container (max-aspect-ratio: 1/2){
+  .daybreak .storyLines p{line-height:1.35;font-size:4.15cqw}
+  .storyFilm:is([data-story="1"],.daybreak) .storyCaption{padding-bottom:8cqw}
+}
+@container (min-aspect-ratio: 4/7){
+  .storyFilm:is([data-story="1"],.daybreak) .storyLines{margin-bottom:4.4cqw}
+  .storyFilm:is([data-story="1"],.daybreak) .storyCaption{padding-bottom:max(4cqw,env(safe-area-inset-bottom,0px))}
+}
+@media(prefers-reduced-motion:no-preference){
+  .storyFilm:is([data-story="1"],.daybreak) .storyCamera{
+    transform-origin:39% 25%;animation:linnApproach 11s cubic-bezier(.17,.48,.36,1) both
+  }
+  .storyFilm[data-story="1"] .bakeryArt::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(105deg,#09163c6b 0%,#12214532 46%,transparent 74%);
+    animation:hearthCools 1.25s 3.18s both
+  }
+  .storyFilm.daybreak .storyCamera{animation-direction:reverse}
+  .storyFilm.daybreak .bakeryArt{animation:firstLight 3.8s ease-out both}
+}
+@keyframes linnApproach{from{transform:scale(1)}to{transform:scale(1.038)}}
+@keyframes hearthCools{0%{opacity:0}24%{opacity:1}40%{opacity:.57}100%{opacity:.9}}
+@keyframes firstLight{from{opacity:.16}42%{opacity:.84}to{opacity:1}}

@@ -93,7 +93,7 @@ function useStoryTimer(enabled,prize,open){
   },[enabled,prize,open]);
 }
 
-export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory}){
+export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory,onHomecoming}){
   const unlock=HEROES.find(h=>h.unlockLevel===run.levelNumber+1);
   const next=campaignLevel(run.levelNumber+1);
   const chapter=storyChapter(run.levelNumber);
@@ -104,10 +104,12 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory}){
   const fee=next&&run.balance71?heroCost[run.heroId]||0:0;
   const proceed=()=>next?onNew(next.number):onMenu();
   if(destination){
+    const prologue=run.levelNumber===1;
     const toMap=destination==='map'||!next;
     return <StoryInterlude level={run.levelNumber} sound={sound}
-      onContinue={toMap?onMenu:proceed} toMap={toMap} fee={toMap?0:fee}
-      onSkip={toMap||fee||destination==='auto'?onMenu:proceed}
+      onContinue={toMap?onMenu:proceed} toMap={toMap} fee={toMap||prologue?0:fee}
+      onHomecoming={onHomecoming}
+      onSkip={prologue||toMap||fee||destination==='auto'?onMenu:proceed}
       onMap={toMap?null:onMenu}/>;
   }
   return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}>

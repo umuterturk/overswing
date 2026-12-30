@@ -634,8 +634,14 @@ body:has(.guidedSlots) .os8-steer-flight:is(.os8-flip-flight-pot,.os8-flip-fligh
 }
 
 /* Compact, named equation for the opt-in decision-first Jackpot lesson. */
-.decisionProduct { position:relative; padding-top:3.5cqw; gap:2cqw; }
+.decisionProduct { position:relative; padding-top:3.5cqw; gap:6.5cqw; }
 .decisionProduct > strong { position:absolute; inset:0 0 auto; text-align:center; font-size:3cqw; }
 .decisionProduct > span { position:relative; padding-bottom:4cqw; }
-.decisionProduct .factorName { position:absolute; bottom:0; right:0; font-size:2.7cqw; margin:0; color:inherit; }
+.decisionProduct .factorName { position:absolute; bottom:0; right:1.8cqw; transform:translateX(50%); font-size:2.7cqw; margin:0; color:inherit; }
 .decisionProduct b { font-size:6.2cqw; }
+
+.machine.board.guidedSlots .prompt .flipHint.escapeHint {
+  white-space: nowrap;
+  font-size: 4.35cqw;
+  letter-spacing: .15cqw;
+}

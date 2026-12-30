@@ -13,19 +13,20 @@ const gates = [
   { hand: [6, 23, 15, 34], draws: [2, 26, 21, 37] },
 ];
 
+// Any black 6 or 7 leaves every other card beyond the limit. The red 9
+// crosses for 90 or 96 points, leaving Bank and a return swing available.
+// Mixed refills give players who snap a route back through zero.
+const escapeDeal = { hand: [25, 26, 35, 36], draws: [8, 29, 18, 39, 28, 7, 38, 16] };
+
 export const openingGoal = index => index === 2 ? 100 : targets[1][index];
 
 export function openingDeal(encounter, index, decisionOpening = false) {
-  const { hand, draws: originalDraws } = gates[index];
+  const { hand, draws: originalDraws } = decisionOpening && index === 2 ? escapeDeal : gates[index];
   // The mixed pair remains a real choice. A fixed follow-up pair provides a
   // recovery opportunity without silently changing the card the player chose.
   const draws = decisionOpening && index === 0
     ? [...originalDraws, 4, 20, 24, 33]
-    : decisionOpening && index === 2
-      ? (encounter.engineState.seed % 5 === 0
-        ? [2,26,37,4,25,5,22,7]
-        : [2,26,21,7,37,4,25,5])
-      : originalDraws;
+    : originalDraws;
   const { seed, deal } = encounter.engineState;
   const prefix = [...hand, ...draws];
   const deckOverride = [...prefix, ...deal.deck.filter((id) => !prefix.includes(id))];
@@ -70,8 +71,8 @@ export function openingActions(run, actions) {
     // Gate 2: any two visible cards set up the first Flip; after seeing the
     // draw, the learner can steer, draw again or secure a small payout.
     if (index === 1 && !d.flips) return actions.filter(a => a.type === (d.plays < 2 ? 'steer' : 'flip'));
-    // Gate 3: demonstrate the Jackpot once; leave Bank versus push genuinely open.
-    if (index === 2 && !d.bankCount && d.flips < 2) return actions.filter(a => a.type === 'flip');
+    // Choose any opening card. The escape is a suggestion, never a lock.
+    if (index === 2 && d.swingNo === 1 && !d.plays) return actions.filter(a => a.type === 'steer');
     return actions;
   }
   if (index === 2) {

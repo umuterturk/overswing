@@ -223,13 +223,16 @@ export function ForgeBoard({
   const coach = (!decision || elapsed >= 8000) && !flight && !locked && !hint && !jackpotIntro &&
     bankLesson(run, crosses, payout, canBank, multiplier, rules);
   const crossing = !!path || (choosing && !teachingFlip && (paired ? d.plays >= 4 : d.plays > 0));
-  const independent = decision && ((gate === 1 && d.pos > 4) || (gate === 2 && (d.plays < 2 || d.flips > 0)) || (gate === 3 && d.flips >= 2));
+  const escape = decision && gate === 3 && canFlip && d.plays === 1 && !d.flips && !d.bankCount &&
+    d.hand.length > 0 && d.hand.every(id => forecast(view, d.S, signed(id)).snap);
+  const independent = decision && ((gate === 1 && d.pos > 4) || (gate === 2 && (d.plays < 2 || d.flips > 0)) || gate === 3);
   const point = !ready && (decision && independent || gate === 3 && run.opening) && elapsed >= 8000
       ? crosses[0]?.index : tier >= 3 && tip && level !== 12 ? tip.index : null;
   const swingPreview = !decision && returnSwing && choosing && d.plays === 4 && !locked && crosses.length === 1;
   const preview = swingPreview ? forecast(view,d.S,move(crosses[0])).S : path ? path.S : null;
-  const flipCue = guided && canFlip && !ready && !locked && (!independent || elapsed >= 8000) &&
+  const delayedFlip = (!independent || elapsed >= 8000) &&
     (flipIntro || (teachingFlip && factorIntro) || (elapsed >= 3000 && (gate < 3 || (d.flips < 2 && !crosses.length))));
+  const flipCue = guided && canFlip && !ready && !locked && (escape || delayedFlip);
   const jackpot = gate === 3 && last?.swung && last.type === 'flip';
   function prompt() {
     if (paired && d.T >= goal) return 'Gate opened!';
@@ -253,10 +256,10 @@ export function ForgeBoard({
         if (factorIntro) return <> <strong className="flipHint">Same side · Flip ×{d.flipFactor}</strong><span>Draw again, steer or Bank.</span></>;
         if (last?.type === 'flip' && last.swung) return 'Flip crossed zero! Draw again, steer or Bank.';
       }
-      if (gate === 3 && d.flips >= 2 && canBank && !ready)
+      if (escape) return <><strong className="flipHint escapeHint">Every card will snap.</strong><span>No safe moves? Try Flip.</span></>;
+      if (gate === 3 && d.swingNo === 1 && !d.plays) return 'Play any black card.';
+      if (gate === 3 && canBank && !ready)
         return 'Bank ' + payout + ' safely, or risk it to build more.';
-      if (gate === 3 && d.flips < 2 && !d.bankCount)
-        return d.flips ? 'Try another Flip. It might cross zero.' : 'Flip draws an unknown card.';
     }
     if (teachingFlip) {
       if (choosing) return d.plays ? 'Play your last ace.' : 'Play either ace.';

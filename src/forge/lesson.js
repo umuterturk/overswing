@@ -24,7 +24,7 @@ export function steeringStep(run) {
     if (!d.flips) return 'draw';
     if (d.flips === 1) return 'factor';
   }
-  if (run.encounterIndex === 2 && d.flips === 2 && d.plays === 2 &&
+  if (run.encounterIndex === 2 && d.flips === (run.encounter.decisionOpening ? 1 : 2) && d.plays === 2 &&
       last?.type === 'flip' && last.swung) return 'jackpot';
   return null;
 }

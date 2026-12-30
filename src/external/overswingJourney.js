@@ -381,7 +381,7 @@ export function stepJourney(run,command){
     return nextWave(run,command.discardId);
   if(run.opening && run.phase==='retry_offer' && command.type==='REPLAY_GATE'){
     return {...run,phase:'playing',completedEncounters:run.completedEncounters.slice(0,-1),
-      encounter:openingDeal(run.encounter,run.encounterIndex)};
+      encounter:openingDeal(run.encounter,run.encounterIndex,run.decisionOpening)};
   }
   if(command.type==='ABANDON'){
     if(run.phase==='won'||run.phase==='lost'||run.phase==='abandoned')return run;
@@ -456,7 +456,7 @@ export function stepJourney(run,command){
       purchasedRelicIds:buying?[...(run.purchasedRelicIds||run.relicIds),command.relicId]:
         (run.purchasedRelicIds||run.relicIds),
       shopForGate:null,offeredRelicIds:[],
-      encounter:run.opening?openingDeal(encounter,nextIndex):encounter};
+      encounter:run.opening?openingDeal(encounter,nextIndex,run.decisionOpening):encounter};
   }
   if(run.phase!=='playing')return run;
   if(command.type==='FINISH_GATE'){
@@ -904,9 +904,9 @@ function levelLedger(progress,level){
   return {awards:cleared?[0,1,2]:saved?.awards||[],missionClaimed:!!(cleared||saved?.missionClaimed),
     replayBudget:saved?.replayBudget||0};
 }
-export function startOpening(seed=Date.now(),progress=EMPTY_JOURNEY_PROGRESS){
+export function startOpening(seed=Date.now(),progress=EMPTY_JOURNEY_PROGRESS,decisionOpening=false){
   const run=startJourney(seed,progress.lifetimeGold||0,1,[],{campaign:true});
-  return {...run,...levelLedger(progress,1),opening:true,encounter:openingDeal(run.encounter,0)};
+  return {...run,...levelLedger(progress,1),opening:true,...(decisionOpening?{decisionOpening:true}:{}),encounter:openingDeal(run.encounter,0,decisionOpening)};
 }
 
 // Construct a fresh campaign fixture for simulations and level jumps.

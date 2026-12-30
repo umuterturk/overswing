@@ -14,13 +14,13 @@ export const lessonMessages = {
   polarity: 'Reverse a card’s direction and play it.',
 };
 
-export function DirectionText({black}) {
-  return <>{black ? 'Black' : 'Red'} cards move the pendulum <strong>{black ? 'left' : 'right'}.</strong></>;
+export function DirectionText({black, decision = false}) {
+  return <>{black ? 'Black' : 'Red'} {decision ? 'moves ' : 'cards move the pendulum '}<strong>{black ? 'left' : 'right'}.</strong></>;
 }
 
 // Keep the deal unchanged during the first tap of each color. Native modality
 // absorbs repeat taps. The saved game only advances once the card plays.
-export function DirectionCue({black, play}) {
+export function DirectionCue({black, play, decision = false}) {
   const ref = useRef(null);
   const next = useRef(play);
   useLayoutEffect(() => { next.current = play; });
@@ -30,7 +30,7 @@ export function DirectionCue({black, play}) {
     let timer;
     const start = () => {
       clearTimeout(timer);
-      if (!document.hidden) timer = setTimeout(() => next.current(), 2000);
+      if (!document.hidden) timer = setTimeout(() => next.current(), decision ? 850 : 2000);
     };
     start();
     document.addEventListener('visibilitychange', start);
@@ -42,7 +42,7 @@ export function DirectionCue({black, play}) {
   }, []);
   return <dialog ref={ref} className="directionCue" aria-labelledby="directionText"
     onCancel={event => event.preventDefault()}>
-    <div id="directionText"><DirectionText black={black}/></div>
+    <div id="directionText"><DirectionText black={black} decision={decision}/></div>
   </dialog>;
 }
 
@@ -112,7 +112,7 @@ export function LessonPause({id, stage, advance, children, message = lessonMessa
 
 // Reuse the first Jackpot pause. Both lines read the resolved deal, so this
 // illustration never changes the payout or dispatches an extra Bank action.
-export function JackpotLesson({lesson, factors, equation, multiplier, pot, payout}) {
+export function JackpotLesson({lesson, factors, equation, multiplier, pot, payout, decision = false}) {
   const copy = useRef(null);
   const [complete, setComplete] = useState(reduced);
   useEffect(() => {
@@ -132,13 +132,14 @@ export function JackpotLesson({lesson, factors, equation, multiplier, pot, payou
     return () => { clearTimeout(timer); flight.cancel(); };
   }, []);
   return <LessonPause {...lesson} stage={complete ? lesson.stage : null}
-    message="Your Flip crossed zero. Swing and Jackpot both grew.">
-    <span className="openingProduct" role="img"
+    message={decision ? "This Flip crossed zero by chance. Swing and Jackpot grew." : "Your Flip crossed zero. Swing and Jackpot both grew."}>
+    <span className={"openingProduct" + (decision ? " decisionProduct" : "")} role="img"
       aria-label={equation+'. Pot '+pot+' times '+multiplier+' equals '+payout+' points to bank.'}>
       <strong>MULTIPLIER</strong>
-      {factors.map(([title, n], i) => <span key={title}>{i > 0 && '×'}<b>{n}</b></span>)}
+      {factors.map(([title, n], i) => <span key={title}>{i > 0 && '×'}<b>{n}</b>{decision && <small className="factorName">{title}</small>}</span>)}
       <span>=<b>{multiplier}<i ref={copy} data-value={multiplier} aria-hidden="true"/></b></span>
     </span>
+    {decision && <span className="potBreakdown">Pot {pot} × {multiplier} = {payout} points to bank</span>}
   </LessonPause>;
 }
 

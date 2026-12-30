@@ -3,12 +3,8 @@ import {OutcomeArt,Honors,RunDetails} from './Outcomes.jsx';
 import React,{useEffect,useState,useRef} from 'react';
 import {Conquer,reduced} from './Effects.jsx';
 import {countFrame} from './lesson.js';
-import {HEROES} from '../external/overswingEncounters.js';
 import {campaignLevel} from '../external/overswingCampaign.js';
-import {heroCost} from '../external/campaignBalance.js';
 import {journeyEarnedGold} from '../external/overswingJourney.js';
-import {EnemyPortrait} from '../external/OverswingEnemy.jsx';
-import {opponentForLevel} from '../external/overswingEnemies.js';
 import GoldAmount,{GoldCoin} from '../external/GoldCoin.jsx';
 import {resultFacts} from './results.js';
 import {ChapterScene,StoryInterlude} from '../premium/StoryInterlude.jsx';
@@ -36,31 +32,34 @@ function Hoard({tier,chapterEnd}){
       {Array.from({length:chapterEnd?42:10+tier*6},(_,i)=><i key={i} style={{
         '--dx':(i%2?1:-1)*(12+i*17%38)+'cqw',
         '--rise':-(16+i*13%18)+'cqw',
-        '--wait':2.16+i*.028+'s',
-        '--time':.74+i%5*.06+'s'
+        '--wait':.63+i*.014+'s',
+        '--time':.59+i%5*.04+'s'
       }}><b><GoldCoin shine={false}/></b></i>)}
     </div>
   </div></OutcomeArt>;
 }
 
-function Winnings({total,sound}){
+function Winnings({total,sound,returning,onSettled}){
   const [amount,setAmount]=useState(()=>reduced()?total:0);
   useEffect(()=>{
-    if(reduced()){setAmount(total);return;}
+    if(returning||reduced()){setAmount(total);onSettled(true);return;}
     let frame;
     const timer=setTimeout(()=>{
       sound.play({type:'victory'});
       const start=performance.now();
       function tick(now){
-        const t=(now-start)/1550;
+        const t=(now-start)/930;
         setAmount(countFrame(0,total,t));
         if(t<1)frame=requestAnimationFrame(tick);
-        else sound.play({type:'bank',points:total,settlement:true});
+        else{
+          sound.play({type:'bank',points:total,settlement:true});
+          onSettled(true);
+        }
       }
       frame=requestAnimationFrame(tick);
-    },2200);
+    },660);
     return ()=>{clearTimeout(timer);cancelAnimationFrame(frame);};
-  },[total]);
+  },[total,returning,onSettled]);
   const digits=total.toLocaleString('en-US').length;
   return <div className="prizeGold" role="img" aria-label={total+' Gold earned'}
     style={{fontSize:Math.min(20,111/(digits+1))+'cqw'}}>
@@ -68,9 +67,12 @@ function Winnings({total,sound}){
   </div>;
 }
 
-// The gold count resolves at 3.75s. Leave it visible before dissolving
-// into the story. Never take a summary or a backgrounded screen away.
-function useStoryTimer(enabled,prize,open){
+// Hold the final amount for a beat, even when the phone dropped frames
+// during the count. Never take away an open summary.
+// The callback can change as the wallet and pending story are recorded.
+function useVictoryTimer(enabled,prize,proceed){
+  const latest=useRef(proceed);
+  latest.current=proceed;
   useEffect(()=>{
     if(!enabled)return;
     const sheet=prize.current.querySelector('.runSheet');
@@ -79,8 +81,8 @@ function useStoryTimer(enabled,prize,open){
       clearTimeout(timer);
       if(document.hidden||sheet?.open)return;
       timer=setTimeout(()=>{
-        if(!document.hidden&&!sheet?.open)open('auto');
-      },reduced()?1600:4600);
+        if(!document.hidden&&!sheet?.open)latest.current();
+      },reduced()?1600:610);
     };
     schedule();
     document.addEventListener('visibilitychange',schedule);
@@ -90,31 +92,25 @@ function useStoryTimer(enabled,prize,open){
       document.removeEventListener('visibilitychange',schedule);
       sheet?.removeEventListener('close',schedule);
     };
-  },[enabled,prize,open]);
+  },[enabled,prize]);
 }
 
-export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory,onHomecoming}){
-  const unlock=HEROES.find(h=>h.unlockLevel===run.levelNumber+1);
+export default function Victory({run,sound,pendingStory,onReturn,returning}){
   const next=campaignLevel(run.levelNumber+1);
   const chapter=storyChapter(run.levelNumber);
   const chapterEnd=chapter?.last===run.levelNumber;
   const prize=useRef(null);
-  const [destination,openStory]=useState(null);
-  useStoryTimer(pendingStory&&!destination,prize,openStory);
-  const fee=next&&run.balance71?heroCost[run.heroId]||0:0;
-  const proceed=()=>next?onNew(next.number):onMenu();
-  if(destination){
-    const prologue=run.levelNumber===1;
-    const toMap=destination==='map'||!next;
-    return <StoryInterlude level={run.levelNumber} sound={sound}
-      onContinue={toMap?onMenu:proceed} toMap={toMap} fee={toMap||prologue?0:fee}
-      onHomecoming={onHomecoming}
-      onSkip={prologue||toMap||fee||destination==='auto'?onMenu:proceed}
-      onMap={toMap?null:onMenu}/>;
-  }
-  return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}>
+  const [reading,openStory]=useState(false);
+  const [counted,setCounted]=useState(false);
+  const proceed=()=>pendingStory?openStory(true):onReturn();
+  useVictoryTimer(counted&&!reading&&!returning,prize,proceed);
+  if(reading)return <StoryInterlude level={run.levelNumber} sound={sound} onContinue={onReturn}/>;
+  return <main className="forge triumph" data-victory={!next?"final":chapterEnd?"chapter":"level"}
+    onPointerDown={sound.unlock} onClick={event=>{
+      if(!event.target.closest('button,dialog'))proceed();
+    }}>
     <ChapterScene decorative chapter={chapter}/>
-    <Conquer sound={sound} level={run.levelNumber}/>
+    {!returning&&<Conquer sound={sound} level={run.levelNumber}/>}
     <section className="prize" ref={prize}>
       <small className="victoryChapter">{!next?'PENDULUM KING DEFEATED':'CHAPTER '+chapter.numeral+' · '+(chapterEnd?'COMPLETE':chapter.title.toUpperCase())}</small>
       <h1>{next?'LEVEL '+run.levelNumber+' CLEARED':'ALL LEVELS CLEARED'}</h1>
@@ -122,21 +118,12 @@ export default function Victory({run,sound,onNew,onMenu,onHeroes,pendingStory,on
       {next?<Hoard tier={resultFacts(run).tier} chapterEnd={chapterEnd}/>:<FreedClock/>}
       <Honors run={run}/>
       {!!run.bossGold&&<small>BOSS +{run.bossGold.toLocaleString('en-US')} GOLD</small>}
-      <Winnings total={journeyEarnedGold(run)} sound={sound}/>
-      {pendingStory?<button className="nextRival toChapter" onClick={()=>openStory('next')}>
-        <span><small>CHAPTER {chapter.numeral} · {chapter.title.toUpperCase()}</small>
-          {next?'TURN THE PAGE':'SEE THE ENDING'}</span>
-        <b aria-hidden="true">›</b>
-      </button>:!next?<button className="nextRival toChapter" onClick={()=>openStory('map')}>SEE THE ENDING</button>:
-        <button className="nextRival" onClick={proceed}>
-        <EnemyPortrait level={next.number} alt=""/>
-        <span><small>NEXT · LEVEL {next.number}{run.balance71&&heroCost[run.heroId]>0?' · '+heroCost[run.heroId]+'G':''}</small>{opponentForLevel(next.number).name}</span>
-        <b aria-hidden="true">›</b>
-      </button>}
+      <Winnings total={journeyEarnedGold(run)} sound={sound} returning={returning} onSettled={setCounted}/>
       <div className="prizeLinks">
-        {unlock&&onHeroes&&<button className="toMap" onClick={onHeroes}>{unlock.name.toUpperCase()} · HEROES ›</button>}
         <RunDetails run={run}/>
-        <button className="toMap" onClick={pendingStory?()=>openStory('map'):onMenu}>LEVEL MAP</button>
+        <button type="button" className={pendingStory?'toChapter':'toMap'} onClick={proceed}>
+          {pendingStory?(next?'TURN THE PAGE':'SEE THE ENDING'):'LEVEL MAP'} <span aria-hidden="true">›</span>
+        </button>
       </div>
     </section>
   </main>;

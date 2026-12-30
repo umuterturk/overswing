@@ -201,17 +201,15 @@ function Campaign({fullView,debug,simulation,reset}){
     return ()=>{delete document.documentElement.dataset.finish;};
   },[progress.finishId]);
   const [run,setRun]=useState(()=>preview?preview.run||null:restoreJourneyRun(readSaved(RUN_KEY),progress));
-  // Ephemeral cue only. Never infer a new victory from a restored frontier.
+  const [lastWin,setLastWin]=useState(null);
+  // Animation is ephemeral. The completed run and any story waiting to be
+  // read are already persisted before the first frame of the map sequence.
   const [arrival,setArrival]=useState(null);
-  const [returning,setReturning]=useState(false);
+  const returning=arrival!==null;
   const pendingStory=!!progress.pendingStoryRun&&progress.pendingStoryRun===run?.runId;
   useEffect(()=>{
-    if(pendingStory&&(run.levelNumber===1||run.levelNumber===30)&&!reduced())
-      return prepareReturnRoute(run.levelNumber);
-  },[pendingStory,run?.levelNumber]);
-  useEffect(()=>{
-    if(view!=='map')setArrival(null);
-  },[view]);
+    if(run&&run.phase!=='won')setLastWin(null);
+  },[run?.phase]);
   const [selectedLevel,setSelectedLevel]=useState(()=>
     campaignNextLevel(progress.clearedChapterIds));
   const [bossLevel,setBossLevel]=useState(preview?.bossLevel);
@@ -281,7 +279,9 @@ function Campaign({fullView,debug,simulation,reset}){
   },[run]);
   const freshWin=useRef(false);
   useEffect(()=>{
-    freshWin.current=run?.phase==='won'&&run.levelNumber===campaignNextLevel(progress.clearedChapterIds);
+    freshWin.current=run?.phase==='won'&&run.mode==='campaign'&&
+      run.levelNumber===campaignNextLevel(progress.clearedChapterIds)&&
+      !progress.clearedChapterIds.includes(campaignLevel(run.levelNumber).id);
     if(run&&['won','lost','abandoned'].includes(run.phase)){
       setProgress(current=>{
         const result=recordJourneyProgress(current,run);
@@ -302,13 +302,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const finishScene=()=>{
     showScene(null);
-    // Read the settled wallet here, after the unlock animation. The original
-    // victory callback closed over the pre-purchase balance.
-    if(scene.destination){
-      if(scene.tab)highlight(scene.tab);
-      if(scene.destination==='map')map();
-      else enterLevel(scene.destination);
-    }else scene.after();
+    scene.after();
     remember(scene.id);
   };
   const hire=id=>{
@@ -458,34 +452,48 @@ function Campaign({fullView,debug,simulation,reset}){
     setProgress(p=>({...p,lastTrialDay:today}));
   },[view,access.daily,today]);
   const complete=progress.clearedChapterIds.includes('the_last_flame');
-  const map=()=>{
-    if(run?.phase==='won'&&!challenge&&run.levelNumber+1===frontier&&freshWin.current)
-      setArrival(frontier);
-    setRun(null);
-    setView('map');
-  };
-  const advance=next=>{
-    // The illustrated finale already includes homecoming. Keep the older
-    // Dawn and Chapter II teasers available in the animation studio only.
+  useEffect(()=>{
+    if(run?.phase==='won'&&!challenge&&!reduced()&&(freshWin.current||pendingStory))
+      return prepareReturnRoute(run.levelNumber);
+  },[run?.phase,run?.runId,pendingStory]);
+
+  const collection=frontier>=12?'styles':frontier>=9?'sets':frontier>=7?'market':
+    access.codex&&progress.discoveredRelicIds.length?'codex':null;
+  const discovery=!preview?.showcase&&(debug||preview?.level!==frontier)&&collection&&
+    !progress.seenScenes?.includes(collection)&&catalog[collection].level>=frontier-1?collection:null;
+  const collectionTab=discovery==='market'?'market':'codex';
+
+  // All campaign wins settle on the map. Only the player's subsequent
+  // choice may start a run or charge a hero's entry fee.
+  const finishReturn=()=>{
+    setArrival(null);
+    setLastWin(run);
+    setSelectedLevel(frontier);
+    const toMap=()=>{setRun(null);setView('map');};
     const id=victories[run.levelNumber];
     const tab=({oracle:'heroes',reaper:'heroes',daily:'daily',endless:'daily',crown:'codex'})[id];
-    if(id==='dawn'){
+    if(id==='dawn'&&pendingStory){
       highlight('codex');
-      map();
-      remember('dawn');
-    }else if(id&&!progress.seenScenes?.includes(id)){
-      showScene({id,destination:next||'map',tab});
-    }else if(next)enterLevel(next);
-    else map();
-    if(progress.pendingStoryRun===run.runId)
-      setProgress(current=>({...current,pendingStoryRun:null}));
+      remember(id);
+      toMap();
+    }else if(id&&id!=='dawn'&&run.levelNumber+1===frontier&&!progress.seenScenes?.includes(id)){
+      show(id,()=>{if(tab)highlight(tab);toMap();});
+    }else if(discovery){
+      // Complete the unlock before enabling the map, avoiding a tappable
+      // frame between the end of the camera move and the reveal.
+      show(discovery,()=>{highlight(collectionTab);toMap();});
+    }else toMap();
+    if(pendingStory)setProgress(current=>({...current,pendingStoryRun:null}));
+  };
+  const returnHome=()=>{
+    if(returning)return;
+    if(reduced()){finishReturn();return;}
+    const first=freshWin.current||pendingStory;
+    setSelectedLevel(frontier);
+    setArrival(!first?'replay':complete?'dawn':'ember');
   };
   useEffect(()=>{
-    if(view!=='map'||activeJourney||scene||preview?.showcase||(!debug&&preview&&preview.level===frontier))return;
-    const id=frontier>=12?'styles':frontier>=9?'sets':frontier>=7?'market':
-      access.codex&&progress.discoveredRelicIds.length?'codex':null;
-    if(id&&!progress.seenScenes?.includes(id)&&catalog[id].level>=frontier-1)
-      show(id,()=>highlight(id==='market'?'market':'codex'));
+    if(view==='map'&&!activeJourney&&!scene&&discovery)show(discovery,()=>highlight(collectionTab));
   },[view,frontier,activeJourney]);
   const askExit=(destination='map')=>{
     if(!purchaseLock.current)setExitTo(destination);
@@ -515,16 +523,18 @@ function Campaign({fullView,debug,simulation,reset}){
     setEntering(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     setRun(startOpening(Date.now(),progress,new URLSearchParams(window.location.search).get('decision')==='1'));
   };
-  const renderMap=()=> <main key="map" inert={returning} className={'forge trail'+(complete?' mastered':'')+(!access.codex?' minimal':'')} onPointerDown={sound.unlock}>
+  const renderMap=()=> <main key="map" inert={returning}
+    data-return={returning?(arrival==='replay'?'replay':complete?'dawn':run.levelNumber===1?'bakery':'route'):undefined}
+    className={'forge trail'+(complete?' mastered':'')+(!access.codex?' minimal':'')} onPointerDown={sound.unlock}>
     <header className="trailHead">
       <strong data-oj-treasury><GoldAmount value={progress.lifetimeGold}/></strong>
       {preview?.showcase?<a className="leaveShowcase" href="./">PREVIEW · EXIT</a>:<h1>OVER<span>SWING</span></h1>}
+      {(returning||lastWin)&&<RunDetails run={returning?run:lastWin} compact/>}
       <OverswingSoundControls sound={sound}/>
     </header>
     <OverswingCampaignMap arrival={arrival} sound={sound} progress={progress} selected={selectedLevel}
       bossLevel={bossLevel} onBoss={setBossLevel}
       onSelect={level=>{
-        setArrival(null);
         const chapter=Math.ceil(level/6);
         if(chapter!==Math.ceil(selectedLevel/6))show('chapter'+chapter,()=>setSelectedLevel(level));
         else setSelectedLevel(level);
@@ -549,20 +559,6 @@ function Campaign({fullView,debug,simulation,reset}){
     </nav>}
   </main>;
 
-  // Keep the actual story and map mounted through the dissolve. The normal
-  // victory path consumes the pending page and handles the free Warden once.
-  const returnHome=()=>{
-    sound.unlock();
-    if(reduced()){advance(null);return;}
-    if(run.levelNumber===1)setArrival('ember');
-    setReturning(true);
-  };
-  const finishReturn=()=>{
-    freshWin.current=false;
-    setReturning(false);
-    setArrival(null);
-    advance(null);
-  };
   const screen=(()=>{
   if(scene)return null;
   if(passing && (run?.phase==='playing' || (!bankTransition && run?.encounter?.pairedOpening && run.phase==='choosing_relic')))return <GatePassage level={run.levelNumber}
@@ -614,7 +610,7 @@ function Campaign({fullView,debug,simulation,reset}){
   if(challenge&&['won','lost'].includes(run.phase))return <TrialResult run={run} profile={progress}
     onContinue={id=>enterChallenge(run.mode,id)} onMenu={()=>{setRun(null);setView('map');}}/>;
   if(run.phase==='won')return <Victory key={run.runId} run={run} sound={sound}
-    pendingStory={pendingStory} onNew={advance} onMenu={()=>advance(null)} onHomecoming={returnHome}/>;
+    pendingStory={pendingStory} returning={returning} onReturn={returnHome}/>;
   if(run.phase==='retry_offer')return <RetryOffer run={run} pendingPurchase={pendingPurchase} onRetry={buyRetry} onDecline={acceptDefeat}/>;
   if(['lost','abandoned'].includes(run.phase))return <Recap run={run}
     onReplay={()=>enterLevel(run.levelNumber)} onMenu={()=>setView('map')}/>;
@@ -631,7 +627,8 @@ function Campaign({fullView,debug,simulation,reset}){
       onPlay={playFirst} onEntered={()=>setEntering(false)}/>}
     {returning&&renderMap()}
     {screen}
-    {returning&&<Homecoming dawn={run.levelNumber!==1} sound={sound} onIgnite={()=>setArrival(frontier)} onFinish={finishReturn}/>}
+    {returning&&<Homecoming dawn={arrival==='dawn'} replay={arrival==='replay'} boss={!!bosses[frontier]}
+      onStamp={()=>setArrival('stamp')} onIgnite={()=>setArrival(frontier)} onFinish={finishReturn}/>}
     {reveal}<OverswingPurchaseFlight purchase={purchaseFlight}/>{!scene&&!trial&&!starter&&!newRoyal&&!run?.opening&&view==='journey'&&run?.phase==='choosing_relic'&&!bankTransition&&createPortal(
       <OverswingEnemyIntro
         level={run.levelNumber} gate={gate} mode={run.mode} wave={run.wave} prepared={!direct&&(!introVisible||briefingReady)}

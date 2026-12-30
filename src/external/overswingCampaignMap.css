@@ -191,8 +191,6 @@
 .trailBook .insignia{position:absolute;right:3%;top:14%;filter:drop-shadow(0 2px 2px black)}
 @media(prefers-reduced-motion:no-preference){
   .arriving .routeFog{animation:liftMist 1.15s ease-out both;transform-origin:top}
-  .arriving .ocm-opponent-art{animation:arrival .55s .68s both}
-  .arriving .storySeal{animation:arrival .38s .94s both}
   .apparition{animation:arrival 1.6s both}
 }
 @keyframes liftMist{from{transform:scaleY(1.35);opacity:.96}to{opacity:.7}}
@@ -297,7 +295,6 @@
     animation:enamelSweep 8s ease-in-out infinite
   }
   .trail .ocm-opponent-art::after{animation:forgePulse 3.7s ease-in-out infinite alternate}
-  .trail .arriving .rivalName{animation:arrival .38s .94s both}
   .trailTools button .insignia{transition:scale .2s}
   .trailTools button:active .insignia{scale:.9}
 }
@@ -317,3 +314,28 @@
 }
 .trailLevels::before{mask-image:linear-gradient(black 64%,transparent)}
 .trailLevels::after{mask-image:linear-gradient(transparent,black 25%)}
+
+/* The previous chapter's final station stays in place until it is branded.
+   The new terrain is already painted underneath when the heat rises. */
+.trail .routeViewport.departing {background:#0c090d;pointer-events:none}
+.trail[inert] .routeViewport {overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+  /* A gentle pull away from the seal keeps the bend in motion even
+     when the viewport is already against the top edge of the painting. */
+  .routeViewport:not(.departing) .awaitingEmber {transform:scale(1.095)}
+  .routeViewport:not(.departing) .arriving {animation:followHeat 1.05s ease-in-out both}
+  .trail[inert] .routeViewport:has(.arriving) + .departing {
+    animation:leaveRegion .63s cubic-bezier(.45,0,.55,1) both;
+  }
+}
+@keyframes followHeat {from{transform:scale(1.095)}to{transform:none}}
+@keyframes leaveRegion {
+  from {transform:none;opacity:1}
+  to {transform:translateY(9cqw) scale(1.09);opacity:0}
+}
+.forge.trail .trailHead .runDetails {
+  position:absolute;right:max(45px,12cqw);width:max(44px,11cqw);height:max(44px,11cqw);
+  min-height:0;display:grid;place-items:center;padding:0;
+}
+.trailHead .runDetails svg {width:max(20px,5.5cqw);color:#ffda91;filter:drop-shadow(0 1px 2px #381603)}
+.trailHead .runDetails:active svg {scale:.91}

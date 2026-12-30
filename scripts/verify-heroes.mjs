@@ -53,7 +53,6 @@ try {
     const fixture=simulate({level:10,gold},'won');
     fixture.progress.seenScenes=[];
     await load(fixture);
-    await tap('.nextRival');
     await page.waitForSelector('.riteBuy');
     const before=(await read(profile)).lifetimeGold;
     assert.equal(await page.$eval('.riteBuy',b=>b.disabled),before<rites.oracle.price);
@@ -65,10 +64,15 @@ try {
       await page.waitForSelector('.rite[data-claimed]');
       await tap('.riteBuy');
     }
-    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).levelNumber===11,{},run);
+    await page.waitForSelector('.trail:not([inert]) .trailPlay');
+    const afterHire=before<rites.oracle.price?before:before-rites.oracle.price;
+    assert.equal(await read(run),null,'hero choice started Level 11 without a tap');
+    assert.equal((await read(profile)).lifetimeGold,afterHire,'map arrival charged the level fee');
+    await tap('.trailPlay');
+    await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k))?.levelNumber===11,{},run);
     const saved=await read(profile),next=await read(run);
     assert.equal(next.heroId,before<rites.oracle.price?'warden':'oracle');
-    assert.equal(next.goldStart,before<rites.oracle.price?before:before-rites.oracle.price);
+    assert.equal(next.goldStart,afterHire);
     assert.equal(saved.lifetimeGold,next.goldStart-heroCost[next.heroId]);
     console.log('Victory → level 11',before,next.heroId,next.goldStart);
   }

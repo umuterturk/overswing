@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { resultFacts } from '../src/forge/results.js';
+import { journeyEarnedGold, recordJourneyGold } from '../src/external/overswingJourney.js';
 import { gameSession } from '../src/premium/showcase.js';
 
 const gate = (finalScore, target = 100) => ({
@@ -48,5 +49,19 @@ test('result previews are temporary and use the selected level’s gate targets'
     const last = session.run.completedEncounters.at(-1);
     assert.equal(last.target, session.run.encounter.effectiveTarget);
     assert.equal(last.passed, result === 'won');
+  }
+});
+
+test('showcase victory totals include the actual gate rewards and boss bonus once', () => {
+  for (let n = 1; n <= 30; n++) {
+    const { run, progress, temporary } = gameSession('?showcase=' + n + '&result=won');
+    const payout = run.completedEncounters.reduce((sum, gate) => sum + gate.coin, 0);
+    assert.ok(temporary && payout > 0);
+    assert.equal(!!run.bossGold, n % 5 === 0);
+    const earned = payout + (run.bossGold || 0);
+    assert.equal(journeyEarnedGold(run), earned);
+    const credited = recordJourneyGold(progress, run);
+    assert.equal(credited.lifetimeGold, progress.lifetimeGold + earned);
+    assert.equal(recordJourneyGold(credited, run).lifetimeGold, credited.lifetimeGold);
   }
 });

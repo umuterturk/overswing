@@ -252,7 +252,6 @@
 }
 .forge.outcome .hallAction,
 .forge.result.outcome .metal,
-.forge.triumph .nextRival,
 .forge .runSheet .hallAction {
   width: 100%;
   flex: none;
@@ -283,7 +282,7 @@
 }
 .forge.outcome .hallBack,
 .forge button.runDetails,
-.forge.triumph button.toMap {
+.forge.triumph .prizeLinks > button {
   flex: 1 0 auto;
   min-height: 12.5cqw;
   margin: 0;
@@ -372,18 +371,6 @@
 }
 .triumph .prizeGold .os-gold-amount {
   font-size: min(13cqw, 1em);
-}
-.triumph .nextRival small {
-  font: 3.85cqw/1.24 var(--serif);
-  letter-spacing: 0.04em;
-}
-.triumph .nextRival .oe-portrait {
-  width: 13cqw;
-  height: 13cqw;
-  border: 1px solid #edbe67;
-}
-.triumph .nextRival b {
-  font: 8cqw/1 var(--serif);
 }
 .triumph .prize .freedClock {
   flex: 1;
@@ -570,4 +557,18 @@
   opacity: 0.52;
   mix-blend-mode: screen;
   mask-image: linear-gradient(transparent, #000 65%, transparent);
+}
+
+.forge.triumph .prizeLinks > button {
+  min-height: max(44px, 12cqw);
+  flex: 1;
+  color: #ffda91;
+  font: bold 3.45cqw/1.16 Georgia, serif;
+  letter-spacing: .05em;
+}
+.triumph .prizeLinks > button:last-child span {margin-left: 1.6cqw; font-size: 1.45em}
+.triumph .prizeLinks {position:relative; border-top:1px solid #b27c3e77}
+.triumph .prizeLinks::after {
+  content:''; position:absolute; left:50%; top:50%; width:1.4cqw; height:1.4cqw;
+  translate:-50% -50%; rotate:45deg; background:#dfae61; box-shadow:0 0 2cqw #e8842b;
 }

@@ -1,8 +1,9 @@
 import React, { useRef } from 'react';
 import { LAST_FLAME_RELICS } from '../external/overswingJourneyContent.js';
-import { journeyRunScore } from '../external/overswingJourney.js';
+import { journeyEarnedGold, journeyRunScore } from '../external/overswingJourney.js';
 import { heroFor } from '../external/overswingEncounters.js';
 import GoldAmount from '../external/GoldCoin.jsx';
+import { victoryLine } from '../premium/story.js';
 import GameIcon from './GameIcon.jsx';
 import { resultFacts } from './results.js';
 
@@ -61,7 +62,7 @@ export function Honors({ run }) {
           <i
             key={i}
             data-lit={i <= tier || undefined}
-            style={{ '--delay': i * 0.14 + 2.18 + 's' }}
+            style={{ '--delay': i * 0.13 + 0.74 + 's' }}
           />
         ))}
       </div>
@@ -73,7 +74,7 @@ export function Honors({ run }) {
   );
 }
 
-export function RunDetails({ run }) {
+export function RunDetails({ run, compact = false }) {
   const box = useRef(null);
   const { moment, clean, fees, cleared, tier } = resultFacts(run);
   const hero = heroFor(run.heroId);
@@ -82,12 +83,18 @@ export function RunDetails({ run }) {
       <button
         type="button"
         className="runDetails"
+        aria-haspopup="dialog"
+        aria-label={compact ? 'Run summary · Level ' + run.levelNumber : undefined}
         onClick={() => {
           box.current.showModal();
           box.current.scrollTop = 0;
         }}
       >
-        RUN SUMMARY
+        {compact ? (
+          <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+            <path d="M8 24V7a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v3h-6M25 4a3 3 0 0 0-3 3v18a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-2h12v2a3 3 0 0 0 3 3M11 10h8m-8 4h8m-8 4h5"/>
+          </svg>
+        ) : 'RUN SUMMARY'}
       </button>
       <dialog
         className="runSheet"
@@ -106,6 +113,10 @@ export function RunDetails({ run }) {
                 : 'LEVEL ' + run.levelNumber}
           </small>
           <h2>RUN SUMMARY</h2>
+          {compact && <>
+            <p>{victoryLine(run.levelNumber)}</p>
+            <small>{journeyEarnedGold(run).toLocaleString('en-US')} GOLD EARNED</small>
+          </>}
           {moment && <p>{moment}</p>}
           {run.completedEncounters.map((row, i) => (
             <div key={row.id} className="gateLine" data-pass={row.passed}>

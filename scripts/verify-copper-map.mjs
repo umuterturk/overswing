@@ -241,17 +241,20 @@ async function check(browser,base,width,height) {
     for (const preference of ['reduce','no-preference']) {
       await motion(preference);
       await show(3,'&result=won');
-      await tap('.prizeLinks .toMap:last-child');
-      await visible(current);
-      const first = await heat();
+      await tap('.toMap');
       const target = temperature.get(4);
-      if (preference==='reduce') assert.equal(first,target,'reduced motion must land immediately');
+      if (preference==='reduce') {
+        await visible(current);
+        assert.equal(await p.$('.homecoming'),null,'reduced motion should skip the camera');
+        assert.equal(await heat(),target,'reduced motion must land immediately');
+      }
       else {
-        assert.ok(first<target,'missing ignition after victory');
-        // Observe the natural animation. Never seek or accelerate the document timeline.
-        const deadline = Date.now()+4500;
-        while (await heat()!==target && Date.now()<deadline)
-          await new Promise(resolve=>setTimeout(resolve,100));
+        // The transition starts on the previous station. The new opponent is
+        // hidden until the fire reaches it, so observe the pipe independently.
+        await visible('.homecoming');
+        assert.equal(await heat(),temperature.get(3),'pipe advanced before the stamp');
+        await visible('.trailProgress.arriving');
+        await p.waitForSelector('.homecoming',{hidden:true});
         assert.equal(await heat(),target,'victory did not settle at the new station');
       }
       await inspect(4);

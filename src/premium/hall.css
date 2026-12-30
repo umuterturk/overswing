@@ -91,7 +91,6 @@
 .directRules strong{display:block;color:#ffca7e}
 .trailHead .leaveShowcase{font:5.2cqw/1 Forge;color:#ffdf9e;text-decoration:none;padding:3cqw;border:2px ridge #af6337;background:#320610}
 .triumph .prizeLinks{display:flex;justify-content:center;gap:4cqw}
-.triumph .prizeLinks button.toMap{padding-inline:3cqw;min-height:44px}
 .triumph .prizeLinks button:first-child:nth-last-child(2){color:#fff4ce;text-shadow:0 0 2cqw #fd7208}
 .passage .newSeal{
   position:absolute;bottom:15%;left:0;width:100%;color:#ffbd68;font:5cqw/1 Forge;

@@ -175,17 +175,23 @@ async function check(browser,base,width,height) {
     await page.evaluate((keys,pair)=>keys.forEach((k,i)=>localStorage.setItem(k,JSON.stringify(pair[i]))),keys,fixture);
 
     // Ordinary victories retain their short line, even at every-fifth-level bosses.
-    // Split the 24 ordinary levels across phones. Leave one on each beyond the timer.
+    // Split the 24 ordinary levels across phones. Let the timer run on one per phone.
     for(let n=2;n<30;n++) {
       if(milestones.includes(n) || phones[n%phones.length][0]!==width) continue;
       await reward(n);
-      if([5,10,15].includes(n)) await new Promise(resolve=>setTimeout(resolve,2200));
+      if(![5,10,15].includes(n))await tap('.toMap');
+      if(n===10||n===20){
+        await visible(n===10?'[data-cinema="oracle"]':'[data-cinema="reaper"]');
+        await tap('.riteLater');
+      }
+      await visible('.trail:not([inert]) .trailPlay');
+      assert.match(await page.$eval('.trailPlay',b=>b.textContent),new RegExp('LEVEL '+(n+1)+'\\b'));
       assert.equal(await page.$('.storyInterlude,.toChapter'),null);
     }
     for(const n of milestones) {
       await reward(n);
       await visible('.toChapter');
-      if(width===430) await tap(n===1?'.prizeLinks .toMap:last-child':'.toChapter');
+      if(width===430) await tap('.toChapter');
       if(width===320&&n===6) {
         await tap('.runDetails');
         await visible('.runSheet[open]');
@@ -212,6 +218,7 @@ async function check(browser,base,width,height) {
         ]);
       }
       await page.waitForSelector('.storyInterlude',{hidden:true});
+      if(n===6) await visible('.trail:not([inert]) .trailPlay');
       if(n===30) await visible('.trail.mastered');
     }
     if(width===320) {
@@ -311,15 +318,22 @@ async function check(browser,base,width,height) {
     assert.equal(resumed.wins,profile.wins);
     assert.deepEqual(resumed.creditedTreasuryEventIds,profile.creditedTreasuryEventIds);
     await tap('.storyNext');
-    await page.waitForFunction(keys=>JSON.parse(localStorage.getItem(keys[0]))?.levelNumber===7,{},keys);
-    assert.ok(!(await saved())[1].pendingStoryRun,'story remained pending on the next level');
+    await visible('.trail:not([inert]) .trailPlay');
+    assert.match(await page.$eval(current,b=>b.ariaLabel),/^Level 7,/);
+    const [idle,settled]=await saved();
+    assert.equal(idle,null,'chapter ending started Level 7 without a tap');
+    assert.ok(!settled.pendingStoryRun,'story remained pending on the map');
+    assert.equal(settled.lifetimeGold,profile.lifetimeGold);
+    await tap('.trailPlay');
+    await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key))?.levelNumber===7,{},keys[0]);
     if(width===320) {
       // Reopening a dismissed result must never put the interlude back in the queue.
       await page.evaluate((key,won)=>localStorage.setItem(key,JSON.stringify(won)),keys[0],won);
       await page.reload();
       await visible('.victoryBeat');
-      await new Promise(resolve=>setTimeout(resolve,2200));
+      await visible('.trail:not([inert]) .trailPlay');
       assert.equal(await page.$('.storyInterlude,.toChapter'),null,'repeat clear queued a story');
+      assert.equal((await saved())[1].wins,profile.wins,'repeat clear was counted again');
     }
     assert.deepEqual(errors,[]);
     console.log(width+'x'+height+' story flow OK: campaign, skips, dawn, offline previews, save restoration');

@@ -204,7 +204,7 @@ function paint(ctx,legs,reached,pixels) {
   return pixels;
 }
 
-function ignite(ctx,legs,reached,motion,base){
+function ignite(ctx,legs,reached,motion,base,settled){
   const {line,length}=legs[reached];
   // Blend only the advancing section each frame. The metal is shaded just
   // once in each state, and all temporary bitmaps go away after the reveal.
@@ -232,6 +232,7 @@ function ignite(ctx,legs,reached,motion,base){
     ctx.clearRect(left,top,w,h);
     if(motion?.matches || progress>=1){
       ctx.drawImage(after.canvas,left,top);
+      settled();
       return;
     }
     const s=length*progress;
@@ -272,10 +273,15 @@ function ignite(ctx,legs,reached,motion,base){
 }
 
 export default function CopperPipe({points, reached, animate, height}) {
-  const ref=useRef(null);
+  const ref=useRef(null),lit=useRef(null);
   useLayoutEffect(()=>{
     const ctx=ref.current.getContext('2d');
     if(!ctx)return;
+    // On handoff to the player, the last animation frame already holds the
+    // finished pipe. An early skip still needs the full static painting.
+    const done=lit.current;
+    if(!animate&&done?.points===points&&done.reached===reached&&done.height===height)return;
+    lit.current=null;
     const legs=route(points,height);
     const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const moving=animate&&!motion?.matches&&legs[reached];
@@ -284,7 +290,7 @@ export default function CopperPipe({points, reached, animate, height}) {
     if(moving){
       // Ignition modifies the old pixels in place.
       if(base)prepared.delete(points);
-      return ignite(ctx,legs,reached,motion,base);
+      return ignite(ctx,legs,reached,motion,base,()=>{lit.current={points,reached,height};});
     }
     paint(ctx,legs,reached,base);
   },[points,reached,animate,height]);

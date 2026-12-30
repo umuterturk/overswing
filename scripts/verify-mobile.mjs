@@ -255,9 +255,13 @@ async function check(browser,width,height){
     await page.goto(base+'?level=10');
     await visible('.trailPlay');
     await load(simulate({level:10},'won').run);
-    await tap('.nextRival');
     await tap('[data-cinema=oracle] .riteBuy');
     await tap('.rite[data-claimed] .riteBuy');
+    await visible('.trail:not([inert]) .trailPlay');
+    assert.match(await page.$eval('.trailPlay',b=>b.textContent),/CONTINUE CAMPAIGN\s*LEVEL 11/);
+    assert.equal(await save(RUN),null,'recruiting Oracle should leave the player on the map');
+    await summary();
+    await tap('.trailPlay');
     await visible('.oe-intro');
     assert.equal((await save(RUN)).heroId,'oracle');
     assert.equal((await save(PROFILE)).heroId,'oracle');

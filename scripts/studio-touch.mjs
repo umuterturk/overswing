@@ -111,9 +111,11 @@ export async function studioTouch(page, base, width) {
       .find((b) => b.innerText === 'The Oracle')
       .click(),
   );
-  await tap('.nextRival');
   await tap('[data-cinema="oracle"] .riteBuy');
   await tap('.rite[data-claimed] .riteBuy');
+  await visible('.trail:not([inert]) .trailPlay');
+  assert.match(await page.$eval('.trailPlay', (b) => b.textContent), /CONTINUE CAMPAIGN\s*LEVEL 11/);
+  await tap('.trailPlay');
   await visible('.oe-intro');
   assert.equal(await storage(), saved);
   for (const n of [2, 3, 5, 6, 7, 9, 12, 13, 19, 25, 30]) {

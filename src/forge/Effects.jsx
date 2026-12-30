@@ -149,7 +149,7 @@ export function Conquer({ sound, level }) {
     const timer = setTimeout(() => {
       set(true);
       sound.play({ type: 'forgeHit' });
-    }, 630);
+    }, 245);
     return () => clearTimeout(timer);
   }, []);
   return (

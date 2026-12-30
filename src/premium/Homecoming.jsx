@@ -3,7 +3,6 @@ import './homecoming.css';
 
 const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>clamp(x)**2*(3-2*clamp(x));
-const flight=1280;
 
 // Two cubic arcs in the visible surface. The first carries the coal across
 // the doorway. The second curves down to the actual button on the live map.
@@ -34,7 +33,7 @@ function emberTexture(){
   return tile;
 }
 
-function draw(ctx,tile,ms,start,end,w,h,dawn){
+function draw(ctx,tile,ms,start,end,w,h,dawn,flight){
   function glow(x,y,r,alpha){
     if(alpha<=0)return;
     ctx.globalAlpha=alpha;
@@ -76,18 +75,19 @@ function draw(ctx,tile,ms,start,end,w,h,dawn){
   }
 }
 
-export default function Homecoming({dawn,sound,onIgnite,onFinish}){
+export default function Homecoming({dawn,replay,boss,onStamp,onIgnite,onFinish}){
   const surface=useRef(null);
   const finish=useRef(onFinish);
   finish.current=onFinish;
   useLayoutEffect(()=>{
     const button=surface.current,root=button.parentElement;
-    const story=root.querySelector('.storyFilm');
+    const outgoing=root.querySelector('.storyFilm,.triumph');
     const map=root.querySelector('.trail');
-    const art=story.querySelector('.bakeryArt');
-    const station=map.querySelector('.trailProgress .defeated');
+    const art=outgoing.querySelector('.bakeryArt');
+    const station=map.querySelector('.conquering');
+    const flight=art?1280:960;
     const canvas=button.firstElementChild;
-    const ctx=canvas.getContext('2d');
+    const ctx=replay?null:canvas.getContext('2d');
     const tile=ctx&&emberTexture();
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const w=button.clientWidth,h=button.clientHeight;
@@ -97,35 +97,40 @@ export default function Homecoming({dawn,sound,onIgnite,onFinish}){
       return {x:(rect.left+x*rect.width-bounds.left)*w/bounds.width,
               y:(rect.top+y*rect.height-bounds.top)*h/bounds.height};
     };
-    const start=dawn?local(art,.81,.24):local(art,.07,.503);
+    const start=art?(dawn?local(art,.81,.24):local(art,.07,.503)):
+      local(outgoing.querySelector('.prizeGold,.storyStage')||outgoing,.5,.45);
     // Normalize out the camera's initial zoom. The pipe starts only after
     // the terrain reaches its final scale.
-    const end=station?local(station,.5,.5,map.querySelector('.routeViewport')):start;
+    const end=station?local(station,.5,.5,station.closest('.routeViewport')):start;
     const scale=Math.min(2,devicePixelRatio);
     canvas.width=Math.round(w*scale);
     canvas.height=Math.round(h*scale);
     ctx?.scale(scale,scale);
-    story.inert=true;
+    outgoing.inert=true;
     button.focus({preventScroll:true});
-    let frame,ignited=false,finished=false;
+    let frame,stampedAt,ignitedAt,finished=false;
     const started=performance.now();
-    const duration=dawn?1300:flight+1760;
     const tick=now=>{
-      const ms=now-started;
       if(finished)return;
-      if(ms>=duration||motion.matches){
+      const ms=now-started;
+      if(motion.matches||(replay&&ms>=650)||(dawn&&ms>=1300)||
+         (ignitedAt&&now-ignitedAt>=(boss?2310:1760))){
         finished=true;
         finish.current();
         return;
       }
-      if(ctx){
-        if(ms<flight+410)draw(ctx,tile,ms,start,end,w,h,dawn);
+      if(ctx&&!ignitedAt){
+        if(ms<flight+410)draw(ctx,tile,ms,start,end,w,h,dawn,flight);
         else ctx.clearRect(0,0,w,h);
       }
-      if(!dawn&&!ignited&&ms>=flight){
-        ignited=true;
+      // Measure the hold from the actual preceding frame. A slow device
+      // should never begin moving the camera before the seal has landed.
+      if(!dawn&&!replay&&!stampedAt&&ms>=flight){
+        stampedAt=now;
+        onStamp();
+      }else if(stampedAt&&!ignitedAt&&now-stampedAt>=870){
+        ignitedAt=now;
         onIgnite();
-        sound.play({type:'clockCatch'});
       }
       frame=requestAnimationFrame(tick);
     };
@@ -133,9 +138,9 @@ export default function Homecoming({dawn,sound,onIgnite,onFinish}){
     return ()=>{
       finished=true;
       cancelAnimationFrame(frame);
-      story.inert=false;
+      outgoing.inert=false;
     };
-  },[dawn]);
+  },[dawn,replay,boss]);
   return <button ref={surface} type="button" aria-label="Skip map transition" className="homecoming"
     onClick={onFinish} onKeyDown={e=>{if(e.key==='Escape')onFinish();}}>
     <canvas aria-hidden="true"/>

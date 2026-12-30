@@ -26,7 +26,7 @@ function ChapterJournal({chapter, onContinue, onPrologue}) {
 
 // Between chapters the score follows the painting, even if the player
 // is replaying a memory from a different part of the campaign.
-function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,restart}) {
+function StoryPage({id,chapter,sound,page,label,onNext,onSkip,preview,restart}) {
   const dawn=id==='dawn';
   const ribbon=dawn?'THE LAST FLAME':id===1?'PROLOGUE':'CHAPTER '+chapter.numeral+' · '+chapter.title.toUpperCase();
   useEffect(()=>{
@@ -34,7 +34,7 @@ function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,rest
     return ()=>sound.setAtmosphere('menu',chapter.index);
   },[id,chapter.index]);
   return <section className={'forge storyInterlude storyFilm'+(dawn?' daybreak':'')}
-    data-story={id} aria-label={ribbon} onKeyDown={e=>{
+    onPointerDown={sound.unlock} data-story={id} aria-label={ribbon} onKeyDown={e=>{
       if(e.key==='Escape'&&onSkip){e.preventDefault();onSkip();}
     }}>
     <StoryStage id={id} chapter={chapter}/>
@@ -47,7 +47,6 @@ function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,rest
           <path d="M15 8q4 4 0 8M18 5q7 7 0 14"/>
         </svg> REPLAY
       </button>}
-      {onMap&&<button type="button" className="storyMap" onClick={onMap}>LEVEL MAP</button>}
       {onSkip&&!dawn&&<button type="button" className="storySkip" onClick={onSkip}>SKIP <span aria-hidden="true">»</span></button>}
     </div>
     <div className="storyCaption">
@@ -62,7 +61,7 @@ function StoryPage({id,chapter,sound,page,label,onNext,onSkip,onMap,preview,rest
   </section>;
 }
 
-export function StoryInterlude({level,onContinue,sound,replay=false,preview=false,toMap=false,onSkip,onMap,onHomecoming,fee=0}){
+export function StoryInterlude({level,onContinue,sound,replay=false,preview=false}){
   const [id,setId]=useState(replay?'journal':level);
   const [take,setTake]=useState(0);
   const chapter=storyChapter(level);
@@ -73,12 +72,11 @@ export function StoryInterlude({level,onContinue,sound,replay=false,preview=fals
   const journal=replay&&id===1;
   const exit=journal?()=>setId('journal'):onContinue;
   const destination=journal?'JOURNAL':replay?'CHAPTERS':preview?'BACK TO GAME':
-    id==='dawn'?'RETURN HOME':toMap?'LEVEL MAP':page.action+(fee?' · '+fee+'G':'');
+    id==='dawn'?'RETURN HOME':page.action;
   return <StoryPage key={id+'-'+take} id={id} chapter={chapter} sound={sound} page={page}
-    label={ending?page.action:destination} onMap={onMap} preview={preview} restart={()=>setTake(t=>t+1)}
-    onSkip={onSkip||exit} onNext={()=>{
+    label={ending?page.action:destination} preview={preview} restart={()=>setTake(t=>t+1)}
+    onSkip={exit} onNext={()=>{
       if(ending){sound.unlock();setId('dawn');}
-      else if(onHomecoming&&(id===1||id==='dawn'))onHomecoming();
       else exit();
     }}/>;
 }

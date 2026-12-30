@@ -1,0 +1,128 @@
+/* All offsets share the centre of the 31cqw portrait above the numbered
+   station. Keep the temporary layers inside even the outermost bend. */
+.conquestMark,.rivalWake {display:none;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .trailProgress .conquestMark,.trailProgress .rivalWake {
+    --face:calc(50% - 12.28cqw);
+    display:grid;place-items:center;position:absolute;inset:0;
+  }
+  .routeSparks {
+    position:absolute;top:var(--face);left:50%;translate:-50% -50%;
+    width:46cqw;height:60cqw;
+  }
+  .trail .trailProgress button.conquering {z-index:3}
+  .trailProgress .conquering > span {z-index:1}
+  .trailProgress .conquestMark .ocm-opponent-art {
+    transform-origin:50% 90%;pointer-events:none;
+  }
+  .trailProgress .conquestMark:not([data-pending]) .ocm-opponent-art {
+    animation:quenchRival .81s both;
+  }
+  .conquering:has([data-pending]) > span::after {opacity:0}
+  .conquering:has(.conquestStamp) > span {animation:sealRecoil .39s .43s both}
+  .conquering:has(.conquestStamp) > span::after {animation:brandCheck .42s .38s both}
+  .conquestStamp {
+    position:absolute;top:var(--face);left:50%;translate:-50% -50%;rotate:-9deg;
+    padding:1.6cqw 3.3cqw;font:bold 3.75cqw/1 Georgia,serif;letter-spacing:.27cqw;
+    color:#ffedb0;text-shadow:0 1px #350303,0 0 1.2cqw #ff6509a6;
+    background:linear-gradient(#922409,#450709 70%,#6a1304) padding-box,var(--bronze) border-box;
+    border:.67cqw solid transparent;border-radius:.8cqw;
+    box-shadow:0 0 0 .35cqw #300d04,0 1cqw 2cqw #0b0101,inset 0 0 0 .4cqw #3a0c03,inset 0 0 0 .53cqw #e69446;
+    animation:strikeSeal .82s both;
+  }
+  .conquestStamp::before,.conquestStamp::after {
+    content:'';position:absolute;top:50%;translate:0 -50%;rotate:45deg;
+    width:1cqw;height:1cqw;background:#ffcf7b;box-shadow:0 1px #351004;
+  }
+  .conquestStamp::before {left:1.45cqw}
+  .conquestStamp::after {right:1.45cqw}
+
+  /* The pipe arrives at 1.05s. Light and mist spread behind the portrait,
+     then the nameplate and journal catch up with the weight of the frame. */
+  .rivalWake::before,.rivalWake::after {
+    content:'';position:absolute;top:var(--face);left:50%;translate:-50% -50%;
+    width:46cqw;aspect-ratio:1;border-radius:50%;
+  }
+  .rivalWake::before {
+    background:radial-gradient(closest-side,#fff3bf 18%,var(--rite) 75%,transparent);
+    animation:forgeHalo .94s .65s both;
+  }
+  .rivalWake::after {
+    z-index:1;
+    background:radial-gradient(ellipse 23% 33% at 77% 55%,#dce8f7c9,transparent),
+      radial-gradient(ellipse 35% 25% at 38% 30%,#a0aebeeb,transparent),
+      radial-gradient(ellipse 45% 30% at 46% 72%,#bfcdddcc,transparent),
+      radial-gradient(ellipse 24% 42% at 24% 51%,#e6f6ffbf,transparent);
+    animation:bankOfMist .75s .47s both;
+  }
+  .trailProgress.arriving [aria-current] .ocm-opponent-art {
+    animation:forgeRival .76s .71s both;
+  }
+  .trailProgress.arriving [aria-current] > span {animation:setSeal .38s .86s both}
+  .trailProgress.arriving [aria-current] .rivalName,
+  .trailProgress.arriving [aria-current] .storySeal {animation:sealLegend .42s 1.08s both}
+  .trailProgress.arriving:has(.rivalWake[data-rite])::before,
+  .trailProgress.arriving:has(.rivalWake[data-rite]) .worldArt{
+    animation:dimProvince 1.75s .4s both;
+  }
+  .trailProgress.arriving:has(.rivalWake[data-rite]) button:not([aria-current]){
+    animation:dimStation 1.75s .4s both;
+  }
+  .trailProgress.arriving .sentinel[aria-current] .ocm-opponent-art {
+    animation:forgeSentinel 1.22s .72s both;
+  }
+  .trailProgress.arriving .sentinel[aria-current] .rivalName,
+  .trailProgress.arriving .sentinel[aria-current] .storySeal {animation-delay:1.48s}
+  .rivalWake[data-rite]::before {animation-duration:1.46s}
+  .rivalWake[data-rite]::after {animation-duration:.92s}
+}
+@keyframes quenchRival {
+  0%,26% {transform:none;opacity:1}
+  30% {transform:translateY(1.4cqw) scale(.92);opacity:.88}
+  42% {transform:translateY(-.5cqw) scale(1.02);opacity:.78}
+  65% {transform:none;opacity:.56}
+  100% {transform:scale(.22);opacity:0}
+}
+@keyframes strikeSeal {
+  0%,9% {opacity:0;transform:scale(1.25)}
+  28% {opacity:1;transform:scale(.94)}
+  36% {transform:scale(1.03)}
+  45%,78% {opacity:1;transform:none}
+  100% {opacity:0;transform:translateY(10cqw) scale(.45)}
+}
+@keyframes setSeal {
+  from {opacity:0;transform:scale(.68)}
+  52% {opacity:1;transform:scale(1.24)}
+  to {opacity:1;transform:none}
+}
+@keyframes sealRecoil {48%{transform:scale(1.24)}}
+@keyframes brandCheck {
+  from {opacity:0;scale:3.1}
+  50% {opacity:1;scale:1.4}
+  to {opacity:1;scale:1}
+}
+@keyframes forgeHalo {
+  from {opacity:0;transform:scale(.2)}
+  48% {opacity:1;transform:scale(1)}
+  to {opacity:0;transform:scale(1)}
+}
+@keyframes bankOfMist {
+  from {opacity:0;transform:translateY(11cqw) scale(.4)}
+  42% {opacity:.85}
+  to {opacity:0;transform:translateY(-8cqw) scale(1)}
+}
+@keyframes forgeRival {
+  from {opacity:0;transform:translateY(9cqw) scale(.72)}
+  45% {opacity:1;transform:translateY(-.9cqw) scale(1.05)}
+  to {opacity:1;transform:none}
+}
+@keyframes forgeSentinel {
+  from {opacity:0;transform:translateY(8cqw) scale(.54)}
+  36% {opacity:1;transform:translateY(-1.5cqw) scale(1.18)}
+  41% {transform:translateY(.5cqw) scale(1.08)}
+  47% {transform:translateY(-.35cqw) scale(1.11)}
+  to {opacity:1;transform:none}
+}
+@keyframes sealLegend {from{opacity:0;transform:translateY(2cqw) scale(.89)}}
+@keyframes dimProvince {0%,100%{opacity:1}43%,61%{opacity:.45}}
+@keyframes dimStation {0%,100%{filter:brightness(1)}43%,61%{filter:brightness(.55)}}

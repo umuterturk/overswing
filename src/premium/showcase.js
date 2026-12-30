@@ -1,5 +1,6 @@
 import {available} from '../studio/catalog.js';
-import {debugSession,journeyGateGoal,levelPreview,stepJourney} from '../external/overswingJourney.js';
+import {bonus} from '../external/campaignBalance.js';
+import {debugSession,gatePayout,journeyGateGoal,levelPreview,stepJourney} from '../external/overswingJourney.js';
 import {simulate} from '../studio/simulator.js';
 
 // Showcase takes precedence over reset links so a shared preview is always safe.
@@ -41,6 +42,21 @@ export function gameSession(search){
         row.finalScore=Math.round(row.target*(row.passed?[1.12,1.33,1.54][i]:.92));
         row.snaps=i===1?1:0;
       });
+      // Simulated wins bypass settlement. Populate the temporary ledger
+      // from the campaign's own payouts so the gold count has real values.
+      if(result==='won'){
+        const {run}=fixture;
+        run.completedEncounters.forEach((row,encounterIndex)=>{
+          const amount=gatePayout({...run,encounterIndex});
+          row.coin=amount;
+          run.treasuryEvents.push({id:run.runId+'|gate:'+encounterIndex,amount,lifetimeDelta:amount});
+        });
+        run.awards=[0,1,2];
+        if(level%5===0){
+          run.bossGold=bonus[level/5];
+          run.treasuryEvents.push({id:run.runId+'|boss',amount:run.bossGold,lifetimeDelta:0});
+        }
+      }
       if(result==='retry')fixture.run.phase='retry_offer';
     }
     return {...fixture,level,passing:false,temporary:true,showcase:true};

@@ -2,6 +2,22 @@
 
 Base: 729ef18acc52ee4a1da20da72197491ae0ee4964. Opt-in only: `?opening=1&decision=1` (temporary session). Existing onboarding and all later campaign/Trials rules are unchanged. Run locally with npm ci && npm run dev.
 
+## Gate 3 escape preview
+
+Any first card leaves three playable cards beyond the limit. Flip crosses zero and pays 90 or 96 if banked. A return crossing reaches the 100-point target. Two mixed refills help players recover after ignoring the warning. The default lesson retains its original two Flips.
+
+Both simulation scripts completed 30 seeds per policy, 1000 through 1029, for both the default and preview. All five policies cleared all three gates on every seed in both scripts. Full journey results follow. The earlier v3 figures below describe the previous preview.
+
+| Policy | Mean moves | Mean snaps | Mean single-action turns |
+| --- | ---: | ---: | ---: |
+| Impatient | 22 | 2 | 7 |
+| Exploration | 26.17 | 3.07 | 7.5 |
+| Cautious | 22 | 1 | 7 |
+| Risk-taker | 18 | 0 | 8 |
+| Strategic | 19 | 0 | 7 |
+
+The first two policies prioritize playing cards even when warned. Their higher snap counts show the cost of ignoring Flip. Completion alone cannot tell us whether a new player understands the cue.
+
 ## Element-by-element audit and change plan
 
 | Existing element | Decision-first preview |
@@ -16,7 +32,7 @@ Base: 729ef18acc52ee4a1da20da72197491ae0ee4964. Opt-in only: `?opening=1&decisio
 | Bank and goal | Keep forced Bank when target achieved, no tutorial farming. Gate 1 remains a short Swing lesson. |
 | Gate 2 four-card hand | Both black and red cards selectable during setup, rather than decorative disabled cards; first Flip remains a guided demonstration. |
 | Flip and Flip multiplier | Explain unknown draw and safe same-side growth, then allow a second Flip, card play or Bank. |
-| Gate 3 two scripted Flips | Keep first demonstration of Jackpot; say it happened by chance, not a guaranteed effect. |
+| Gate 3 two scripted Flips | Choose any black six or seven. Warn that the remaining cards will snap and suggest Flip. The first draw is a red nine. |
 | Jackpot multiplication | Label factors, then show actual pot × combined multiplier = bankable points. |
 | Gate 3 target 100 | Preserve. Below target, allow actual Bank or push decision; on goal force Bank. |
 | Zero/Snap | Explain actual consequences on the board after a mistake; do not add a mandatory failure. |

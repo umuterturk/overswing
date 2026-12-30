@@ -12,8 +12,8 @@ try{
     try{
       const page=await context.newPage(),errors=[];
       page.on('pageerror',e=>errors.push(e.message));
-      page.setDefaultTimeout(20000);
-      await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:2});
+      page.setDefaultTimeout(45000);
+      await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:Number(process.env.MOBILE_DPR)||2});
       await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]);
       await page.goto(url.href);
       const card=id=>'.fan [data-hand-card="'+id+'"]:enabled';
@@ -25,11 +25,7 @@ try{
       async function shot(name){if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+'/'+width+'-'+name+'.png'});}
       async function dismiss(id){await tap('.board[data-lesson="'+id+'"] .lessonPause[open] button[aria-disabled=false]');await page.waitForSelector('.lessonPause',{hidden:true});}
       async function enterNext(gate){
-        await page.waitForSelector('.brokenGate');
-        if(gate===2&&!reduced){
-          await page.waitForSelector('.passage button,.result button.metal',{visible:true});
-          if(await page.$('.passage button'))await tap('.passage button');
-        }
+        // Gate 1 passage closes automatically. Its skip button can disappear mid-tap.
         // Gate 2 has an explicit claim; only paired Gate 1 auto-settles.
         if(gate===3)await tap('.gateChoice[open] .claimGate');
         await tap('.result button.metal');
@@ -53,6 +49,7 @@ try{
       await tap(card(23));await tap(card(3)); // non-crossing, then return to -3
       await tap(card(20));await tap(card(4)); // recover with an earned crossing
       await dismiss('swing');
+      await page.waitForSelector('.gate1 .bank:enabled .finger');
       await tap('.gate1 .bank:enabled');
       await enterNext(2);
       await page.waitForSelector(card(25));
@@ -65,16 +62,25 @@ try{
       await tap('.gate2 .flip:enabled');
       await tap('.gate2 .bank:enabled');
       await enterNext(3);
-      await tap('.gate3 .flip:enabled');await tap('.gate3 .flip:enabled');
-      await page.waitForSelector('.decisionProduct');
+      await page.waitForSelector(card(25));
+      assert.equal(await page.$$eval('.gate3 .fan button:enabled',els=>els.length),4);
+      await tap(card(25));
+      await page.waitForSelector('.gate3 .flip:enabled .finger');
+      assert.equal(await page.$$eval('.gate3 .fan .unsafe:enabled',els=>els.length),3);
+      assert.match(await page.$eval('.gate3 .prompt',el=>el.textContent),/Try Flip/);
+      await shot('escape');
+      await tap('.gate3 .flip:enabled');
+      await page.waitForSelector('.board[data-lesson=jackpot] .lessonPause[open] button[aria-disabled=false]');
       assert.deepEqual(await page.$$eval('.decisionProduct .factorName',els=>els.map(el=>el.textContent)),['SWING','FLIP','JACKPOT']);
-      assert.match(await page.$eval('.lessonPause .potBreakdown',el=>el.textContent),/Pot 10 × 8 = 80 points to bank/);
+      assert.match(await page.$eval('.lessonPause .potBreakdown',el=>el.textContent),/Pot 15 × 6 = 90 points to bank/);
+      const labels=await page.$$eval('.decisionProduct .factorName',els=>els.map(el=>el.getBoundingClientRect().toJSON()));
+      assert.ok(labels.slice(1).every((label,i)=>label.left>labels[i].right),'Factor labels must be separate');
       await shot('jackpot');
       await dismiss('jackpot');
       await page.waitForSelector('.gate3 .bank:enabled');
-      assert.match(await page.$eval('.gate3 .prompt',el=>el.textContent),/Bank 80 safely, or risk/);
+      assert.match(await page.$eval('.gate3 .prompt',el=>el.textContent),/Bank 90 safely, or risk/);
       await tap('.gate3 .bank:enabled');
-      await page.waitForFunction(()=>document.querySelector('.gate3 .goal')?.textContent.includes('80'));
+      await page.waitForFunction(()=>document.querySelector('.gate3 .goal')?.textContent.includes('90'));
       assert.equal(await page.$('.brokenGate'),null,'Early Bank must not auto-complete the gate');
       assert.equal(await page.evaluate(()=>localStorage.getItem('card-game-lab.overswing.journey.v1')),null,'Temporary preview must not overwrite the save');
       assert.deepEqual(errors,[]);

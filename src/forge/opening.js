@@ -20,7 +20,12 @@ export function openingDeal(encounter, index, decisionOpening = false) {
   // The mixed pair remains a real choice. A fixed follow-up pair provides a
   // recovery opportunity without silently changing the card the player chose.
   const draws = decisionOpening && index === 0
-    ? [...originalDraws, 4, 22, 5, 24] : originalDraws;
+    ? [...originalDraws, 4, 20, 24, 33]
+    : decisionOpening && index === 2
+      ? (encounter.engineState.seed % 5 === 0
+        ? [2,26,37,4,25,5,22,7]
+        : [2,26,21,7,37,4,25,5])
+      : originalDraws;
   const { seed, deal } = encounter.engineState;
   const prefix = [...hand, ...draws];
   const deckOverride = [...prefix, ...deal.deck.filter((id) => !prefix.includes(id))];
@@ -30,7 +35,7 @@ export function openingDeal(encounter, index, decisionOpening = false) {
   // their original choices, target and refill behavior.
   const pairedOpening = index === 0;
   if (pairedOpening) Object.assign(engineState.deal, { handCap: 6, startingCapacity: 6 });
-  return { ...encounter, guided: true, decisionOpening, pairedOpening, returnSwing: pairedOpening,
+  return { ...encounter, guided: true, ...(decisionOpening ? {decisionOpening:true} : {}), pairedOpening, returnSwing: pairedOpening,
     twoFlipOpening: index === 1, engineState, effectiveTarget: openingGoal(index), snapCount: 0 };
 }
 

@@ -906,7 +906,7 @@ function levelLedger(progress,level){
 }
 export function startOpening(seed=Date.now(),progress=EMPTY_JOURNEY_PROGRESS,decisionOpening=false){
   const run=startJourney(seed,progress.lifetimeGold||0,1,[],{campaign:true});
-  return {...run,...levelLedger(progress,1),opening:true,decisionOpening,encounter:openingDeal(run.encounter,0,decisionOpening)};
+  return {...run,...levelLedger(progress,1),opening:true,...(decisionOpening?{decisionOpening:true}:{}),encounter:openingDeal(run.encounter,0,decisionOpening)};
 }
 
 // Construct a fresh campaign fixture for simulations and level jumps.

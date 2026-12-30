@@ -154,7 +154,7 @@ export function ForgeBoard({
   const fixedHand = teachingFlip && d.startingCapacity > 2;
   const beforeHand = gate === 2 && d.startingCapacity === 2;
   const choosing = guided && !ready && (teachingFlip
-    ? d.plays < 2 : (gate === 1 || beforeHand) && !d.flips && !!d.hand.length);
+    ? d.plays < 2 && (!decision || !d.flips) : (gate === 1 || beforeHand) && !d.flips && !!d.hand.length);
   const firstDeal = guided && gate === 1 && !d.plays && !d.bankCount;
   const lastAceInFlight = teachingFlip && step === 'draw' && flight?.kind === 'steer';
   const lesson = useOpeningLesson(lastAceInFlight ? null : step, gate === 1 && ready, firstDeal, covered, sound);
@@ -164,7 +164,7 @@ export function ForgeBoard({
   const arrival = reveal.stage;
   const bankIntro = lesson.id === 'bank';
   // In the two-draw lesson each tap on Flip should actually play a card.
-  const directFlip = teachingFlip && (lesson.id === 'draw' || lesson.id === 'factor');
+  const directFlip = (teachingFlip || (decision && gate === 2)) && (lesson.id === 'draw' || lesson.id === 'factor');
   const pause = lesson.id && !bankIntro && !directFlip;
   const resolvingFlip = teachingFlip && flight?.kind === 'flip';
   const locked = !!(lesson.goal || pause || pendingCard || dealing ||
@@ -182,7 +182,7 @@ export function ForgeBoard({
   const potOnly = choosing && gate === 1 && !d.W;
   const teachingPosition = paired && potOnly;
   function playCard(index, button) {
-    if (teachingPosition && (d.plays === 0 || d.plays === 2)) {
+    if (teachingPosition && (!decision || d.pos <= 4) && (d.plays === 0 || d.plays === 2)) {
       sound?.unlock();
       setPendingCard({index, button, id:d.hand[index]});
     } else steer(index, button);
@@ -220,11 +220,11 @@ export function ForgeBoard({
     (a,b) => Math.abs(d.S + move(b)) - Math.abs(d.S + move(a))
   )[0];
   const path = tip && tier >= 2 && forecast(view,d.S,move(tip));
-  const coach = !flight && !locked && !hint && !jackpotIntro &&
+  const coach = (!decision || elapsed >= 8000) && !flight && !locked && !hint && !jackpotIntro &&
     bankLesson(run, crosses, payout, canBank, multiplier, rules);
   const crossing = !!path || (choosing && !teachingFlip && (paired ? d.plays >= 4 : d.plays > 0));
-  const independent = decision && ((gate === 1 && d.plays >= 4) || (gate === 2 && (d.plays < 2 || d.flips > 0)) || (gate === 3 && d.flips >= 2));
-  const point = !ready && gate === 3 && run.opening && elapsed >= 8000
+  const independent = decision && ((gate === 1 && d.pos > 4) || (gate === 2 && (d.plays < 2 || d.flips > 0)) || (gate === 3 && d.flips >= 2));
+  const point = !ready && (decision && independent || gate === 3 && run.opening) && elapsed >= 8000
       ? crosses[0]?.index : tier >= 3 && tip && level !== 12 ? tip.index : null;
   const swingPreview = !decision && returnSwing && choosing && d.plays === 4 && !locked && crosses.length === 1;
   const preview = swingPreview ? forecast(view,d.S,move(crosses[0])).S : path ? path.S : null;
@@ -240,7 +240,7 @@ export function ForgeBoard({
       <span>Tap Bank to open the next gate.</span>
     </>;
     if (decision) {
-      if (gate === 1 && d.plays < 4 && !d.flips && !last?.snap)
+      if (gate === 1 && d.pos <= 4 && d.plays < 4 && !d.flips && !last?.snap)
         return <DirectionText black={d.plays < 2} decision/>;
       if (last?.snap) return 'Snap! Your pot is lost. Try staying inside the limits.';
       if (last?.zeroBreak) return 'Exactly zero resets multipliers. Cross to the other side.';
@@ -250,7 +250,8 @@ export function ForgeBoard({
       if (gate === 2 && teachingFlip) {
         if (choosing) return 'Play two cards to set up a Flip.';
         if (!d.flips) return 'Flip draws an unknown card. Try it.';
-        if (factorIntro) return 'A safe same-side Flip grows Flip. Draw again, steer or Bank.';
+        if (factorIntro) return <> <strong className="flipHint">Same side · Flip ×{d.flipFactor}</strong><span>Draw again, steer or Bank.</span></>;
+        if (last?.type === 'flip' && last.swung) return 'Flip crossed zero! Draw again, steer or Bank.';
       }
       if (gate === 3 && d.flips >= 2 && canBank && !ready)
         return 'Bank ' + payout + ' safely, or risk it to build more.';
@@ -513,9 +514,9 @@ export function ForgeBoard({
               return (
                 <PlayingCard
                   key={id}
-                  mark={mark} cue={(!independent || elapsed >= 8000) && (point === index || (choosing && !locked && enabled &&
+                  mark={mark} cue={point === index || (!independent && choosing && !locked && enabled &&
                     (fixedHand ? index === legal[0]?.index :
-                      index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000))))}
+                      index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000)))}
                   id={id}
                   kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}

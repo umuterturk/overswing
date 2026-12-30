@@ -6,6 +6,7 @@ Base: 729ef18acc52ee4a1da20da72197491ae0ee4964. Opt-in only: `?opening=1&decisio
 
 | Existing element | Decision-first preview |
 | --- | --- |
+| Title-screen optional altar-card interaction, Play invitation and ignition | Keep existing first impression and artwork; no added tutorial text. |
 | Goal spotlight (2s) | Keep: player knows the objective before learning controls. |
 | Black/red banners (2s modal on first tap) | Shorten to Black moves left / Red moves right and 850ms; keep movement animation and physical direction, not arithmetic signs. |
 | First two black and next two red cards | Keep controlled demonstration, both orders legal. |
@@ -27,3 +28,17 @@ Base: 729ef18acc52ee4a1da20da72197491ae0ee4964. Opt-in only: `?opening=1&decisio
 Compare against the same baseline using five explicitly defined proxy policies: impatient commuter, story/exploration, cautious casual, risk-taker, strategic card gamer. The script measures actual engine actions; these are not human observations, do not assess art/audio, and cannot establish retention. Run npm test, npm run build, npm run verify and the simulator. Browser and small mobile viewport checks remain required, including all first-color overlays, decision hints, Jackpot breakdown, early Bank, retry, reload, and unchanged normal onboarding.
 
 Acceptance: both colors clearly taught; real alternate actions after demonstration; no correct-card hint before independent attempt; meaningful below-goal Bank in Gate 3; forced Bank on goal; no changes after Level 1. Track completions, moves, snaps, forced actions and early banks by profile on matched seeds. Iterate on failed or overly long routes without adding more mandatory prompts.
+
+## Measured engine-level iteration, 30 matched seeds per profile
+
+These runs called the repository's real engine and opening-action filters (no DOM, journey transitions or retries). Each gate was seeded independently with `seed+100000*gateIndex`. Initial implementation v1 permitted choices but its recovery deck was too punitive. v2 made the follow-up pair in Gate 1 recoverable. v3 retains v2 recovery and a one-in-five seed branch for a possible third-Flip snap in Gate 3, preserving the risk demonstration. The production engine remains unchanged.
+
+| Profile | Baseline completions | v1 completions | v3 completions | v3 mean moves | v3 mean snaps | v3 mean forced actions |
+|---|---:|---:|---:|---:|---:|---:|
+| Impatient commuter | 30/30 | 30/30 | 30/30 | 18 | 0 | 9 |
+| Story/exploration | 30/30 | 30/30 | 29/30 | 19.70 | .27 | 9.50 |
+| Cautious casual | 30/30 | 30/30 | 30/30 | 20 | 0 | 9 |
+| Risk-taker | 30/30 | 12/30 | 30/30 | 19.40 | .20 | 10 |
+| Strategic card gamer | 30/30 | 30/30 | 30/30 | 19 | 0 | 9 |
+
+Baseline was 16 moves and 12 single-action turns for all five policies. v1 completed 132/150; v3 completed 149/150. The remaining failed exploration-policy route warrants browser/human observation, not a claim of perfect onboarding. These policies do not model real reading, abandonment, emotional engagement or audio. The impatient policy does not actually quit. Run `node scripts/simulate-decision-gates.mjs 30` to reproduce this gate-level comparison, and `node scripts/simulate-decision-onboarding.mjs 30` for full journey transitions/retries. The latter is a separate test and its figures may differ. Neither establishes retention or a human player rating.

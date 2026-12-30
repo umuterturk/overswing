@@ -2,7 +2,7 @@ import {startOpening, journeyActions, journeyRules, stepJourney} from '../src/ex
 import {signed, overswingPayout, stepOverswing} from '../src/external/engines.js';
 
 export const profiles=['impatient commuter','story/exploration','cautious casual','risk-taker','strategic card gamer'];
-function choose(profile, r, actions, turn) {
+export function choose(profile, r, actions, turn) {
   const d=r.encounter.engineState.deal, rules=journeyRules(r), bank=actions.find(a=>a.type==='bank'), flip=actions.find(a=>a.type==='flip'), cards=actions.filter(a=>a.type==='steer');
   if (actions.length===1) return actions[0];
   if (profile===0) return cards[0]||flip||bank;

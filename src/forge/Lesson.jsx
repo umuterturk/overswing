@@ -132,11 +132,11 @@ export function JackpotLesson({lesson, factors, equation, multiplier, pot, payou
     return () => { clearTimeout(timer); flight.cancel(); };
   }, []);
   return <LessonPause {...lesson} stage={complete ? lesson.stage : null}
-    message={decision ? "Your Flip happened to cross zero. Swing and Jackpot grew. A future Flip might not cross." : "Your Flip crossed zero. Swing and Jackpot both grew."}>
-    <span className="openingProduct" role="img"
+    message={decision ? "This Flip crossed zero by chance. Swing and Jackpot grew." : "Your Flip crossed zero. Swing and Jackpot both grew."}>
+    <span className={"openingProduct" + (decision ? " decisionProduct" : "")} role="img"
       aria-label={equation+'. Pot '+pot+' times '+multiplier+' equals '+payout+' points to bank.'}>
       <strong>MULTIPLIER</strong>
-      {factors.map(([title, n], i) => <span key={title}>{i > 0 && '×'}<b>{n}</b>{decision && <small> {title}</small>}</span>)}
+      {factors.map(([title, n], i) => <span key={title}>{i > 0 && '×'}<b>{n}</b>{decision && <small className="factorName">{title}</small>}</span>)}
       <span>=<b>{multiplier}<i ref={copy} data-value={multiplier} aria-hidden="true"/></b></span>
     </span>
     {decision && <span className="potBreakdown">Pot {pot} × {multiplier} = {payout} points to bank</span>}

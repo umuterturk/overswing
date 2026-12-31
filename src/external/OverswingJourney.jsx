@@ -31,7 +31,7 @@ import OverswingCampaignMap,{prepareReturnRoute} from './OverswingCampaignMap.js
 import OverswingMarket from './OverswingMarket.jsx';
 import OverswingGateBriefing from './OverswingGateBriefing.jsx';
 import {opponentForLevel} from './overswingEnemies.js';
-import OverswingEnemyIntro from './OverswingEnemy.jsx';
+import OverswingEnemyIntro,{enemyArtUrl} from './OverswingEnemy.jsx';
 
 import ExitLevel from '../forge/ExitLevel.jsx';
 import GameIcon from '../forge/GameIcon.jsx';
@@ -145,9 +145,35 @@ function RetryOffer({run,onRetry,onDecline,pendingPurchase=null}){
     <button className="hallBack" type="button" onClick={onDecline} disabled={!!pendingPurchase}>END RUN</button>
   </main>;
 }
+// Separate from Campaign so the demo never mounts save or progression effects.
+function RestrictionPreview({fullView}) {
+  const [{run}] = useState(() => simulate({level:6, royals:['J']}, 'gate'));
+  const [take, replay] = useState(0);
+  const sound = useOverswingSound(true);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const portrait = new Image();
+    portrait.src = enemyArtUrl(run.levelNumber);
+    portrait.decode().catch(()=>{}).then(()=>setReady(true));
+  }, [run]);
+  return <div className="restrictionPreview">
+    <div className="oj-shell oj-playing" inert>
+      {ready && <OverswingPlay key={take} journey={run} s={run.encounter.engineState}
+        fullView={fullView} sound={sound} restrictionPreview />}
+    </div>
+    <nav aria-label="Restriction preview">
+      <a href="./">EXIT</a>
+      <span>BOSS RESTRICTIONS</span>
+      <button onClick={()=>{sound.unlock(); replay(n=>n+1);}}>REPLAY</button>
+    </nav>
+  </div>;
+}
+
 export default function OverswingJourney({fullView=false}){
   const [debug]=useState(()=>debugStart(window.location.search));
   const [simulation,replace]=useState(null);
+  if (new URLSearchParams(window.location.search).get('showcase') === 'restrictions')
+    return <RestrictionPreview fullView={fullView}/>;
   return <Campaign key={simulation?.serial||0} fullView={fullView} simulation={simulation} debug={debug}
     reset={(fixture,action)=>replace({fixture,action,serial:(simulation?.serial||0)+1})}/>;
 }

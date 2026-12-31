@@ -33,7 +33,7 @@ export function useBossRite(board, run, sound) {
     const opening = !moves && !lastAction;
     const toll = id === 'bell' && lastAction?.type === 'flip' && deal.bellCount === 0;
     const crush = id === 'press' && moves <= 12 && moves % 3 === 0;
-    const tick = id === 'clock' && moves >= 19;
+    const tick = id === 'clock' && moves >= 17;
     if (!opening && (before === moves || !(toll || crush || tick))) return;
     const short = retry || !opening;
     const span = short ? 800 : 2400;

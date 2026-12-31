@@ -474,6 +474,12 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   }
   if (a.type === 'bank') {
     stream(pot, payout, gold, 0, 0, 300);
+    if(a.taxPaid>0 && find('.bankLevy')){
+      const levy=at('.bankLevy');
+      stream(levy,enemy,'#ff5531',130,-w*.16,530);
+      sparks(enemy,'#ff5531',590,10);
+      pulse(find('.loadout-limit small'),200);
+    }
     const hits = a.hits || [];
     const royal = hits.some(id => ['Jack','Queen','King'].includes(id));
     const sources = [...board.querySelectorAll('.loadout-slot')].filter(

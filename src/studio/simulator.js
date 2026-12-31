@@ -18,6 +18,8 @@ export function simulate(
       .filter((s) => all || s.level < level)
       .map((s) => s.id),
   };
+  // Later-level fixtures represent players who already learned Snap in Level 2.
+  if (level > 2) progress.seenScenes.push('lesson:snap');
   if (gold !== undefined) progress.lifetimeGold = gold;
   if (all)
     Object.assign(progress, {

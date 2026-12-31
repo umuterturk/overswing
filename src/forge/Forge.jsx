@@ -10,7 +10,6 @@ import GameIcon from './GameIcon.jsx';
 import {GateChoice} from './GateChoice.jsx';
 import {GateTrack} from './Gates.jsx';
 import Loadout from '../premium/Loadout.jsx';
-import {mirrorAutoDirection} from '../external/overswingRoyals.js';
 import {Slot,CardMark} from './CurseArt.jsx';
 import { Dial } from './Dial.jsx';
 import { opponentForLevel } from '../external/overswingEnemies.js';
@@ -25,6 +24,8 @@ import { Finger, Weld, useHint } from './Effects.jsx';
 import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
+import {SnapFracture, SnapLesson} from './SnapLesson.jsx';
+import {forecastHand, handGuidance} from './handGuidance.js';
 
 import { DirectionCue, DirectionText, JackpotLesson, LessonPause, lessonMessages, useOpeningLesson, useOpeningDeal } from './Lesson.jsx';
 import './lesson.css';
@@ -73,7 +74,7 @@ export function Furnace({position, limit=10, guide=false, preview, swingPreview,
   </div>;
 }
 
-function PlayingCard({ id, mini = false, compact, cue, style, hidden, mark, kind = '', ...props }) {
+function PlayingCard({ id, mini = false, compact, cue, fracture, style, hidden, mark, kind = '', ...props }) {
   const Tag = mini ? 'span' : 'button';
   return (
     <Tag
@@ -82,6 +83,7 @@ function PlayingCard({ id, mini = false, compact, cue, style, hidden, mark, kind
       className={'paper ' + kind + (hidden ? ' flying' : '')}
     >
       <CardFace id={id} compact={compact}/>
+      {fracture && <SnapFracture/>}
       {mark && <CardMark kind={mark}/>}{cue && <Finger />}
     </Tag>
   );
@@ -112,6 +114,8 @@ export function ForgeBoard({
   covered,
   burning,
   abilityLesson,
+  onSnapLearned,
+  lessonPending,
   welcomeHero,
   rules,
   carry,
@@ -129,6 +133,9 @@ export function ForgeBoard({
   const { deal: d, lastAction: last } = s;
   const view = curseView(d,rules);
   const extent = dialExtent(view,limit);
+  const hand = forecastHand(d, view, legal, run.wildShieldArmed);
+  const atRisk = !!onSnapLearned && hand.some(card => card.danger);
+  const showSnap = atRisk && !lessonPending;
   const sealed = (view.locked || 0) + (view.scars || 0);
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
   useBossRite(board,run,sound);
@@ -331,10 +338,12 @@ export function ForgeBoard({
       if (!canFlip) return 'PLAY YOUR HAND';
     }
     if (jackpot && !jackpotIntro) return 'JACKPOT ×' + d.jackpotFactor;
+    const advice = !guided && handGuidance(d, view, legal, hand);
+    if (advice) return <span className="handGuidance" key={advice}>{advice}</span>;
     if (nearEdge(view,d.S)) return '» NEAR THE LIMIT «';
     if (last?.swung && last.gain) return 'SWING +' + last.gain;
     if (last?.destination === 'discard') return 'DISCARDED';
-    return d.plays ? 'STAY INSIDE ' + rangeLabel(view) : canFlip ? 'FLIP TO START' : 'PLAY YOUR HAND';
+    return d.plays ? 'STAY INSIDE ' + rangeLabel(view) : 'PLAY YOUR HAND';
   }
   const cards = d.pot.slice(-3);
   return (
@@ -357,7 +366,7 @@ export function ForgeBoard({
       }
       ref={board} inert={burning} data-burning={burning||undefined} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
       data-level={level}
-      data-lesson={lesson.goal && !covered ? 'goal' : reveal.id || undefined}
+      data-lesson={showSnap ? 'snap' : lesson.goal && !covered ? 'goal' : reveal.id || undefined}
       data-guard={canBank && rules.wardenGuard || undefined}
       data-welcome={welcomeHero||undefined}
       onClick={() => setDetail('')}
@@ -499,16 +508,12 @@ export function ForgeBoard({
             {!lesson.goal && displayedHand.map((id, slot) => {
               const index = fixedHand ? d.hand.indexOf(id) : slot;
               if (index < 0) return <span className="emptySocket" key={'played'+id} aria-hidden="true"/>;
-              const mirror = royalRank(id) === 'Q';
-              const value = mirror ? 12*(mirrorAutoDirection(d.S,limit,id,view) ?? 1) : signed(id);
-              const o = forecast(view,d.S,value);
+              const o = hand[index];
+              const {mirror, value, enabled} = o;
               const mark = o.resetsFour ? 'four' : view.id==='crown' && royalRank(id)==='K' ? 'crown' :
                 view.zero && o.S===0 ? 'abyss' :
                 view.id==='scar' && index>=d.handCap-(2-view.scars) ? 'scar' : null;
 
-              const enabled = legal.some((a) =>
-                a.type === 'steer' && a.index === index,
-              );
               const kind = o.snap
                   ? 'unsafe'
                   : enabled && !o.resetsFour && o.earnsSwing && (gate === 3 || idle) && (!independent || elapsed >= 8000)
@@ -517,6 +522,7 @@ export function ForgeBoard({
               return (
                 <PlayingCard
                   key={id}
+                  fracture={showSnap && o.danger}
                   mark={mark} cue={point === index || (!independent && choosing && !locked && enabled &&
                     (fixedHand ? index === legal[0]?.index :
                       index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000)))}
@@ -531,7 +537,7 @@ export function ForgeBoard({
                     (mirror ? 'Queen, 12 left or right' : label(id) + ', ' + sayDirection(value)) +
                     (o.snap ? ' SNAP' : o.resetsFour ? ' resets multipliers' : o.earnsSwing ? ' crossing' : mark==='abyss' ? ' zero' : '')
                   }
-                  disabled={!enabled || locked}
+                  disabled={!enabled || locked || (atRisk && lessonPending && o.danger)}
                   onClick={(e) => playCard(index, e.currentTarget)}
                 />
               );
@@ -586,6 +592,7 @@ export function ForgeBoard({
         </footer>
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
+      {showSnap && <SnapLesson hand={hand} advance={onSnapLearned} inFlight={flight || summoning != null}/>}
       {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection} decision={decision}/>}
       {showingProduct ? <JackpotLesson lesson={lesson} factors={factors} equation={equation}
         multiplier={multiplier} pot={pot} payout={payout} decision={decision} /> :

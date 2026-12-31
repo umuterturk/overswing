@@ -103,6 +103,7 @@ try {
   console.log('Hall recruitment, reload and free switching OK');
   await page.emulateMediaFeatures([{name:'prefers-reduced-motion',value:'no-preference'}]);
   const board=simulate({level:2},'gate');
+  board.progress.seenScenes.push('lesson:snap');
   const deal=board.run.encounter.engineState.deal;
   deal.W=9;
   deal.deck.splice(deal.pos,2,8,29);

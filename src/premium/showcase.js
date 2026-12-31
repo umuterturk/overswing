@@ -10,6 +10,14 @@ export function gameSession(search){
   const preview=debugSession('?level='+encodeURIComponent(params.get('showcase')));
   if(!preview)return null;
   const {level,progress}=preview;
+  if(level===2&&params.get('snap')==='1'){
+    // A real opening hand with 10♥ and 8♦. Rehearse the warning without
+    // touching the player's campaign or making them repeat Burn first.
+    const fixture=levelPreview('?level=2',11);
+    const run=stepJourney(fixture.run,{type:'SKIP_RELIC'});
+    return {level,run,progress:{...fixture.progress,seenScenes:['button:burn','hero:arrival']},
+      view:'journey',temporary:true,showcase:true};
+  }
   if(level===2&&params.get('burn')==='1'){
     // A real deal at −5 with a lone 5♥. No override to hand, deck or scoring.
     const fixture=levelPreview('?level=2',388);

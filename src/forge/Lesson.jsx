@@ -88,7 +88,7 @@ function BurnEmblem() {
 
 // Let the full-screen native dialog absorb the tap (including keyboard and
 // back-button dismissal). No tap may also play the control underneath it.
-export function LessonPause({id, stage, advance, children, message = lessonMessages[id]}) {
+export function LessonPause({id, stage, advance, children, heading, message = lessonMessages[id]}) {
   const ref = useRef(null);
   const ready = stage === 'done';
   useLayoutEffect(() => {
@@ -96,12 +96,12 @@ export function LessonPause({id, stage, advance, children, message = lessonMessa
     modal.showModal();
     return () => modal.close();
   }, []);
-  return <dialog className="lessonPause" ref={ref} aria-label={id==='burn'?'Burn. '+message+' Burn your last card to refill.':message}
+  return <dialog className={id === "snap" ? "lessonPause snapLesson" : "lessonPause"} ref={ref} aria-label={id==='burn'?'Burn. '+message+' Burn your last card to refill.':message}
     onCancel={event => {event.preventDefault(); if (ready) advance();}}>
     <button type="button" aria-disabled={!ready} onClick={() => {if (ready) advance();}}>
       {id==='burn'&&<BurnEmblem/>}
       <span className="lessonCaption">
-        {message}
+        {heading}{message}
         {id==='burn'&&<span className="burnRule">Burn your last card to refill.</span>}
         {children}
         <small>{ready ? 'TAP ANYWHERE TO CONTINUE' : '\u00a0'}</small>

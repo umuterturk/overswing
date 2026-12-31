@@ -41,14 +41,21 @@ try{
   for(const r of [opening,early]){
     await page.evaluate((k,v)=>localStorage.setItem(k,JSON.stringify(v)),runKey,r);
     await page.goto(base);
+    if(r.opening){
+      // The scripted crossing now beats the 100-point target. Bank is mandatory.
+      await page.waitForSelector('.gate3 .bank:enabled');
+      assert.match(await page.$eval('.tray .prompt',el=>el.innerText),/BANK TO WIN/);
+      assert.equal(await page.$('.snapLesson,.fan button:enabled,.flip:enabled'),null);
+      continue;
+    }
+    await page.waitForSelector('.snapLesson[open] button[aria-disabled=false]');
+    await page.tap('.snapLesson button');
     await page.waitForSelector('.bankLesson',{visible:true});
     await snap('hint'+r.levelNumber+'-');
-    const text=await page.$eval('.bankLesson',e=>e.innerText);
-    if(r.opening)assert.match(text,/CROSS/);
-    else assert.match(await page.$eval('.os8-bank .bankReset',el=>el.innerText),/×1/);
+    assert.match(await page.$eval('.bankLesson',el=>el.innerText),/CROSS/);
+    assert.match(await page.$eval('.os8-bank .bankReset',el=>el.innerText),/×1/);
     await page.tap('.fan .paper.recovery');
     await page.waitForFunction((k,n)=>JSON.parse(localStorage.getItem(k)).encounter.engineState.deal.plays===n+1,{},runKey,r.encounter.engineState.deal.plays);
-    if(r.opening)await page.waitForSelector('.bank:enabled');
   }
   assert.deepEqual(errors,[]);
   console.log(width,'OK');

@@ -5,7 +5,7 @@ const sides = [-1,1];
 const steps = n => Array.from({length:n},(_,i)=>i);
 const turn = a => 'rotate('+a+')';
 
-function Links({count}) {
+export function Links({count}) {
   return steps(count).map(i=><g key={i} transform={'translate('+i*10+' 0)'}>
     <ellipse rx="8" ry={i%2?2:5} fill="none" stroke="#0c0806" strokeWidth="6"/>
     <ellipse rx="8" ry={i%2?2:5} fill="none" stroke="url(#brass)" strokeWidth="3.5"/>

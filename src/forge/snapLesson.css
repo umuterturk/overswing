@@ -1,0 +1,111 @@
+/* Keep the dial and the hand in place. Only the endangered cards come
+   through the shade, so the first real decision is still the player's. */
+.machine.board.campaign[data-lesson=snap]::before {
+  background: linear-gradient(#06030bd9 16%, #13040722 32%, #13040722 44%, #09030a8c 54%, #09030abe 65%, #09030a9e 76%, #09030adb);
+}
+.machine.board[data-lesson=snap] .fan .paper:has(.snapFracture) {
+  z-index: 7;
+  border-color: #ffac55;
+  box-shadow: inset 0 0 0 .6cqw #be1f0c, inset 0 0 3.6cqw #f54713,
+    0 0 1.5cqw #ff2c13, 0 0 3.5cqw #ad1708;
+}
+.snapFracture {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  fill: #84170e;
+  stroke: #d33310;
+  stroke-width: 1.6;
+}
+.snapFracture .hotSeam {
+  stroke: #ffbd57;
+  fill: none;
+  stroke-width: 2.4;
+  stroke-dasharray: 1;
+}
+.machine.board .snapLesson .lessonCaption {
+  top: 50%;
+  translate: 0 max(-55cqw, -25.5dvh);
+  white-space: pre-line;
+  transform: translate(-50%, -100%);
+  width: 92cqw;
+  padding: 2cqw 5cqw 3cqw;
+  font-size: 4.7cqw;
+  background: radial-gradient(ellipse at 50% 0, #79200d, #310d0afd 53%, #170708);
+  border-color: #ee8943;
+  box-shadow: inset 0 0 0 .5cqw #9c370f, inset 0 0 0 1.1cqw #280605;
+  animation: none;
+}
+.snapLesson .snapChain {
+  display: block;
+  width: 53cqw;
+  margin: 0 auto;
+  mask-image: linear-gradient(90deg,transparent,#000 24% 76%,transparent);
+}
+.snapLesson strong {
+  display: block;
+  margin: 0 0 1.6cqw;
+  font: 6.6cqw/1 var(--slab);
+  letter-spacing: .42cqw;
+  color: #ffdf9e;
+  text-shadow: 0 .6cqw #741606, 0 0 3cqw #ff521a;
+}
+.snapLesson .snapHalf { transform: translateX(4px); }
+.snapLesson .snapSparks { opacity: 0; }
+.snapLesson small { margin-top: 2.6cqw; }
+@media (prefers-reduced-motion: no-preference) {
+  .machine.board .snapLesson .lessonCaption {
+    animation: snapReveal .28s .16s ease-out both;
+  }
+  .machine.board:not([data-lesson]) .handGuidance {
+    display: inline-block;
+    padding-block: .75cqw;
+    position: relative;
+  }
+  .machine.board:not([data-lesson]) .handGuidance::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, #ff9b39, #fff0b7, #ff9b39, transparent);
+    box-shadow: 0 0 1cqw #ff7600;
+    animation: guidanceGlint .72s ease-out both;
+  }
+  .snapHalf { animation: linkRecoil .48s .24s ease-out both; }
+  .snapLesson .snapSparks { animation: chainSparks .39s .34s ease-out both; }
+  .snapFracture { animation: splitStock .34s .34s ease-out both; }
+  .snapFracture .hotSeam { animation: traceSeam .4s .36s ease-out both; }
+  .machine.board[data-lesson=snap] .paper:has(.snapFracture) {
+    animation: snapJolt .38s .34s ease-out both;
+  }
+}
+@keyframes guidanceGlint {
+  from { opacity: 0; transform: scaleX(.1); }
+  30% { opacity: 1; }
+  to { opacity: 0; transform: scaleX(1); }
+}
+@keyframes snapReveal {
+  from { opacity: 0; transform: translate(-50%,-94%) scale(.95); }
+}
+@keyframes linkRecoil {
+  0%,20% { transform: translateX(-7px); }
+  44% { transform: translateX(9px) rotate(-3deg); }
+  70% { transform: translateX(1px); }
+}
+@keyframes chainSparks {
+  from { opacity: 0; transform: scale(.15); }
+  18% { opacity: 1; }
+  to { opacity: 0; transform: scale(1.7); }
+}
+@keyframes splitStock {
+  from { clip-path: inset(0 0 50% 0); opacity: 0; }
+  to { clip-path: inset(0); opacity: 1; }
+}
+@keyframes traceSeam { from { stroke-dashoffset: 1; } }
+@keyframes snapJolt {
+  22% { translate: 0 -4%; rotate: -1.5deg; }
+  48% { translate: 0 -2%; rotate: 1.5deg; }
+  75% { rotate: -.7deg; }
+}

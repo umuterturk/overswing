@@ -548,8 +548,10 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const lastMove=burnQuote?.affordable&&d.hand.length===1?forecast(bounds,d.S,signed(d.hand[0])):null;
   const suggestBurn=lastMove&&d.pot.length>0&&!(canBank&&d.T+payout>=gateTarget)&&
     (lastMove.snap?!shieldActive:multiplier>1&&((lastMove.S===0&&d.S!==0)||lastMove.resetsFour));
-  const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,
-    !!(covered||burnFrame||flight||summonFlight||burnOpen||polarityPick||queenPick!==null||helpOpen||purchasePending));
+  const busy=!!(covered||burnFrame||burnOpen||polarityPick||queenPick!==null||helpOpen||purchasePending);
+  const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,busy||!!flight||!!summonFlight);
+  const teachSnap=journey?.mode==='campaign'&&!journey.opening&&journey.phase==='playing'&&
+    !goalMet&&abilityIntro&&!abilityIntro.seen?.includes('lesson:snap');
   const showSummon=isJourney&&journey.equippedRoyals?.length>0&&ability.showSummon;
   const scoutCue=guideScout&&!ability.summonArriving;
   const actionButtons=<div className="os8-controls">
@@ -730,6 +732,8 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   if(isJourney)return <>
     <ForgeBoard
     burning={!!burnFrame} covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero}
+    onSnapLearned={teachSnap ? ()=>abilityIntro.remember('lesson:snap') : null}
+    lessonPending={busy || ability.pending}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}

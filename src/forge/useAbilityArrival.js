@@ -39,6 +39,7 @@ export function useAbilityArrival(run, intro, sound, suggestBurn, busy) {
     return () => clearTimeout(timer);
   }, [cue]);
   return {
+    pending: pending || stage !== 'done',
     lesson: pending ? summon.lesson : ability.lesson, cue, welcomeHero,
     showSummon: summon.stage !== 'waiting',
     summonArriving: !!summon.lesson,

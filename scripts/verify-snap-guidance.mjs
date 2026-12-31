@@ -47,7 +47,8 @@ async function checkMotion(page, from, limit, reduced) {
       const matrix = new DOMMatrix(getComputedStyle(el).transform);
       return Math.sign(limit)*Math.atan2(matrix.b,matrix.a)*180/Math.PI;
     };
-    const origin = from*78/limit;
+    const boundary = Math.abs(limit) * 7.8;
+    const origin = Math.sign(limit) * from * 7.8;
     const start = performance.now();
     let deviation = 0, peak = -Infinity, low = Infinity, passes = 0, over = false;
     do {
@@ -56,14 +57,14 @@ async function checkMotion(page, from, limit, reduced) {
       deviation = Math.max(deviation,Math.abs(angle(real)-origin));
       peak = Math.max(peak,value);
       low = Math.min(low,value);
-      if (value > 78.5 && Number(getComputedStyle(ghost).opacity) > .5) over = true;
+      if (value > boundary + .5 && Number(getComputedStyle(ghost).opacity) > .5) over = true;
       if (over && value < origin+1) { passes++; over = false; }
     } while (performance.now()-start < (reduced ? 350 : 6800) && passes < 2);
     return {synced, deviation, peak, low, passes, over};
   }, from,limit,reduced);
   assert.ok(result.synced,'Card, ghost, boundary and chain must use the same motion setting');
   assert.ok(result.deviation < .2,'The real needle moved during the preview');
-  assert.ok(result.peak > 78 && result.peak < 90,'The ghost must cross the boundary and stay in the dial');
+  assert.ok(result.peak > Math.abs(limit)*7.8 && result.peak < 90,'The ghost must cross the boundary and stay in the dial');
   if (reduced) assert.ok(result.over && result.peak-result.low < .1,'Reduced motion must keep a visible static ghost');
   else assert.equal(result.passes,2,'Expected two distinct ghost swings in the 3s loop');
 }

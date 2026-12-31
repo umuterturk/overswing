@@ -1,3 +1,4 @@
+import {cast} from './Cast.js';
 import keyArt from './rite-key.webp';
 import crownArt from './rite-crown.webp';
 import clockArt from './rite-clock.webp';
@@ -18,7 +19,7 @@ const each = (count, draw) => Array.from({ length: count }, (_, i) => draw(i));
 
 // The board remounts per gate. Only a fresh deal gets the entrance, never
 // a resumed turn. A real action immediately restores unobstructed gameplay.
-export function useBossRite(board, run, sound) {
+export function useBossRite(board, run, sound, covered) {
   const { deal, lastAction } = run.encounter.engineState;
   const { id, moves } = deal.curse || {};
   const retry = !!(run.retryCount || run.gateLosses?.[run.encounterIndex]);
@@ -27,7 +28,7 @@ export function useBossRite(board, run, sound) {
   const prior = useRef(moves);
   useLayoutEffect(() => {
     const root = board.current;
-    if (!root || !Object.hasOwn(targets, id)) return;
+    if (covered || !root || !Object.hasOwn(targets, id)) return;
     const before = prior.current;
     prior.current = moves;
     const opening = !moves && !lastAction;
@@ -36,7 +37,7 @@ export function useBossRite(board, run, sound) {
     const tick = id === 'clock' && moves >= 17;
     if (!opening && (before === moves || !(toll || crush || tick))) return;
     const short = retry || !opening;
-    const span = short ? 800 : 2400;
+    const span = short ? 800 : id === 'four' ? 2400 : 1650;
     // A deep link may mount before the first gesture has unlocked Web Audio.
     // Give a fresh entrance a short grace period, without creating a context.
     const deadline = performance.now() + (short ? 180 : 960);
@@ -66,6 +67,25 @@ export function useBossRite(board, run, sound) {
         ),
       );
     };
+    let cancelCast;
+    const impact = id === 'four' ? span * .43 : short ? 295 : 630;
+    const reveal = [{opacity:0},{opacity:1}];
+    if (opening) {
+      play('[data-boss]',reveal,impact/span,.16,'backwards');
+      play('.fan .paper',[{opacity:0,visibility:'hidden'},{opacity:1,visibility:'visible'}],
+        impact/span+.09,.16,'backwards');
+    }
+    if (opening && id !== 'four') {
+      const dest = {press:'.ratchet circle', chains:'.sealedSlot', bell:'.tollMarks',
+        clock:'.bankDial', hunger:'.os8-summon'}[id];
+      let nodes = [...root.querySelectorAll(dest)];
+      if (!nodes.length) nodes = [root.querySelector(id==='bell' ? '.os8-flip' : '[data-boss]')];
+      cancelCast = cast(root,nodes,impact,{drain:id==='hunger',duration:short ? 210 : 465});
+      const brand = [{opacity:0,scale:'1.45'},{opacity:1,scale:'.94',offset:.7},{opacity:1,scale:'1'}];
+      play('.bankDial,.tollMarks',brand,impact/span,.16,'backwards');
+      const labels = {bell:'.os8-flip > small',hunger:'.os8-summon > small',press:'.fuse'};
+      if (labels[id]) play(labels[id],reveal,impact/span,.13,'backwards');
+    }
     root.style.setProperty('--rite', span + 'ms');
     root.classList.add('casting');
     const end = setTimeout(() => root.classList.remove('casting'), span);
@@ -111,7 +131,8 @@ export function useBossRite(board, run, sound) {
     if (id === 'press')
       play(
         '.ratchet',
-        [{ translate: '0 42px' }, { translate: '0 -9px' }, { translate: '0 0' }],
+        crush && !opening ? [{rotate: '7.8deg'}, {rotate:'-1.2deg',offset:.77}, {rotate:'0deg'}] :
+          [{opacity:0,translate:'0 42px'}, {opacity:1,translate:'0 -9px'}, {opacity:1,translate:'0 0'}],
         0.28,
         0.36,
         'backwards',
@@ -124,8 +145,8 @@ export function useBossRite(board, run, sound) {
           { translate: '0 4%', opacity: 1, offset: 0.8 },
           { translate: '0 0' },
         ],
-        0.29,
-        0.39,
+        0.38,
+        0.32,
         'backwards',
       );
     if (id === 'hunger')
@@ -149,10 +170,11 @@ export function useBossRite(board, run, sound) {
     return () => {
       clearTimeout(timer);
       clearTimeout(end);
+      cancelCast?.();
       root.classList.remove('casting');
       animations.forEach((a) => a.cancel());
     };
-  }, [board, id, moves, retry, lastAction?.type, deal.bellCount]);
+  }, [board, covered, id, moves, retry, lastAction?.type, deal.bellCount]);
 }
 
 // Quadratic path sampled with a tangent at every link. Origins are local to

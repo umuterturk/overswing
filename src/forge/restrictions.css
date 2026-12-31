@@ -60,7 +60,7 @@
   inset: 20%;
   background: linear-gradient(90deg, #ffdb63 50%, #f39a2f 50%);
 }
-.machine.board .os8-actions button :is(.bankLevy, .bankDial, .flipChain, .tollMarks) {
+.machine.board .os8-actions button :is(.bankLevy, .bankDial, .tollMarks) {
   position: absolute;
   pointer-events: none;
   display: grid;
@@ -86,13 +86,6 @@
   background:
     radial-gradient(closest-side, #260e08 74%, transparent 76%),
     conic-gradient(#ffc351 var(--arc), #6b2625 0);
-}
-.machine.board .os8-actions button .flipChain {
-  width: 60%;
-  left: 20%;
-  top: 13%;
-  overflow: visible;
-  filter: drop-shadow(0 2px 1px black);
 }
 .machine.board .os8-actions button .tollMarks {
   width: 54%;
@@ -151,10 +144,25 @@
   color: #ffb086;
   text-shadow: 0 0 5px #ff2d12;
 }
-.slotStage .levyTalon {
-  width: 2.4cqw;
-  height: 9cqw;
-  margin-top: -7cqw;
-  background: linear-gradient(100deg, #fff2b4, #e44420 43%, #870814 70%, #ff9963);
-  clip-path: polygon(0 0, 84% 20%, 100% 57%, 69% 82%, 0 100%, 44% 66%, 41% 44%);
+.machine.board .slotStage .taxSplit {
+  translate: -100% -100%;
+  white-space: nowrap;
+  font: 4cqw/1.35 var(--slab);
+  color: #ffe1a3;
+  background: linear-gradient(100deg,#260f09,#561a0e,#210805);
+  border: 1px solid #cf8848;
+  padding: .5cqw 2cqw;
+  border-radius: 1cqw;
+  box-shadow: 0 2px 6px #100201;
+}
+.machine.board.campaign .os8-actions button.os8-flip:not(:has(.os8-next-flip-card)) .flipCount {
+  inset: 68% 18% auto;
+  height: 20%;
+  color: #ffdb8c;
+  font-size: 3.65cqw;
+  text-shadow: 0 1px 1px black,0 0 5px #f9722470;
+  background: linear-gradient(90deg,transparent,#4c270e80,transparent);
+}
+.machine.board.campaign .os8-actions button.os8-flip[data-low] .flipCount:after {
+  color: #ffaf89;
 }

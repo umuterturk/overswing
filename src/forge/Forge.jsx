@@ -140,7 +140,7 @@ export function ForgeBoard({
   const inFlight = !!flight || summoning != null;
   const sealed = (view.locked || 0) + (view.scars || 0);
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
-  useBossRite(board,run,sound);
+  useBossRite(board,run,sound,covered);
   useRestrictions(board,run,rules,covered,sound);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.', gate > 1 || d.W > 0],

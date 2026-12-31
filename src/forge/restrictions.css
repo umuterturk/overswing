@@ -166,3 +166,31 @@
 .machine.board.campaign .os8-actions button.os8-flip[data-low] .flipCount:after {
   color: #ffaf89;
 }
+.restrictionPreview {
+  position: relative;
+  height: 100%;
+  container-type: inline-size;
+}
+.restrictionPreview nav {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 5.4%;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2cqw;
+  background: linear-gradient(90deg,#1d1620,#060911,#1d1620);
+  color: #fff0c2;
+  font: 4.6cqw Patua,serif;
+}
+.restrictionPreview nav :is(button,a) {
+  color: #ffda8e;
+  background: linear-gradient(#5d2516,#1b0905);
+  border: 1px solid #cd8736;
+  border-radius: 1cqw;
+  padding: 1.5cqw 2cqw;
+  text-decoration: none;
+  font: 3.6cqw Patua,serif;
+  cursor: pointer;
+}

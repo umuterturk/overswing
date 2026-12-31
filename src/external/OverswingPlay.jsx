@@ -283,7 +283,7 @@ function Factor({id,label,value,onClick,expanded,winning=false}){
     <b>×{value.toLocaleString('en-US')}</b>
   </button>;
 }
-export default function OverswingPlay({s:currentState,covered=false,act,restart,onWild=null,onMirror=null,onBurn=null,purchasePending=false,abilityIntro=null,journey:currentRun=null,onBack=null,fullView=false,sound=null}){
+export default function OverswingPlay({s:currentState,restrictionPreview=false,covered=false,act,restart,onWild=null,onMirror=null,onBurn=null,purchasePending=false,abilityIntro=null,journey:currentRun=null,onBack=null,fullView=false,sound=null}){
   const handContainerRef=useRef(null);
   const [burnOpen,setBurnOpen]=useState(false);
   const {burnFrame,confirmBurn}=useBurnPresentation(currentRun,handContainerRef,onBurn,sound,setBurnOpen);
@@ -437,6 +437,8 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const tutorialStep=tutorial?OVERSWING_TUTORIAL_STEPS[s.tutorialStep]:null;
   const d=s.deal,legal=isJourney?journeyActions(journey):overswingActions(s),pot=overswingPot(d);
   const rules=isJourney?journeyRules(journey):{};
+  // Visual-only overrides for the inert six-card preview. Never edit stageRules.
+  if (restrictionPreview) Object.assign(rules,{snapLimit:8,maxFlips:18,bankTax:10,restrictionPreview});
   const limit=rules.snapLimit||10;
   const bounds=curseView(d,rules);
   const quote=overswingQuote(s,rules),payout=quote.gain,multiplier=overswingMultiplier(d);

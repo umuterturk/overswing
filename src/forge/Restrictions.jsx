@@ -157,7 +157,7 @@ function collectTax(fx, badge, action) {
   fx.hit(710,'clockTock');
 }
 
-function changeHand(root, fx, from, to, action, sealed, oldHand = []) {
+function changeHand(root, fx, from, to, action, sealed, oldHand = [], start = 0) {
   const fan = root.querySelector('.fan'),
     cards = [...fan.children];
   const box = fx.layer.getBoundingClientRect(),
@@ -171,7 +171,7 @@ function changeHand(root, fx, from, to, action, sealed, oldHand = []) {
   const y = first.top - box.top;
   const boss = !action,
     drop = action?.dropped != null,
-    at = boss ? 575 : drop ? 555 : 280;
+    at = boss ? start + 575 : drop ? 555 : 280;
   const settle = at + 245;
   const lost = [];
   fx.layer.dataset.loss = from - to;
@@ -191,7 +191,9 @@ function changeHand(root, fx, from, to, action, sealed, oldHand = []) {
     }
     else fx.play(slot, [{ opacity: 1 }, { opacity: 0 }], settle + 90, 190, 'forwards');
   }
-  fx.send(lost, at, {stagger:75, duration:Math.min(430, at - 60)});
+  const strike = () => fx.send(lost, at-start, {stagger:75, duration:Math.min(430, at - 60)});
+  if (start) fx.delay(strike,start);
+  else strike();
   cards.forEach((el, i) => {
     const r = el.getBoundingClientRect();
     const original = oldHand.indexOf(Number(el.dataset.handCard));
@@ -250,7 +252,9 @@ export function useRestrictions(board, run, rules, covered, sound) {
     if (!fresh && !bank && !flip) return;
     if ((fresh && d.curse) || (flip && !rules.maxFlips && d.curse?.id !== 'bell')) return;
     const fx = timeline(root, sound);
-    const stamp = (el) =>
+    const lead = rules.restrictionPreview ? 750 : 0;
+    const gap = rules.restrictionPreview ? 1250 : 0;
+    const stamp = (el, at) =>
       fx.play(
         el,
         [
@@ -258,7 +262,7 @@ export function useRestrictions(board, run, rules, covered, sound) {
           { opacity: 1, scale: '.91', rotate: '2deg', offset: 0.73 },
           { scale: '1', rotate: '0deg' },
         ],
-        575,
+        at,
         310,
       );
     const tax = find('.bankLevy'),
@@ -272,32 +276,49 @@ export function useRestrictions(board, run, rules, covered, sound) {
         return;
       }
       const full = !retry && gate === 0;
-      fx.flare(target, full ? 565 : 0);
-      if (full) {
-        fx.flare(find('.watcher .oe-portrait'), 0);
+      if (!full) fx.flare(target, 0);
+      else {
+        // In the showcase each impact leaves its mark for the following cast.
+        const launch = (targets, start) => {
+          const fire = () => fx.send(targets,575);
+          if (start) fx.delay(fire,start);
+          else fire();
+        };
+        const portrait = find('.watcher .oe-portrait');
+        fx.flare(portrait, lead);
         if (hand) {
-          changeHand(root, fx, 8, d.startingCapacity, null, 0);
-          fx.play(target,[{opacity:0},{opacity:1}],800,140);
+          const start = lead + 3 * gap;
+          fx.flare(target, start + 565);
+          if (start) fx.flare(portrait,start);
+          changeHand(root, fx, 8, d.startingCapacity, null, 0, [], start);
+          fx.play(target,[{opacity:0},{opacity:1}],start+800,140);
         }
         if (range) {
-          fx.send([...root.querySelectorAll('.edgeImpact')],575);
+          const limit = find('.loadout-limit span');
+          fx.flare(limit,lead+565);
+          launch([...root.querySelectorAll('.edgeImpact')],lead);
+          fx.hit(lead+575,'throneImpact');
           root.querySelectorAll('.scorchedArc').forEach(el => {
             const stop = Number(el.dataset.stop);
             fx.play(el,[{transform:'rotate(90deg)'}, {transform:'rotate('+(stop-1.4)+'deg)',offset:.78},
-              {transform:'rotate('+stop+'deg)'}],575,320);
+              {transform:'rotate('+stop+'deg)'}],lead+575,320);
           });
           root.querySelectorAll('.lostTick,.previousTick').forEach(el =>
-            fx.play(el,[{opacity:1},{opacity:Number(el.getAttribute('opacity'))}],575,220));
-          root.querySelectorAll('.newEdge').forEach(el => fx.play(el,[{opacity:0},{opacity:1}],715,150));
-          fx.play(target,[{opacity:0},{opacity:1}],700,160);
+            fx.play(el,[{opacity:1},{opacity:Number(el.getAttribute('opacity'))}],lead+575,220));
+          root.querySelectorAll('.newEdge').forEach(el => fx.play(el,[{opacity:0},{opacity:1}],lead+715,150));
+          fx.play(limit,[{opacity:0},{opacity:1}],lead+700,160);
         }
-        if (tax || count) {
-          fx.send([target],575);
-          stamp(target);
-          if (tax) fx.play(find('.loadout-limit small'), [{opacity:0},{opacity:1}],575,180);
-          fx.play(target.closest('button'), [{translate:'0 0'},{translate:'0 3px'},{translate:'0 -1px'},{translate:'0 0'}],575,170,'none');
+        for (const badge of [count,tax].filter(Boolean)) {
+          const start = lead + (badge === tax ? gap * 2 : gap);
+          const at = start + 575;
+          if (start) fx.flare(portrait,start);
+          launch([badge],start);
+          fx.flare(badge,at-10);
+          stamp(badge,at);
+          fx.hit(at, badge === tax ? 'clockCatch' : 'forgeHit');
+          if (badge === tax) fx.play(find('.loadout-limit small'), [{opacity:0},{opacity:1}],at,180);
+          fx.play(badge.closest('button'), [{translate:'0 0'},{translate:'0 3px'},{translate:'0 -1px'},{translate:'0 0'}],at,170,'none');
         }
-        if (!hand) fx.hit(575, range ? 'throneImpact' : tax ? 'clockCatch' : 'forgeHit');
         if (!hand)
           root.querySelectorAll('.fan .paper').forEach((el, i) =>
             fx.play(
@@ -385,7 +406,7 @@ export function useRestrictions(board, run, rules, covered, sound) {
       fx.play(count,[{translate:'0 -3px',scale:'1.24'},{translate:'0 1px',scale:'.96'},{translate:'0 0',scale:'1'}],0,220);
       fx.hit(0, 'clockTick');
     }
-    fx.delay(fx.cleanup, 1500);
+    fx.delay(fx.cleanup, 1500 + lead + gap * 3);
     return fx.cleanup;
   }, [board, covered, a, gate, retry, run.mode, run.opening, d.startingCapacity, rules.snapLimit]);
 }

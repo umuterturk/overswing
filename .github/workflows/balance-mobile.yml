@@ -1,0 +1,35 @@
+name: Balance mobile verification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build && npm run verify
+      - name: Campaign restriction simulation
+        run: node scripts/simulate-restrictions.mjs
+      - name: Mobile browser verification
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          export CHROME_NO_SANDBOX=1
+          "$CHROME_PATH" --version
+          npm run preview -- --host 127.0.0.1 > /tmp/overswing-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for n in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4173/ > /dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ > /dev/null
+          node scripts/verify-restrictions.mjs http://127.0.0.1:4173/

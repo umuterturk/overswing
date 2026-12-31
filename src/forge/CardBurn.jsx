@@ -157,7 +157,7 @@ function incinerate(canvas, paper) {
 
 // The board holds its original slot until the animation finishes.
 // Copy the live SVG and finish, leaving tutorial pointers and input behind.
-export function playCardBurn(element, onDone) {
+export function playCardBurn(element, onDone, burnDuration=duration) {
   const rect = element?.getBoundingClientRect();
   const face = element?.querySelector('.cardFace');
   if (!rect?.width || !rect.height || !face || document.hidden) {
@@ -210,7 +210,7 @@ export function playCardBurn(element, onDone) {
     onDone();
   }
   function draw(now) {
-    const t = clamp((now - start) / (paint ? duration : 130));
+    const t = clamp((now - start) / (paint ? burnDuration : 130));
     if (t >= 1) return finish();
     if (paint) {
       const lift = 1 - (1 - clamp(t * 5)) ** 3;

@@ -98,6 +98,13 @@ export function Dial({ level, position, limit, preview, swingPreview, ghost, gui
               <ellipse cx="395" cy="-89" rx="62" ry="102" fill="url(#heat)" />
             </g>
           ))}
+          {!view.id && limit<10 && [-1,1].map(side=>
+            <g key={side} transform={'scale('+side+' 1)'}>
+              <g className="rangeJaw" transform="rotate(82)">
+                <path d="M0 -410L24 -397V-314L14 -290 0 -305Z" fill="#611311" stroke="url(#brass)" strokeWidth="4"/>
+                <path d="M2 -399V-312M3 -349L16 -358M3 -335L16 -344" stroke="#ff7540" strokeWidth="5"/>
+              </g>
+            </g>)}
           <Engraving view={view} step={angle(1)}/>
           {nearEdge(view,position) && !['heat','walls','scale'].includes(view.id) && (
             <g transform={'scale(' + Math.sign(position) + ' 1)'}>

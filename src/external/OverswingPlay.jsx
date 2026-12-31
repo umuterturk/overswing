@@ -2,6 +2,8 @@ import TacticApproval from './TacticApproval.jsx';
 import {CardFace} from '../forge/CardFace.jsx';
 import {moveLabel, sayDirection} from '../forge/direction.js';
 import GameIcon from '../forge/GameIcon.jsx';
+import {FlipSeal,BankSeal} from '../forge/Restrictions.jsx';
+import {playCardBurn} from '../forge/CardBurn.jsx';
 import {useCardBreak} from '../forge/CardBreak.jsx';
 import {useAbilityArrival} from '../forge/useAbilityArrival.js';
 import {Finger} from '../forge/Effects.jsx';
@@ -303,6 +305,8 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const potTargetRef=useRef(null),potSectionRef=useRef(null);
   const meterRef=useRef(null),goldTargetRef=useRef(null);
   const discardTargetRef=useRef(null);
+  const penaltyBurn=useRef(null);
+  useLayoutEffect(()=>()=>penaltyBurn.current?.(),[]);
   const breakCard=useCardBreak(handContainerRef,s.lastAction);
   const steerSourceRef=useRef(null);
   // Bank can shift Flip to the left when a draw reaches the goal. Launch
@@ -524,7 +528,10 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const bank=()=>{
     if(!canBank)return;
     const id=bankBreakCard(s,rules);
-    if(id!=null)breakCard(id);
+    if(id!=null&&journey?.mode==='campaign'&&!journey.opening){
+      penaltyBurn.current?.();
+      penaltyBurn.current=playCardBurn(handContainerRef.current?.querySelector('[data-hand-card="'+id+'"]'),()=>{},510);
+    }else if(id!=null)breakCard(id);
     dispatch({type:'bank'});
   };
   const playQueen=direction=>{
@@ -549,7 +556,17 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const suggestBurn=lastMove&&d.pot.length>0&&!(canBank&&d.T+payout>=gateTarget)&&
     (lastMove.snap?!shieldActive:multiplier>1&&((lastMove.S===0&&d.S!==0)||lastMove.resetsFour));
   const busy=!!(covered||burnFrame||burnOpen||polarityPick||queenPick!==null||helpOpen||purchasePending);
-  const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,busy||!!flight||!!summonFlight);
+  // Give the restriction a clear first beat before the first Summon or helper lands.
+  const [introducing,setIntroducing]=useState(()=>journey?.mode==='campaign'&&!journey.opening&&
+    journey.encounterIndex===0&&!journey.gateLosses?.[0]&&!s.lastAction&&
+    (d.startingCapacity<8||rules.snapLimit<10||rules.maxFlips!=null||rules.bankTax>0)&&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(()=>{
+    if(covered||!introducing)return;
+    const timer=setTimeout(()=>setIntroducing(false),s.lastAction?0:1030);
+    return ()=>clearTimeout(timer);
+  },[introducing,covered,s.lastAction]);
+  const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,introducing||busy||!!flight||!!summonFlight);
   const teachSnap=journey?.mode==='campaign'&&!journey.opening&&journey.phase==='playing'&&
     !goalMet&&abilityIntro&&!abilityIntro.seen?.includes('lesson:snap');
   const showSummon=isJourney&&journey.equippedRoyals?.length>0&&ability.showSummon;
@@ -557,7 +574,8 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   const actionButtons=<div className="os8-controls">
     <div className={'os8-actions os8-actions-primary'+(showSummon?' os8-actions-summon':'')}>
       <button type="button" ref={flipButtonRef} disabled={!canFlip}
-        aria-label={flipLabel}
+        data-low={flipsLeft!=null&&flipsLeft<=3||undefined}
+        aria-label={flipLabel+(bounds.id==='bell'?', '+bounds.flipsUntilBell+' until Flip and Jackpot reset':'')}
         className={'os8-flip '+(tutorial&&canFlip?'os8-guide-action':'')}
         onClick={()=>dispatch({type:'flip'})}>
         {scoutedFlip!=null?
@@ -568,6 +586,7 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
         {secondFlip!=null&&<span className={'second-scout '+(suit(secondFlip)<2?'os8-next-red':'os8-next-black')}>
           <strong>{name(secondFlip)}</strong><span>{moveLabel(signed(secondFlip))}</span>
         </span>}
+        {isJourney&&scoutedFlip==null&&<FlipSeal left={flipsLeft} bell={bounds.flipsUntilBell}/>}
         {flipsLeft!=null?
           <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
           bounds.id==='bell' && scoutedFlip==null?<small>{bounds.flipsUntilBell===1?'BELL NOW':'BELL IN '+bounds.flipsUntilBell}</small>:
@@ -591,9 +610,12 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
       </button>}
       <button type="button" ref={bankButtonRef} disabled={!canBank}
         data-charged={canBank&&!!quote.hits?.length||undefined}
-        aria-label={rules.balance71?'Bank +'+payout+' points':rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
+        aria-label={rules.balance71?'Bank +'+payout+' points'+(rules.bankTax?', '+rules.bankTax+' percent tax':'')+
+          (bounds.remaining!=null?', '+bounds.remaining+' moves left':'')+
+          (canBank&&nextCap<d.handCap?', loses one hand slot'+(bankBreakCard(s,rules)!=null?' and discards one card':''):''):rules.comboLevel?'Bank +'+payout+' points, '+(quote.plain??0)+' Gold before fees'+
           (canBank&&rules.wardenGuard?', slot saved':canBank&&nextCap<d.handCap?(bankBreakCard(s,rules)!=null?', breaks one card':', loses one hand slot'):''):undefined}
         className={'os8-bank '+(tutorial&&canBank?'os8-guide-action':'')} onClick={bank}>
+        {isJourney&&<BankSeal tax={rules.bankTax} remaining={bounds.remaining}/>}
         <span className="os8-action-icon" aria-hidden="true"><GameIcon kind="gold"/></span><b>BANK{isJourney&&canBank&&multiplier>1&&
           journey.mode==='campaign'&&d.T+payout<journey.encounter.effectiveTarget&&
           (journey.levelNumber<=5||d.bankCount>=2)&&
@@ -603,7 +625,7 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
           {[0,1,2].map(i=><i key={i} data-filled={i<(d.solids||0)%3||undefined}
             data-next={i===(d.solids||0)%3&&quote.plain>=qualifyingBank||undefined}/>)}
         </span>}
-        {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'BREAKS 1 CARD':'−1 HAND SLOT'}</em>}
+        {isJourney&&canBank&&nextCap<d.handCap&&<em>{bankBreakCard(s,rules)!=null?'−1 CARD & SLOT':'−1 SLOT'}</em>}
         {isJourney&&canBank&&rules.wardenGuard&&<em className="wardenReady">SLOT SAFE</em>}
       </button>
     </div>
@@ -731,9 +753,9 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
   </>;
   if(isJourney)return <>
     <ForgeBoard
-    burning={!!burnFrame} covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero}
+    burning={!!burnFrame} covered={covered} abilityLesson={ability.lesson} welcomeHero={ability.welcomeHero&&!introducing}
     onSnapLearned={teachSnap ? ()=>abilityIntro.remember('lesson:snap') : null}
-    lessonPending={busy || ability.pending}
+    lessonPending={introducing || busy || ability.pending}
     campaignControls={journey.opening?null:actionButtons}
     impact={impact&&<SwingImpact key={impact.serial} impact={impact}/>}
     mirror={()=>setPolarityPick('mirror_shard')} help={()=>setHelpOpen(true)} rules={rules} carry={index=>dispatch({type:'carry',index})}

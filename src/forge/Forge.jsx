@@ -1,3 +1,4 @@
+import {useRestrictions} from './Restrictions.jsx';
 import {useBossRite} from './BossRite.jsx';
 import Atmosphere from '../premium/Atmosphere.jsx';
 import {storyChapter} from '../premium/story.js';
@@ -140,6 +141,7 @@ export function ForgeBoard({
   const sealed = (view.locked || 0) + (view.scars || 0);
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
   useBossRite(board,run,sound);
+  useRestrictions(board,run,rules,covered,sound);
   const factors = [
     ['SWING', d.W + 1, 'Cross zero without landing on it.', gate > 1 || d.W > 0],
     ['FLIP', d.flipFactor, lessonMessages.factor, gate === 3 || d.flips > 0],
@@ -366,7 +368,7 @@ export function ForgeBoard({
         (d.T >= goal && run.opening ? ' brokenGate' : '')
       }
       ref={board} inert={burning} data-burning={burning||undefined} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
-      data-level={level}
+      data-level={level} data-bell-warning={view.flipsUntilBell===1||undefined}
       data-lesson={ghost ? 'snap' : lesson.goal && !covered ? 'goal' : reveal.id || undefined}
       data-snap-wait={ghost && inFlight || undefined}
       data-guard={canBank && rules.wardenGuard || undefined}
@@ -547,7 +549,7 @@ export function ForgeBoard({
               );
             })}
             {Array.from({length:lesson.goal ? capacity : empty},(_,i)=>
-              <span className="emptySocket" key={'empty'+i} aria-hidden="true">{!slots && '+'}</span>)}
+              <span className="emptySocket" key={'empty'+i} aria-hidden="true"></span>)}
             {Array.from({length:sealed},(_,i)=><Slot key={i} kind={view.id}/>)}
           </div>
           {legal.some((a) => a.type === 'carry') && (

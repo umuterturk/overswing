@@ -563,7 +563,7 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
     !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(()=>{
     if(covered||!introducing)return;
-    const timer=setTimeout(()=>setIntroducing(false),s.lastAction?0:1030);
+    const timer=setTimeout(()=>setIntroducing(false),s.lastAction?0:1410);
     return ()=>clearTimeout(timer);
   },[introducing,covered,s.lastAction]);
   const ability=useAbilityArrival(journey,abilityIntro,sound,suggestBurn,introducing||busy||!!flight||!!summonFlight);
@@ -586,7 +586,7 @@ export default function OverswingPlay({s:currentState,covered=false,act,restart,
         {secondFlip!=null&&<span className={'second-scout '+(suit(secondFlip)<2?'os8-next-red':'os8-next-black')}>
           <strong>{name(secondFlip)}</strong><span>{moveLabel(signed(secondFlip))}</span>
         </span>}
-        {isJourney&&scoutedFlip==null&&<FlipSeal left={flipsLeft} bell={bounds.flipsUntilBell}/>}
+        {isJourney&&scoutedFlip==null&&<FlipSeal bell={bounds.flipsUntilBell}/>}
         {flipsLeft!=null?
           <span className="flipCount">{flipsLeft}{scoutedFlip!=null&&<small>LEFT</small>}</span>:
           bounds.id==='bell' && scoutedFlip==null?<small>{bounds.flipsUntilBell===1?'BELL NOW':'BELL IN '+bounds.flipsUntilBell}</small>:

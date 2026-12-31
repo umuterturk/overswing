@@ -209,7 +209,8 @@ function playMotion(board, a, before, deal, limit, hero, source) {
         }
       });
     }
-    const rot = (n) => 'rotate(' + (n * 78) / limit + 'deg)';
+    const scale = !before.curse && limit < 10 ? 10 : limit;
+    const rot = (n) => 'rotate(' + (n * 78) / scale + 'deg)';
     const end = deal.S;
     const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
     const peak = a.snap ? (a.to<0 ? edges.left : edges.right) : end;
@@ -327,7 +328,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       if (a.polarityReversed) stream(hub, start, ember, 40, (start[0] - w / 2) * 0.3, 350);
     }
     if (a.snap) {
-      const theta = peak * 78 / limit * Math.PI / 180;
+      const theta = peak * 78 / scale * Math.PI / 180;
       const edge = [hub[0] + Math.sin(theta)*meter.width*.36, hub[1] - Math.cos(theta)*meter.height*.38];
       sparks(edge, a.shielded ? frost : ember, 255, 30, 0.28);
       if (a.shielded) {
@@ -474,12 +475,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   }
   if (a.type === 'bank') {
     stream(pot, payout, gold, 0, 0, 300);
-    if(a.taxPaid>0 && find('.bankLevy')){
-      const levy=at('.bankLevy');
-      stream(levy,enemy,'#ff5531',130,-w*.16,530);
-      sparks(enemy,'#ff5531',590,10);
-      pulse(find('.loadout-limit small'),200);
-    }
+    if (a.taxPaid > 0) pulse(find('.loadout-limit small'),200);
     const hits = a.hits || [];
     const royal = hits.some(id => ['Jack','Queen','King'].includes(id));
     const sources = [...board.querySelectorAll('.loadout-slot')].filter(

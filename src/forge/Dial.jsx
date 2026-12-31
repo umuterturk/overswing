@@ -18,7 +18,9 @@ const point = (angle, r) => [
 // The same arc drives the tick positions, the indicator and the steering preview.
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
 export function Dial({ level, position, limit, preview, swingPreview, ghost, guide, reaction, view={left:-limit,right:limit} }) {
-  const angle = (n) => (n * 78) / limit;
+  const cropped = !view.id && limit < 10;
+  const scale = cropped ? 10 : limit;
+  const angle = (n) => (n * 78) / scale;
   const cursed = view.id === 'four';
   const onReset = position === 0 || (cursed && fourReset(position));
   const rotation = angle(position);
@@ -98,13 +100,16 @@ export function Dial({ level, position, limit, preview, swingPreview, ghost, gui
               <ellipse cx="395" cy="-89" rx="62" ry="102" fill="url(#heat)" />
             </g>
           ))}
-          {!view.id && limit<10 && [-1,1].map(side=>
-            <g key={side} transform={'scale('+side+' 1)'}>
-              <g className="rangeJaw" transform="rotate(82)">
-                <path d="M0 -410L24 -397V-314L14 -290 0 -305Z" fill="#611311" stroke="url(#brass)" strokeWidth="4"/>
-                <path d="M2 -399V-312M3 -349L16 -358M3 -335L16 -344" stroke="#ff7540" strokeWidth="5"/>
+          {cropped && [-1,1].map(side => {
+            const stop = angle(limit + .55);
+            return <g key={side} transform={'scale('+side+' 1)'}>
+              <g className="scorchedArc" data-stop={stop} transform={'rotate('+stop+')'}>
+                <path d="M0 0V-445A445 445 0 0 1 340 -287Z" fill="#1a0908" opacity=".91" />
+                <path d="M0 -441L8 -398 -1 -379 5 -338 -3 -306 3 -277 0 -89" stroke="#851610" strokeWidth="11" fill="none"/>
+                <path d="M0 -441L8 -398 -1 -379 5 -338 -3 -306 3 -277 0 -89M5 -338L24 -350 33 -344 60 -361M7 -395L24 -414 48 -415" stroke="#ff8347" strokeWidth="3" fill="none"/>
               </g>
-            </g>)}
+            </g>;
+          })}
           <Engraving view={view} step={angle(1)}/>
           {nearEdge(view,position) && !['heat','walls','scale'].includes(view.id) && (
             <g transform={'scale(' + Math.sign(position) + ' 1)'}>
@@ -126,16 +131,18 @@ export function Dial({ level, position, limit, preview, swingPreview, ghost, gui
             />
           )}
           <path d="M-344 0A344 344 0 0 1 344 0" stroke="url(#brass)" strokeWidth="6" fill="none" />
-          {Array.from({ length: limit * 2 + 1 }, (_, i) => {
-            const n = i - limit,
+          {Array.from({ length: scale * 2 + 1 }, (_, i) => {
+            const n = i - scale,
               a = angle(n),
               edge = n<0 ? view.left : view.right,
-              major = n===edge || (n%2===0 && (!view.id || Math.abs(edge-n)>1 || n===0));
-            if(n<view.left || n>view.right)return null;
+              major = n===edge || (n%2===0 && ((!view.id && !cropped) || Math.abs(edge-n)>1 || n===0));
+            const outside = n<view.left || n>view.right;
+            if(outside && !cropped)return null;
             const reset = n===0 || view.id==='four' && fourReset(n);
             const [x, y] = point(a, 391);
             return (
-              <g key={n}>
+              <g key={n} className={cropped && outside ? 'lostTick' : undefined}
+                opacity={outside ? 0 : 1}>
                 <g transform={'rotate(' + a + ')'}>
                   {!reset && <path d="M0 -341V-65" stroke="#f6b563" opacity=".14" strokeWidth="2" />}
                   {!reset && <rect
@@ -158,11 +165,14 @@ export function Dial({ level, position, limit, preview, swingPreview, ghost, gui
                     <path d="M0 -346V-70" stroke="#ff4a20" strokeWidth="5" strokeDasharray="11 7"/>
                   </g>
                 )}
-                {major && (
+                {cropped && Math.abs(n)===10 && <circle className="edgeImpact" cx={x} cy={y} r="4" fill="none"/>}
+                {(major || (cropped && n%2===0)) && (
                   <text
                     transform={'translate(' + x + ' ' + y + ') scale(1 1.23)'}
                     y="16"
-                    fontSize={limit > 8 ? 44 : 49}
+                    className={cropped && (Math.abs(n)===limit && n%2!==0 ? 'newEdge' : !major && !outside ? 'previousTick' : undefined)}
+                    opacity={major || outside ? 1 : 0}
+                    fontSize={scale > 8 ? 44 : 49}
                     textAnchor="middle"
                     fill="#fff0bc"
                   >

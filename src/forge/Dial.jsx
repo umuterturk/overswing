@@ -1,3 +1,4 @@
+import {SnapGhost} from './SnapGhost.jsx';
 import {BossRite} from './BossRite.jsx';
 import {nearEdge,fourReset} from '../external/overswingCurses.js';
 import React, { useRef } from 'react';
@@ -16,7 +17,7 @@ const point = (angle, r) => [
 
 // The same arc drives the tick positions, the indicator and the steering preview.
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
-export function Dial({ level, position, limit, preview, swingPreview, guide, reaction, view={left:-limit,right:limit} }) {
+export function Dial({ level, position, limit, preview, swingPreview, ghost, guide, reaction, view={left:-limit,right:limit} }) {
   const angle = (n) => (n * 78) / limit;
   const cursed = view.id === 'four';
   const onReset = position === 0 || (cursed && fourReset(position));
@@ -143,6 +144,13 @@ export function Dial({ level, position, limit, preview, swingPreview, guide, rea
                   <path d={arrowPath} fill="#f0c278"
                     transform={`translate(${x} ${y}) scale(${n} 1)`}/>
                 )}
+                {ghost?.limit === n && (
+                  <g className="snapBoundary" transform={`rotate(${a})`}>
+                    <circle cy="-391" r="60" fill="url(#heat)"/>
+                    <circle cy="-391" r="39" fill="#6c0406" stroke="#ff7234" strokeWidth="4"/>
+                    <path d="M0 -346V-70" stroke="#ff4a20" strokeWidth="5" strokeDasharray="11 7"/>
+                  </g>
+                )}
                 {major && (
                   <text
                     transform={'translate(' + x + ' ' + y + ') scale(1 1.23)'}
@@ -190,6 +198,7 @@ export function Dial({ level, position, limit, preview, swingPreview, guide, rea
             />
           )}
           <BossRite id={view.id} step={angle(1)}/>
+          {ghost && <SnapGhost example={ghost} angle={angle} point={point}/>}
           <g ref={needle} className="needle" style={{ transform: 'rotate(' + rotation + 'deg)' }}>
             <path d="M-19 0L-7 -320H7L19 0Z" fill="url(#brass)" stroke="#ffe688" strokeWidth="3" />
             <path d="M0 -34V-317" stroke="#fff8ba" strokeWidth="4" />

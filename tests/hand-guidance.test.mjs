@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {newOverswing, overswingActions, stepOverswing} from '../src/external/engines.js';
 import {curseView} from '../src/external/overswingCurses.js';
-import {forecastHand, handGuidance} from '../src/forge/handGuidance.js';
+import {forecastHand, handGuidance, snapExample, snapRule} from '../src/forge/handGuidance.js';
 
 function advice(state, rules = {}) {
   const view = curseView(state.deal, rules);
@@ -83,4 +83,31 @@ test('a Queen only gets a warning when neither direction is safe', () => {
   assert.equal(risk(-2), false);
   assert.equal(risk(0, {id:'scale'}), false);
   assert.equal(risk(-2, {id:'press', moves:6}), true);
+});
+
+test('the ghost uses the closest playable overrun and ignores safe or protected cards', () => {
+  const deal = {S:7, hand:[11,5,3,9,26,2]};
+  const view = curseView(deal, {});
+  const legal = deal.hand.map((_,index) => ({type:'steer',index}));
+  const example = (actions, shield) => snapExample(deal,view,forecastHand(deal,view,actions,shield));
+  assert.deepEqual(example(legal), {index:2,card:3,from:7,to:11,limit:10,excess:1});
+  assert.equal(example(legal.filter(a => a.index !== 2)).to, 13);
+  assert.equal(example([legal[0],legal[5]]), null); // 9 and exactly 10
+  assert.equal(example(legal,true), null);
+  assert.equal(snapRule(view), 'Going past 10 on either side\nbreaks the chain. You lose your pot.');
+});
+
+test('the ghost and explanation follow a shrinking or asymmetric gate on either side', () => {
+  const deal = {S:-5, hand:[33,32], curse:{id:'press',moves:6}};
+  const legal = deal.hand.map((_,index) => ({type:'steer',index}));
+  const example = view => snapExample(deal,view,forecastHand(deal,view,legal));
+  const narrow = curseView(deal, {});
+  assert.match(snapRule(narrow), /past 8 on either side/);
+  assert.deepEqual(example(narrow), {index:0,card:33,from:-5,to:-9,limit:-8,excess:1});
+  const scale = curseView({curse:{id:'scale'}}, {});
+  assert.match(snapRule(scale), /past 8 left or 12 right/);
+  assert.equal(example(scale).limit, -8);
+  deal.S = 9;
+  deal.hand = [2,3];
+  assert.deepEqual(example(scale), {index:1,card:3,from:9,to:13,limit:12,excess:1});
 });

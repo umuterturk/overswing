@@ -11,10 +11,14 @@ export function gameSession(search){
   if(!preview)return null;
   const {level,progress}=preview;
   if(level===2&&params.get('snap')==='1'){
-    // A real opening hand with 10♥ and 8♦. Rehearse the warning without
-    // touching the player's campaign or making them repeat Burn first.
+    // A♣ then 8♦ swing the pin to 7 right. The 2♦ lands safely at 9
+    // while the 4♥ would go one past the limit. Use the real deal and pot.
     const fixture=levelPreview('?level=2',11);
-    const run=stepJourney(fixture.run,{type:'SKIP_RELIC'});
+    let run=stepJourney(fixture.run,{type:'SKIP_RELIC'});
+    for(const card of [30,17]){
+      const index=run.encounter.engineState.deal.hand.indexOf(card);
+      run=stepJourney(run,{type:'PLAY',action:{type:'steer',index}});
+    }
     return {level,run,progress:{...fixture.progress,seenScenes:['button:burn','hero:arrival']},
       view:'journey',temporary:true,showcase:true};
   }

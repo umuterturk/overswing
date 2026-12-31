@@ -33,3 +33,23 @@ export function handGuidance(deal, view, legal, hand) {
   if (!deal.plays) return tryFlip ? 'PLAY A CARD OR FLIP' : 'PLAY YOUR HAND';
   return null;
 }
+
+// Demonstrate the smallest overrun, using the same forecast as the card
+// borders. Do not inspect the deck or play a hypothetical move on the run.
+export function snapExample(deal, view, hand) {
+  let best = null;
+  for (const [index, path] of hand.entries()) {
+    if (!path.danger) continue;
+    const limit = path.S < 0 ? view.left : view.right;
+    const excess = Math.abs(path.S - limit);
+    if (!best || excess < best.excess) {
+      best = {index, card:deal.hand[index], from:deal.S, to:path.S, limit, excess};
+    }
+  }
+  return best;
+}
+
+export function snapRule({left, right}) {
+  const bounds = -left === right ? right + ' on either side' : -left + ' left or ' + right + ' right';
+  return 'Going past ' + bounds + '\nbreaks the chain. You lose your pot.';
+}

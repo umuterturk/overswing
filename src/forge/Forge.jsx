@@ -24,8 +24,8 @@ import { Finger, Weld, useHint } from './Effects.jsx';
 import './effects.css';
 import { Score } from './Scoring.jsx';
 import { steeringStep, bankLesson } from './lesson.js';
-import {SnapFracture, SnapLesson} from './SnapLesson.jsx';
-import {forecastHand, handGuidance} from './handGuidance.js';
+import {SnapFracture, SnapLesson, SnapRoute} from './SnapLesson.jsx';
+import {forecastHand, handGuidance, snapExample} from './handGuidance.js';
 
 import { DirectionCue, DirectionText, JackpotLesson, LessonPause, lessonMessages, useOpeningLesson, useOpeningDeal } from './Lesson.jsx';
 import './lesson.css';
@@ -63,13 +63,13 @@ function Coin() {
   return <GameIcon kind="gold" className="mint"/>;
 }
 
-export function Furnace({position, limit=10, guide=false, preview, swingPreview, reaction, level, view={left:-limit,right:limit}}) {
+export function Furnace({position, limit=10, guide=false, preview, swingPreview, ghost, reaction, level, view={left:-limit,right:limit}}) {
   return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
     role="img" aria-label={'Pendulum at ' + sayDirection(position) + '. Limits ' +
       sayDirection(view.left) + ' and ' + sayDirection(view.right) +
       '. Landing on zero resets multipliers.' + (view.id === 'four' ? ' Landing on either four also resets multipliers.' : '') +
       (swingPreview ? ' The red four crosses zero and lands ' + sayDirection(preview) + '.' : '')}>
-    <Dial {...{position,limit,guide,preview,swingPreview,reaction,level,view}}/>
+    <Dial {...{position,limit,guide,preview,swingPreview,ghost,reaction,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
 }
@@ -134,8 +134,9 @@ export function ForgeBoard({
   const view = curseView(d,rules);
   const extent = dialExtent(view,limit);
   const hand = forecastHand(d, view, legal, run.wildShieldArmed);
-  const atRisk = !!onSnapLearned && hand.some(card => card.danger);
-  const showSnap = atRisk && !lessonPending;
+  const atRisk = onSnapLearned && snapExample(d, view, hand);
+  const ghost = lessonPending ? null : atRisk;
+  const inFlight = !!flight || summoning != null;
   const sealed = (view.locked || 0) + (view.scars || 0);
   const board = useBoardMotion(run, extent, refs.steer, sound, canBank && !!rules.wardenGuard);
   useBossRite(board,run,sound);
@@ -366,7 +367,8 @@ export function ForgeBoard({
       }
       ref={board} inert={burning} data-burning={burning||undefined} data-curse={view.id} data-shallow={view.id==="heavy" && Math.abs(d.S)<3 || undefined}
       data-level={level}
-      data-lesson={showSnap ? 'snap' : lesson.goal && !covered ? 'goal' : reveal.id || undefined}
+      data-lesson={ghost ? 'snap' : lesson.goal && !covered ? 'goal' : reveal.id || undefined}
+      data-snap-wait={ghost && inFlight || undefined}
       data-guard={canBank && rules.wardenGuard || undefined}
       data-welcome={welcomeHero||undefined}
       onClick={() => setDetail('')}
@@ -393,7 +395,8 @@ export function ForgeBoard({
       {!run.opening && <Loadout quote={quote} run={run} rules={rules} mirror={mirror} help={help}/>}
       <section className="instrument" ref={refs.meter}>
         <Furnace
-          preview={preview}
+          ghost={ghost}
+          preview={ghost ? null : preview}
           swingPreview={swingPreview}
           level={level}
           reaction={last?.snap && !last.shielded ? 'rage' : last?.swung ? 'hurt' : 'idle'}
@@ -469,6 +472,7 @@ export function ForgeBoard({
         {detail && !reveal.id && <aside role="status">{detail}</aside>}
       </div>
       <section className="tray" ref={refs.pot}>
+        {ghost && <SnapRoute example={ghost}/>}
         {!slots && <div className="pile" ref={run.opening ? refs.cards : null}>
           {!run.opening ? 'HAND '+d.hand.length+'/'+d.handCap : gate > 1 && !beforeHand && 'POT'}
           {run.opening && !choosing && cards.map((id, i) => (
@@ -522,12 +526,12 @@ export function ForgeBoard({
               return (
                 <PlayingCard
                   key={id}
-                  fracture={showSnap && o.danger}
+                  fracture={ghost && o.danger}
                   mark={mark} cue={point === index || (!independent && choosing && !locked && enabled &&
                     (fixedHand ? index === legal[0]?.index :
                       index === 0 && (!d.plays || (returnSwing && crossing) || elapsed >= 5000)))}
                   id={id}
-                  kind={kind + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
+                  kind={kind + (ghost?.index === index ? ' snapExample' : '') + ((tip || coach)?.index === index ? ' recovery' : '') + (royalRank(id) ? ' royal' : '')}
                   hidden={summoning === id}
                   data-hand-card={id}
                   data-return={(d.chain?.queen&&!d.chain.returned||
@@ -592,7 +596,7 @@ export function ForgeBoard({
         </footer>
       )}
       {arrival === 'land' && <Weld target={abilityLesson ? null : impactTarget} ability={!!abilityLesson} />}
-      {showSnap && <SnapLesson hand={hand} advance={onSnapLearned} inFlight={flight || summoning != null}/>}
+      {ghost && <SnapLesson example={ghost} view={view} advance={onSnapLearned} inFlight={inFlight}/>}
       {pendingCard && <DirectionCue black={signed(pendingCard.id) < 0} play={finishDirection} decision={decision}/>}
       {showingProduct ? <JackpotLesson lesson={lesson} factors={factors} equation={equation}
         multiplier={multiplier} pot={pot} payout={payout} decision={decision} /> :

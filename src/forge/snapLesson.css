@@ -32,7 +32,7 @@
   transform: translate(-50%, -100%);
   width: 92cqw;
   padding: 2cqw 5cqw 3cqw;
-  font-size: 4.7cqw;
+  font-size: 4.55cqw;
   background: radial-gradient(ellipse at 50% 0, #79200d, #310d0afd 53%, #170708);
   border-color: #ee8943;
   box-shadow: inset 0 0 0 .5cqw #9c370f, inset 0 0 0 1.1cqw #280605;
@@ -73,11 +73,11 @@
     box-shadow: 0 0 1cqw #ff7600;
     animation: guidanceGlint .72s ease-out both;
   }
-  .snapHalf { animation: linkRecoil .48s .24s ease-out both; }
-  .snapLesson .snapSparks { animation: chainSparks .39s .34s ease-out both; }
+  .snapHalf { animation-name: linkRecoil; }
+  .snapLesson .snapSparks { animation-name: chainSparks; }
   .snapFracture { animation: splitStock .34s .34s ease-out both; }
   .snapFracture .hotSeam { animation: traceSeam .4s .36s ease-out both; }
-  .machine.board[data-lesson=snap] .paper:has(.snapFracture) {
+  .machine.board[data-lesson=snap] .paper:has(.snapFracture):not(.snapExample) {
     animation: snapJolt .38s .34s ease-out both;
   }
 }
@@ -89,16 +89,6 @@
 @keyframes snapReveal {
   from { opacity: 0; transform: translate(-50%,-94%) scale(.95); }
 }
-@keyframes linkRecoil {
-  0%,20% { transform: translateX(-7px); }
-  44% { transform: translateX(9px) rotate(-3deg); }
-  70% { transform: translateX(1px); }
-}
-@keyframes chainSparks {
-  from { opacity: 0; transform: scale(.15); }
-  18% { opacity: 1; }
-  to { opacity: 0; transform: scale(1.7); }
-}
 @keyframes splitStock {
   from { clip-path: inset(0 0 50% 0); opacity: 0; }
   to { clip-path: inset(0); opacity: 1; }
@@ -108,4 +98,142 @@
   22% { translate: 0 -4%; rotate: -1.5deg; }
   48% { translate: 0 -2%; rotate: 1.5deg; }
   75% { rotate: -.7deg; }
+}
+
+/* Reuse the hand / prompt / deck rail for one concrete example. */
+.machine.board[data-lesson=snap] .tray {
+  z-index: 7;
+  position: relative;
+}
+.machine.board[data-lesson=snap] .tray > :not(.snapRoute) { visibility: hidden; }
+.machine.board[data-lesson=snap] .loadout-limit > *,
+.machine.board[data-lesson=snap] .finger { visibility: hidden; }
+.snapRoute {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 3.8cqw;
+  color: #ffedbc;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+.snapRoute[data-left] { flex-direction: row-reverse; }
+.snapRoute span { width: 26%; }
+.snapRoute span:nth-child(2) {
+  width: 30%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+.snapRoute span:nth-child(2)::before, .snapRoute span:nth-child(2)::after {
+  content: '';
+  width: 6cqw;
+  height: 2.6cqw;
+  background: #ffca6f;
+  clip-path: polygon(0 39%, 62% 39%, 54% 0, 100% 50%, 54% 100%, 62% 61%, 0 61%);
+}
+.snapRoute[data-left] span:nth-child(2)::before, .snapRoute[data-left] span:nth-child(2)::after {
+  transform: scaleX(-1);
+}
+.snapRoute b {
+  font: 4.2cqw/1 var(--slab);
+  text-shadow: none;
+  color: #211b1c;
+  background: #fff0d6;
+  border-radius: .7cqw;
+  padding: .25cqw 1cqw;
+}
+.snapRoute b[data-red] { color: #ae171c; }
+.snapRoute span:last-child {
+  color: #ff9669;
+  text-shadow: 0 0 2cqw #ff3118;
+}
+.snapGhostArm { transform: rotate(var(--end)); opacity: .88; }
+.snapFlash, .snapSpark, .snapCinder { opacity: 0; }
+.snapBoundary { opacity: .92; }
+.machine.board[data-lesson=snap] .fan .paper.snapExample { outline: .55cqw solid #ffe199; outline-offset: -.75cqw; }
+
+/* A single timeline for the card, dial and chain. The live needle never
+   participates. Static end position and broken links are the motion fallback. */
+@media (prefers-reduced-motion: no-preference) {
+  .machine.board[data-snap-wait] { --snap-motion: paused; }
+  .machine.board[data-lesson=snap] :is(.snapExample,.snapBoundary,.snapGhostArm,.snapSweep,
+    .snapSpark,.snapCinder,.snapFlash,.snapHalf,.snapSparks,.snapBolt),
+  .machine.board[data-lesson=snap] .snapRoute span:last-child {
+    animation-duration: 3s;
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+    animation-play-state: var(--snap-motion,running);
+  }
+  .machine.board[data-lesson=snap] .fan .paper.snapExample { animation-name: previewCard; }
+  .snapGhostArm { animation-name: ghostSwing; }
+  .snapSweep { animation-name: ghostSweep; }
+  .snapBoundary { animation-name: igniteLimit; }
+  .snapFlash { animation-name: ghostImpact; }
+  .snapSpark { animation-name: ghostEmber; }
+  .snapCinder { animation-name: ghostDissolve; }
+  .snapBolt { animation-name: chainBreak; }
+  .snapRoute span:last-child { animation-name: ghostResult; }
+}
+@keyframes previewCard {
+  0%, 23%, 100% { translate: 0; }
+  10% { translate: 0 -6%; box-shadow: 0 0 3cqw #ffb238, inset 0 0 2cqw #ffcf70; }
+}
+@keyframes ghostSwing {
+  0%, 12%, 86%, 100% { transform: rotate(var(--from)); opacity: 0; }
+  17% { transform: rotate(var(--from)); opacity: .76; animation-timing-function: cubic-bezier(.42,.06,.65,.9); }
+  40% { transform: rotate(var(--edge)); opacity: .92; }
+  50% { transform: rotate(var(--end)); opacity: 1; animation-timing-function: ease-out; }
+  55% { transform: rotate(var(--recoil)); opacity: .72; }
+  62%, 70% { transform: rotate(var(--end)); opacity: .9; }
+  81% { transform: rotate(var(--end)); opacity: 0; }
+}
+@keyframes ghostSweep {
+  0%, 17%, 78%, 100% { opacity: 0; }
+  35%, 63% { opacity: .85; }
+}
+@keyframes igniteLimit {
+  0%, 32%, 84%, 100% { opacity: 0; }
+  40%, 62% { opacity: 1; }
+}
+@keyframes ghostImpact {
+  0%, 48%, 61%, 100% { opacity: 0; }
+  48% { transform: scale(.4); }
+  51% { opacity: 1; }
+  61% { transform: scale(1.22); }
+}
+@keyframes ghostEmber {
+  0%, 49%, 76%, 100% { opacity: 0; }
+  49% { transform: translate(0,0); animation-timing-function: ease-out; }
+  53% { opacity: 1; }
+  63% { transform: translate(var(--dx), var(--dy)); opacity: .9; animation-timing-function: ease-in; }
+  76% { transform: translate(calc(1.6 * var(--dx)), calc(var(--dy) + 62px)); }
+}
+@keyframes ghostDissolve {
+  0%, 69%, 92%, 100% { opacity: 0; }
+  69% { transform: translate(0,0); }
+  77% { opacity: .94; }
+  92% { transform: translate(var(--dx),var(--dy)); }
+}
+@keyframes ghostResult {
+  0%, 35%, 88%, 100% { color: #fff0bc; text-shadow: none; }
+  50%, 70% { color: #ffad85; text-shadow: 0 0 2cqw #ff3118; }
+}
+@keyframes linkRecoil {
+  0%, 48%, 100% { transform: translateX(-7px); }
+  53% { transform: translateX(11px) rotate(-4deg); }
+  59% { transform: translateX(3px); }
+  65%, 82% { transform: translateX(6px); }
+}
+@keyframes chainSparks {
+  0%, 48%, 63%, 100% { opacity: 0; }
+  48% { transform: scale(.15); }
+  51% { opacity: 1; }
+  63% { transform: scale(1.6); }
+}
+@keyframes chainBreak {
+  0%, 48%, 92%, 100% { opacity: 0; }
+  51%, 80% { opacity: 1; }
 }

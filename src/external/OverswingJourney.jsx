@@ -154,6 +154,8 @@ export default function OverswingJourney({fullView=false}){
 function Campaign({fullView,debug,simulation,reset}){
   const [preview]=useState(()=>debug?{...(simulation?.fixture||simulate({level:1},'start')),temporary:true}
     :gameSession(window.location.search));
+  // New campaign runs use decision-first onboarding; keep the isolated legacy demo for comparison.
+  const decisionOpening=!preview?.temporary||new URLSearchParams(window.location.search).get('decision')==='1';
   const [scene,showScene]=useState(()=>preview?.scene?{id:preview.scene,after:()=>{}}:null);
   const [newTab,highlight]=useState(null);
 
@@ -325,7 +327,7 @@ function Campaign({fullView,debug,simulation,reset}){
   };
   const enterLevel=(level,hero)=>{
     if(level===1){
-      sound.unlock();setRun(startOpening(Date.now(),progress,new URLSearchParams(window.location.search).get('decision')==='1'));setPassing(true);setView('journey');return;
+      sound.unlock();setRun(startOpening(Date.now(),progress,decisionOpening));setPassing(true);setView('journey');return;
     }
     if(!begin(level,hero||progress.heroId))return;
     sound.unlock();
@@ -521,7 +523,7 @@ function Campaign({fullView,debug,simulation,reset}){
     sound.unlock();sound.play({type:'gateRumble',gate:1});
     remember('ignition');
     setEntering(!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    setRun(startOpening(Date.now(),progress,new URLSearchParams(window.location.search).get('decision')==='1'));
+    setRun(startOpening(Date.now(),progress,decisionOpening));
   };
   const renderMap=()=> <main key="map" inert={returning}
     data-return={returning?(arrival==='replay'?'replay':complete?'dawn':run.levelNumber===1?'bakery':'route'):undefined}

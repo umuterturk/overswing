@@ -71,7 +71,13 @@ export function scoreNoteAt(step,trackId=0){
 }
 
 export function createOverswingAudio(host=typeof window!=='undefined'?window:null,{adaptive=false}={}){
-  const decode=adaptive?createScoreDecoder(host,()=>context):null;
+  // The caches can outlive a playback context, but a stalled decoder must
+  // not follow the player into a new session. Keep completed buffers only.
+  let decoder;
+  const decode=bytes=>{
+    decoder??=createScoreDecoder(host,()=>context);
+    return decoder(bytes);
+  };
   const cache=adaptive?createScoreCache(host,decode):null;
   const effectsCache=adaptive&&host?.fetch?createScoreCache(host,decode):null;
   let score=null,scene='home',chapter=0,foley=null,sweep=null;
@@ -123,7 +129,9 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     }
     if(context||!canPlay())return context;
     const AudioContext=host.AudioContext||host.webkitAudioContext;
-    context=new AudioContext();
+    // During an iOS route change the hardware can be unavailable for a tap.
+    // Leave the engine uninitialized so the next activation can retry.
+    try{context=new AudioContext();}catch{return null;}
     lastAudioTime=context.currentTime;
     lastProgressAt=now();
     master=context.createGain();master.gain.value=.32;
@@ -189,6 +197,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     score?.dispose();score=null;
     cache?.cancelPending();
     effectsCache?.cancelPending();
+    decoder=null;
     context=null;master=null;musicBus=null;sfxBus=null;
     trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
     selectedTrack=requestedTrack;
@@ -236,9 +245,9 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   // Unlike 'playback', 'ambient' is allowed to mix with other apps on iOS.
   // Do not touch the session at all while both volume sliders are zero.
   function configureMixableAudioSession(){
-    const session=host?.navigator?.audioSession;
-    if(!session||typeof session.type!=='string')return;
     try{
+      const session=host?.navigator?.audioSession;
+      if(!session||typeof session.type!=='string')return;
       if(session.type!=='ambient')session.type='ambient';
     }catch{/* Unsupported or restricted iOS/WebKit implementation. */}
   }
@@ -613,8 +622,12 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
       return 0;
     }
     // Set before unlock: unmuting music must work even when SFX is also OFF.
+    const previous=musicVolume;
     musicVolume=normalized;
-    if(!unlock())return 0;
+    if(!unlock()){
+      musicVolume=previous;
+      return 0;
+    }
     const wasMusicOn=musicOn;
     musicOn=true;
     musicLevel=normalized<=50?1:2;

@@ -557,7 +557,7 @@ export default function OverswingPlay({s:currentState,restrictionPreview=false,c
   const lastMove=burnQuote?.affordable&&d.hand.length===1?forecast(bounds,d.S,signed(d.hand[0])):null;
   const suggestBurn=lastMove&&d.pot.length>0&&!(canBank&&d.T+payout>=gateTarget)&&
     (lastMove.snap?!shieldActive:multiplier>1&&((lastMove.S===0&&d.S!==0)||lastMove.resetsFour));
-  const busy=!!(covered||burnFrame||burnOpen||polarityPick||queenPick!==null||helpOpen||purchasePending);
+  const busy=!!(covered||burnFrame||burnOpen||polarityPick||queenPick!==null||helpOpen||sound?.settingsOpen||purchasePending);
   // Give the restriction a clear first beat before the first Summon or helper lands.
   const [introducing,setIntroducing]=useState(()=>journey?.mode==='campaign'&&!journey.opening&&
     journey.encounterIndex===0&&!journey.gateLosses?.[0]&&!s.lastAction&&

@@ -175,3 +175,24 @@ test('skipping, restarting, or muting while a story downloads never resurrects i
   assert.deepEqual(cues.map(cue => cue.args), [[4, 22, 5]]);
   fx.dispose();
 });
+
+test('a fresh gesture retries a failed effects bank and room in the same gate',async()=>{
+  const {ctx,starts}=graph();
+  let online=false;
+  const effects=createFoley(ctx,{},{
+    async get(name){
+      if(!online)throw Error('offline');
+      return {duration:name==='rooms'?60:clips.seconds};
+    }
+  });
+  effects.change(1);
+  await flush();
+  assert.equal(effects.hit('flip',1),false);
+  online=true;
+  effects.retry();
+  effects.retry();
+  await flush();
+  assert.equal(starts.length,1,'only one room loop');
+  assert.equal(effects.hit('flip',1),true);
+  effects.dispose();
+});

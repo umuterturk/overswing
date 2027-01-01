@@ -10,6 +10,8 @@ import {
   arrangement,
   phraseFor,
   createForgeScore,
+  createScoreCache,
+  createScoreDecoder,
 } from '../src/external/forgeScore.js';
 
 test('the three scores ship with all stems and a cue sheet', () => {
@@ -272,4 +274,49 @@ test('the page turns preserve Ritual, ride the bridge catch, then resolve home o
   await score.change('menu', 0);
   assert.ok(ramps.some(([value, at]) => value === 1 && at === ctx.currentTime));
   score.dispose();
+});
+
+test('restart drops stalled audio requests and keeps decoded buffers', async () => {
+  const loads = [];
+  let online = true;
+  const cache = createScoreCache({
+    document: {baseURI:'https://example.org/game/'},
+    async fetch(url, {signal}) {
+      loads.push(url.pathname);
+      if (!online) return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason));
+      });
+      return {ok:true, arrayBuffer:async()=>new ArrayBuffer(1)};
+    },
+  }, async bytes => bytes);
+  const warm = await cache.get('chapters');
+  online = false;
+  const stalled = cache.get('ritual-theme');
+  cache.cancelPending();
+  online = true;
+  const fresh = cache.get('ritual-theme');
+  await assert.rejects(stalled, {name:'AbortError'});
+  assert.equal(await cache.get('chapters'), warm);
+  assert.equal(await cache.get('ritual-theme'), await fresh);
+  assert.equal(loads.length, 3);
+});
+
+test('one lazy decoder serves many files and falls back with intact bytes', async () => {
+  let decoders = 0;
+  class OfflineAudioContext {
+    constructor(){ decoders++; }
+    async decodeAudioData(bytes){
+      const data = structuredClone(bytes, {transfer:[bytes]});
+      if (data.byteLength===3) throw Error('decoder unavailable');
+      return data.byteLength;
+    }
+  }
+  const playback = () => ({decodeAudioData:bytes=>'live '+bytes.byteLength});
+  const decode = createScoreDecoder({OfflineAudioContext}, playback);
+  assert.equal(decoders, 0);
+  assert.equal(await decode(new ArrayBuffer(1)), 1);
+  assert.equal(await decode(new ArrayBuffer(2)), 2);
+  assert.equal(await decode(new ArrayBuffer(3)), 'live 3');
+  assert.equal(decoders, 1);
+  assert.equal(await createScoreDecoder({}, playback)(new ArrayBuffer(4)), 'live 4');
 });

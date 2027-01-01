@@ -1,7 +1,7 @@
 import {createFoley,relicThemes} from './forgeFoley.js';
 import {createTitleSweep} from './titleSweep.js';
 import {royalRank} from './overswingRoyals.js';
-import {createForgeScore,createScoreCache} from './forgeScore.js';
+import {createForgeScore,createScoreCache,createScoreDecoder} from './forgeScore.js';
 // Audio starts solely after a player's gesture and is cleaned up on unmount.
 import {crossingCue,multiplierFeedbackForAction,potCrackForAction} from './overswingFeedback.js';
 import {musicLayerMix} from './overswingTension.js';
@@ -71,8 +71,9 @@ export function scoreNoteAt(step,trackId=0){
 }
 
 export function createOverswingAudio(host=typeof window!=='undefined'?window:null,{adaptive=false}={}){
-  const cache=adaptive?createScoreCache(host):null;
-  const effectsCache=adaptive&&host?.OfflineAudioContext&&host?.fetch?createScoreCache(host):null;
+  const decode=adaptive?createScoreDecoder(host,()=>context):null;
+  const cache=adaptive?createScoreCache(host,decode):null;
+  const effectsCache=adaptive&&host?.fetch?createScoreCache(host,decode):null;
   let score=null,scene='home',chapter=0,foley=null,sweep=null;
   // Scene age survives a deferred first gesture and iOS context replacement.
   let sceneStart=0;
@@ -99,6 +100,7 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     syncEffects();
   }
   let context=null,master=null,musicBus=null,sfxBus=null,timer=null,trackBuses=null,cinemaBus=null;
+  let lastAudioTime=0,lastProgressAt=0;
   let nextStep=0,nextAt=0,musicOn=false,sfxOn=true,noise=null;
   let musicVolume=0,sfxVolume=100,backgrounded=false;
   let targetTension=.12,smoothedTension=.12,activeGroove=0;
@@ -108,18 +110,22 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
   const TRACK_FADE_SECONDS=1.8;
   const canPlay=()=>!!(host&&(host.AudioContext||host.webkitAudioContext));
   const ctx=()=>{
-    // iOS may close a context during a long sleep or an audio interruption.
-    // Recreate its nodes on the next gesture, keeping the user's mix/track.
-    if(context?.state==='closed'){
-      sweep=null;
-      clearScheduler();score?.dispose();score=null;foley?.dispose();foley=null;
-      context=null;master=null;musicBus=null;sfxBus=null;
-      trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
-      selectedTrack=requestedTrack;
+    // WebKit can leave resume() pending or report "running" with a frozen
+    // clock. Check only on gestures, allowing a slow start and multiple
+    // events from the same tap without continuously rebuilding the graph.
+    if(context){
+      if(context.state==='closed'||
+         (context.currentTime===lastAudioTime&&now()-lastProgressAt>=1000))releaseContext();
+      else if(context.currentTime!==lastAudioTime){
+        lastAudioTime=context.currentTime;
+        lastProgressAt=now();
+      }
     }
     if(context||!canPlay())return context;
     const AudioContext=host.AudioContext||host.webkitAudioContext;
     context=new AudioContext();
+    lastAudioTime=context.currentTime;
+    lastProgressAt=now();
     master=context.createGain();master.gain.value=.32;
     musicBus=context.createGain();
     musicBus.gain.value=musicOn?musicGainForVolume(musicVolume):0;
@@ -181,6 +187,8 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     foley?.dispose();foley=null;
     clearScheduler();
     score?.dispose();score=null;
+    cache?.cancelPending();
+    effectsCache?.cancelPending();
     context=null;master=null;musicBus=null;sfxBus=null;
     trackBuses=null;cinemaBus=null;noise=null;crossfade=null;
     selectedTrack=requestedTrack;
@@ -209,9 +217,10 @@ export function createOverswingAudio(host=typeof window!=='undefined'?window:nul
     timer=host.setInterval(schedule,80);
   }
   function wakeContext(){
-    score?.retry();
     const audio=ctx();
     if(!audio)return false;
+    score?.retry();
+    foley?.retry();
     if(audio.state==='running')startScheduler();
     else if(audio.state==='suspended'||audio.state==='interrupted'){
       try{

@@ -210,6 +210,12 @@ export function createFoley(ctx, bus, cache) {
   }
   return {
     change,
+    retry() {
+      // A transient fetch error must not silence the rest of this gate.
+      const needsRoom = Number.isInteger(gate) || storySound[gate];
+      if ((!bank && !loadingBank) || (needsRoom && !rooms && !loadingRooms))
+        change(gate, chapter);
+    },
     hit,
     curse,
     setRisk(value) {

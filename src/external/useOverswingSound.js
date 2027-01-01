@@ -21,6 +21,7 @@ export default function useOverswingSound(temporary=false){
   const [musicVolume,setMusicVolumeState]=useState(initial.musicVolume);
   const [sfxVolume,setSfxVolumeState]=useState(initial.sfxVolume);
   const [musicOn,setMusicOn]=useState(false);
+  const [settingsOpen,setSettingsOpen]=useState(false);
   const audioRef=useRef(null),tensionRef=useRef(.06);
   const musicRef=useRef(initial.musicVolume),sfxRef=useRef(initial.sfxVolume);
   const sceneRef=useRef('menu'),chapterRef=useRef(0),sceneStart=useRef(0);
@@ -48,12 +49,14 @@ export default function useOverswingSound(temporary=false){
     }
     return audioRef.current;
   };
+  const needsMusic=audio=>musicRef.current>0&&
+    (!audio.musicOn||audio.musicVolume!==musicRef.current);
   const unlock=event=>{
     if(event&&!isAudioGesture(event))return false;
     // Gameplay taps must not create a Web Audio session when fully muted.
     if(musicRef.current===0&&sfxRef.current===0)return false;
     const audio=ensure();
-    if(musicRef.current>0&&audio.musicVolume!==musicRef.current){
+    if(needsMusic(audio)){
       // The engine is silent until the saved music level is applied.
       // Set it first so an SFX=0 session can still start on this gesture.
       if(audio.setMusicVolume(musicRef.current)===0)return false;
@@ -67,8 +70,7 @@ export default function useOverswingSound(temporary=false){
     audio.restart();
     // The reset preserves the selected track, but the engine might not have
     // been started yet if the user has only opened the settings panel.
-    if(musicRef.current>0&&audio.musicVolume!==musicRef.current)
-      audio.setMusicVolume(musicRef.current);
+    if(needsMusic(audio))audio.setMusicVolume(musicRef.current);
     setMusicOn(audio.musicOn);
   };
   const setMusicVolume=value=>{
@@ -117,7 +119,9 @@ export default function useOverswingSound(temporary=false){
     // visibilitychange, and may require a fresh gesture after interruption.
     const recoverOnGesture=event=>{
       if(!isAudioGesture(event)||!(musicRef.current>0||sfxRef.current>0))return;
-      if(audioRef.current)audioRef.current?.unlock();
+      // A previous gesture may have allocated the engine but failed to
+      // start music. In that case reapply the saved mix, even on touchend.
+      if(audioRef.current&&!needsMusic(audioRef.current))audioRef.current?.unlock();
       else unlock();
     };
     // A visible page can lose focus to browser controls or a child frame.
@@ -148,5 +152,5 @@ export default function useOverswingSound(temporary=false){
     };
   },[]);
   return {title:scores[scoreId(scene)].title,musicVolume,sfxVolume,musicOn,sfxOn:sfxVolume>0,
-    setMusicVolume,setSfxVolume,setAtmosphere,unlock,restartAudio,play,titleSwing,setTension};
+    settingsOpen,setSettingsOpen,setMusicVolume,setSfxVolume,setAtmosphere,unlock,restartAudio,play,titleSwing,setTension};
 }

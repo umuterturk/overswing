@@ -184,6 +184,38 @@ test('mobile page restoration and fresh gestures are both wired for Safari',()=>
   assert.match(hook,/audioRef\.current\?\.suspend\(\)/);
 });
 
+test('a failed first audio device open leaves music eligible for retry',()=>{
+  const fake=fakeAudioHost();
+  const Context=fake.host.AudioContext;
+  let attempts=0;
+  fake.host.AudioContext=class extends Context {
+    constructor(){
+      if(++attempts===1)throw new DOMException('Audio device busy','NotSupportedError');
+      super();
+    }
+  };
+  const audio=createOverswingAudio(fake.host);
+  audio.setSfxVolume(0);
+  assert.equal(audio.setMusicVolume(25),0);
+  assert.equal(audio.musicVolume,0);
+  assert.equal(audio.musicOn,false);
+  assert.equal(fake.timers.size,0);
+  assert.equal(audio.setMusicVolume(25),25);
+  assert.equal(audio.musicOn,true);
+  assert.equal(fake.contexts.length,1);
+  assert.equal(fake.timers.size,1);
+  audio.dispose();
+});
+
+test('a restricted audio session API does not block ordinary Web Audio',()=>{
+  const fake=fakeAudioHost();
+  fake.host.navigator={get audioSession(){throw new DOMException('Blocked','SecurityError');}};
+  const audio=createOverswingAudio(fake.host);
+  assert.equal(audio.setMusicVolume(25),25);
+  assert.equal(fake.timers.size,1);
+  audio.dispose();
+});
+
 test('a frozen clock recovers on a later gesture without replacing slow or healthy contexts',async()=>{
   const fake=fakeAudioHost();
   let now=0;

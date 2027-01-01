@@ -1,10 +1,14 @@
 import Insignia from '../forge/Insignia.jsx';
-import React,{useEffect,useId,useRef,useState} from 'react';
+import React,{useLayoutEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import './overswingSoundControls.css';
 
 function MusicNoteIcon(){
   return <Insignia kind="music"/>;
+}
+function usesIOSAudio(){
+  return /iPhone|iPad|iPod/.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 }
 function VolumeRow({id,title,value,onChange}){
   return <div className="os-audio-volume">
@@ -25,8 +29,11 @@ export default function OverswingSoundControls({sound,className=''}){
   const [open,setOpen]=useState(false);
   const trigger=useRef(null),panel=useRef(null),closeButton=useRef(null);
   const dialogId=useId(),musicId=useId(),sfxId=useId();
-  useEffect(()=>{
+  const setSettingsOpen=sound?.setSettingsOpen;
+  useLayoutEffect(()=>{
     if(!open)return;
+    // A delayed native lesson dialog would make this entire portal inert.
+    setSettingsOpen?.(true);
     closeButton.current?.focus();
     const keydown=event=>{
       if(event.key==='Escape'){event.preventDefault();setOpen(false);return;}
@@ -42,8 +49,11 @@ export default function OverswingSoundControls({sound,className=''}){
       }
     };
     document.addEventListener('keydown',keydown);
-    return ()=>document.removeEventListener('keydown',keydown);
-  },[open]);
+    return ()=>{
+      document.removeEventListener('keydown',keydown);
+      setSettingsOpen?.(false);
+    };
+  },[open,setSettingsOpen]);
   const close=()=>{setOpen(false);trigger.current?.focus();};
   if(!sound)return null;
   return <>
@@ -82,7 +92,8 @@ export default function OverswingSoundControls({sound,className=''}){
           <VolumeRow id={sfxId} title="SOUND EFFECTS"
             value={sound.sfxVolume} onChange={sound.setSfxVolume}/>
           <p className="os-audio-note">
-            Each volume saves automatically. Set it to 0 to mute.
+            {usesIOSAudio()?'Turn off Silent Mode to hear the game.':
+              'Each volume saves automatically. Set it to 0 to mute.'}
           </p>
           <button className="os-audio-restart" type="button"
             onClick={sound.restartAudio} aria-label="Restart music and sound">

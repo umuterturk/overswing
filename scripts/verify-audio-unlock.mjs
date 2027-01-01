@@ -15,28 +15,56 @@ try {
   await check(browser,'?showcase=2&gate=1',0,50);
   await check(browser,'',0,0);
   await check(browser,'?showcase=3',25,0);
-  await check(browser,'?showcase=2&gate=1',25,50,true);
+  await check(browser,'?showcase=2&gate=1',25,50,'fetch');
+  await check(browser,'',25,0,'startup');
+  await check(browser,'?showcase=2&gate=1',25,50,'decode');
+  await checkLesson(browser);
 } finally {
   await browser?.close();
   await server.close();
 }
 
-async function check(browser,search,musicVolume,sfxVolume,stall=false){
+async function check(browser,search,musicVolume,sfxVolume,fault){
   const page=await browser.newPage();
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
   await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
-  await page.evaluateOnNewDocument((prefs,stall)=>{
+  await page.evaluateOnNewDocument((prefs,fault)=>{
     localStorage.setItem('overswing_sound_v2',JSON.stringify(prefs));
     const outputs=window.outputs=[];
-    if(stall){
+    if(fault==='startup'){
+      window.attempts=0;
+      window.AudioContext=class extends AudioContext {
+        constructor(...args){
+          if(++window.attempts===1)throw new DOMException('Device busy','NotSupportedError');
+          super(...args);
+        }
+      };
+    }
+    if(fault==='decode'){
+      let first;
+      const decode=OfflineAudioContext.prototype.decodeAudioData;
+      OfflineAudioContext.prototype.decodeAudioData=function(...args){
+        first??=this;
+        if(first===this){
+          window.decoderStuck=true;
+          return new Promise(()=>{});
+        }
+        return decode.apply(this,args);
+      };
+    }
+    if(fault==='fetch'){
       const original=window.fetch.bind(window);
       window.block=true;
       window.stalled=[];
-      window.loops=0;
       window.fetch=(url,options)=>{
         if(!window.block||!String(url).endsWith('.mp3'))return original(url,options);
         window.stalled.push(String(url));
         return new Promise((_,reject)=>options?.signal?.addEventListener('abort',()=>reject(Error('aborted'))));
       };
+    }
+    if(fault){
+      window.loops=0;
       const start=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(...args){
         if(this.loop)window.loops++;
@@ -56,7 +84,7 @@ async function check(browser,search,musicVolume,sfxVolume,stall=false){
     document.addEventListener('pointerdown',()=>{
       window.beforeTap={outputs:outputs.length,active:navigator.userActivation.isActive};
     },{once:true,capture:true});
-  },{musicVolume,sfxVolume},stall);
+  },{musicVolume,sfxVolume},fault);
   await page.goto(server.resolvedUrls.local[0]+search,{waitUntil:'networkidle0'});
   // Tap the title artwork or gate dial. No Play handler or subsequent tap can
   // rescue a context left suspended by pointerdown and touchstart.
@@ -69,14 +97,19 @@ async function check(browser,search,musicVolume,sfxVolume,stall=false){
     return;
   }
   assert.equal(await page.evaluate(()=>window.activated),true,'audio started on an unactivated press');
-  if(stall){
-    await page.waitForFunction(()=>['rooms','furnace-theme'].every(name=>
-      window.stalled.some(url=>url.endsWith('/'+name+'.mp3'))));
+  const restart=fault==='fetch'||fault==='decode';
+  if(restart){
+    await page.waitForFunction(()=>window.decoderStuck||['rooms','furnace-theme'].every(name=>
+      window.stalled?.some(url=>url.endsWith('/'+name+'.mp3'))));
     await page.tap('.os-audio-settings-trigger');
     await page.evaluate(()=>{window.block=false;});
     await page.tap('.os-audio-restart');
     await page.waitForFunction(()=>window.loops===4,{timeout:8000});
     assert.equal(await page.evaluate(()=>window.outputs[0].context.state),'closed');
+  }
+  if(fault==='startup'){
+    assert.equal(await page.evaluate(()=>window.attempts),2);
+    await page.waitForFunction(()=>window.loops===3,{timeout:8000});
   }
   const audible=(after=0)=>page.waitForFunction(after=>{
     const meter=window.outputs.at(-1);
@@ -98,8 +131,28 @@ async function check(browser,search,musicVolume,sfxVolume,stall=false){
   });
   assert.ok(await page.evaluate(()=>window.blurred),'test must cause a visible blur');
   await audible(before+.1);
-  assert.equal(await page.evaluate(()=>window.outputs.length),stall?2:1);
+  assert.equal(await page.evaluate(()=>window.outputs.length),restart?2:1);
+  assert.deepEqual(errors,[]);
   await page.close();
-  console.log(stall?'Restart recovered a stalled score and room.':
+  console.log(fault?'Recovered from simulated '+fault+' failure.':
     'First touch and visible focus change passed for '+(musicVolume?'music':'effects'),search);
+}
+
+async function checkLesson(browser){
+  const page=await browser.newPage();
+  await page.setViewport({width:390,height:844,isMobile:true,hasTouch:true});
+  await page.goto(server.resolvedUrls.local[0]+'?showcase=2&gate=1',{waitUntil:'domcontentloaded'});
+  await page.waitForSelector('.machine .os-audio-settings-trigger',{visible:true});
+  await page.tap('.machine .os-audio-settings-trigger');
+  await page.waitForSelector('.os-audio-modal');
+  // Stay in settings past the initial gate animation and the delayed Burn lesson.
+  await new Promise(resolve=>setTimeout(resolve,3500));
+  const slider=await page.$('.os-audio-modal input[type=range]');
+  const {x,y,width,height}=await slider.boundingBox();
+  await page.touchscreen.tap(x+.65*width,y+height/2);
+  assert.ok(await slider.evaluate(el=>el.valueAsNumber>60),'a lesson intercepted the volume tap');
+  await page.tap('.os-audio-done');
+  await page.waitForSelector('[data-lesson=burn] .lessonPause[open]',{timeout:7000});
+  await page.close();
+  console.log('Volume controls stayed usable and the deferred lesson opened after closing settings.');
 }

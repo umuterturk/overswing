@@ -51,37 +51,73 @@ function approach(param, value, time, seconds) {
   else param.cancelScheduledValues(time);
   param.setTargetAtTime(value, time, seconds / 4);
 }
+// Share one 24 kHz decoder across music and effects. Some WebViews allow
+// output but cannot allocate an OfflineAudioContext. Use the active graph
+// there, without opening another playback session.
+export function createScoreDecoder(host, playback) {
+  let decoder;
+  return async (bytes) => {
+    if (decoder === undefined) {
+      const Offline = host.OfflineAudioContext || host.webkitOfflineAudioContext;
+      try {
+        decoder = Offline ? new Offline(1, 1, 24000) : null;
+      } catch {
+        decoder = null;
+      }
+    }
+    if (decoder) {
+      try {
+        // decodeAudioData detaches its input, so keep the original for fallback.
+        return await decoder.decodeAudioData(bytes.slice(0));
+      } catch { /* Try the playback decoder below. */ }
+    }
+    const active = playback();
+    if (!active) throw Error('Playback ended before decode');
+    return active.decodeAudioData(bytes);
+  };
+}
+
 // Decode only the current piece at the files' own sample rate (~27.5 MiB).
 // AudioBuffers can be reused after the iOS audio context has been replaced.
-export function createScoreCache(host) {
+export function createScoreCache(host, decode) {
   const pending = new Map(),
     warmed = new Set();
   let current;
   const url = (name) => new URL('score/' + name + '.mp3', host.document.baseURI);
   async function get(name) {
     if (!pending.has(name)) {
-      const request = host.fetch(url(name)).then(async (response) => {
+      const entry = { controller: new AbortController() };
+      entry.request = host.fetch(url(name), { signal: entry.controller.signal }).then(async (response) => {
         if (!response.ok) throw Error('Cannot load ' + name);
         const bytes = await response.arrayBuffer();
-        if (pending.get(name) !== request) throw Error('Score changed during fetch');
-        const decoder = new host.OfflineAudioContext(1, 1, 24000);
-        return decoder.decodeAudioData(bytes);
+        if (pending.get(name) !== entry) throw Error('Score changed during fetch');
+        const buffer = await decode(bytes);
+        entry.controller = null;
+        return buffer;
       });
-      pending.set(name, request);
-      request.catch(() => {
-        if (pending.get(name) === request) pending.delete(name);
+      pending.set(name, entry);
+      entry.request.catch(() => {
+        if (pending.get(name) === entry) pending.delete(name);
       });
     }
-    return pending.get(name);
+    return pending.get(name).request;
+  }
+  function discard(name) {
+    pending.get(name).controller?.abort();
+    pending.delete(name);
   }
   return {
     get,
+    cancelPending() {
+      // A restart must not reuse a hung request. Keep finished buffers warm.
+      for (const [name, entry] of pending) if (entry.controller) discard(name);
+    },
     select(id) {
       if (id === current) return;
       current = id;
       for (const name of pending.keys())
         if (name !== 'responses' && name !== 'chapters' && !name.startsWith(id + '-'))
-          pending.delete(name);
+          discard(name);
     },
     preload(id) {
       // Warm compressed bytes only. The release worker caches the whole game offline.

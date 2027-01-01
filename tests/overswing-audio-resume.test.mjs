@@ -183,3 +183,42 @@ test('mobile page restoration and fresh gestures are both wired for Safari',()=>
   assert.match(hook,/audioRef\.current\?\.resume\(\)/);
   assert.match(hook,/audioRef\.current\?\.suspend\(\)/);
 });
+
+test('a frozen clock recovers on a later gesture without replacing slow or healthy contexts',async()=>{
+  const fake=fakeAudioHost();
+  let now=0;
+  fake.host.performance={now:()=>now};
+  const audio=createOverswingAudio(fake.host);
+  audio.setSfxVolume(50);
+  audio.setMusicVolume(25);
+  const [first]=fake.contexts;
+  let finish;
+  first.state='suspended';
+  first.onstatechange();
+  first.resume=()=>new Promise(resolve=>{finish=resolve;});
+  audio.unlock();
+  now=300;
+  audio.unlock();
+  assert.equal(fake.contexts.length,1,'events from the same touch share one graph');
+  now=1300;
+  audio.unlock();
+  assert.equal(first.state,'closed');
+  assert.equal(fake.contexts.length,2);
+  finish();
+  await Promise.resolve();
+  assert.equal(fake.timers.size,1,'a late resume cannot start another scheduler');
+
+  const second=fake.contexts[1];
+  now=5000;
+  second.currentTime=3.7;
+  audio.unlock();
+  assert.equal(fake.contexts.length,2,'an advancing clock survives a long pause between taps');
+  now=7000;
+  audio.unlock();
+  assert.equal(second.state,'closed','running alone does not guarantee clock progress');
+  const third=fake.contexts[2];
+  assert.equal(third.gains[1].value,musicGainForVolume(25));
+  assert.equal(third.gains[2].value,sfxGainForVolume(50));
+  assert.equal(fake.timers.size,1);
+  audio.dispose();
+});

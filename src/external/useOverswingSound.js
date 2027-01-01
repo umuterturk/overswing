@@ -3,6 +3,15 @@ import {createOverswingAudio,clampAudioVolume} from './overswingAudio.js';
 import {scores,scoreId} from './forgeScore.js';
 import {readSoundPreferences,persistSoundPreferences} from './overswingSoundPreferences.js';
 
+// Both the document listeners and the map/story pointer handlers must wait
+// for touch activation. A press can precede permission to start Web Audio.
+function isAudioGesture(event){
+  if(!event.isTrusted||document.hidden)return false;
+  if(event.type==='touchstart'||event.type==='pointerdown')
+    return navigator.userActivation?.isActive!==false;
+  return true;
+}
+
 // One audio engine shared by the main page, preparation, quick game and journey.
 // A saved volume never autoplays: music begins only after a user gesture.
 export default function useOverswingSound(temporary=false){
@@ -39,7 +48,8 @@ export default function useOverswingSound(temporary=false){
     }
     return audioRef.current;
   };
-  const unlock=()=>{
+  const unlock=event=>{
+    if(event&&!isAudioGesture(event))return false;
     // Gameplay taps must not create a Web Audio session when fully muted.
     if(musicRef.current===0&&sfxRef.current===0)return false;
     const audio=ensure();
@@ -79,7 +89,8 @@ export default function useOverswingSound(temporary=false){
     const normalized=clampAudioVolume(Number(value));
     sfxRef.current=normalized;
     setSfxVolumeState(normalized);
-    audioRef.current?.setSfxVolume(normalized);
+    if(normalized>0&&!audioRef.current)unlock();
+    else audioRef.current?.setSfxVolume(normalized);
     persist();
   };
   const play=action=>audioRef.current?.play(action);
@@ -105,34 +116,32 @@ export default function useOverswingSound(temporary=false){
     // iOS may restore a page through pageshow/focus without a reliable
     // visibilitychange, and may require a fresh gesture after interruption.
     const recoverOnGesture=event=>{
-      if(!event.isTrusted||document.hidden||!(musicRef.current>0||sfxRef.current>0))return;
-      // Touch and pen may only grant user activation on release. Don't
-      // start a blocked context on press when the browser tells us this.
-      if((event.type==='touchstart'||event.type==='pointerdown')&&
-         navigator.userActivation?.isActive===false)return;
+      if(!isAudioGesture(event)||!(musicRef.current>0||sfxRef.current>0))return;
       if(audioRef.current)audioRef.current?.unlock();
       else unlock();
     };
+    // A visible page can lose focus to browser controls or a child frame.
+    // Only a real page exit or background transition should tear down audio.
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',pause);
-    window.addEventListener('blur',pause);
     window.addEventListener('pageshow',recover);
     window.addEventListener('focus',recover);
     document.addEventListener('pointerdown',recoverOnGesture,true);
     document.addEventListener('pointerup',recoverOnGesture,true);
     document.addEventListener('touchstart',recoverOnGesture,{capture:true,passive:true});
     document.addEventListener('touchend',recoverOnGesture,{capture:true,passive:true});
+    document.addEventListener('click',recoverOnGesture,true);
     document.addEventListener('keydown',recoverOnGesture,true);
     return ()=>{
       document.removeEventListener('visibilitychange',visibility);
       window.removeEventListener('pagehide',pause);
-      window.removeEventListener('blur',pause);
       window.removeEventListener('pageshow',recover);
       window.removeEventListener('focus',recover);
       document.removeEventListener('pointerdown',recoverOnGesture,true);
       document.removeEventListener('pointerup',recoverOnGesture,true);
       document.removeEventListener('touchstart',recoverOnGesture,true);
       document.removeEventListener('touchend',recoverOnGesture,true);
+      document.removeEventListener('click',recoverOnGesture,true);
       document.removeEventListener('keydown',recoverOnGesture,true);
       audioRef.current?.dispose();
       audioRef.current=null;

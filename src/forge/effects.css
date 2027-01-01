@@ -33,24 +33,6 @@
   background: url(./butcher.webp) 62% 14%/275% auto;
   mask-image: radial-gradient(ellipse, #000 42%, transparent 72%);
 }
-.watcher.rage {
-  animation: rage 0.58s;
-}
-.watcher.hurt {
-  animation: hurt 0.6s;
-}
-@keyframes hurt {
-  40% {
-    translate: 0 -18%;
-    filter: brightness(2.5);
-  }
-}
-@keyframes rage {
-  35% {
-    scale: 1.5;
-    filter: saturate(2);
-  }
-}
 .lick {
   transform-origin: 470px 270px;
   animation: flare 0.26s steps(4) alternate infinite;

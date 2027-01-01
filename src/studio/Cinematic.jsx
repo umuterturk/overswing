@@ -1,3 +1,4 @@
+import {lightEffects} from '../forge/visualEffects.js';
 import HeroRite from './HeroRite.jsx';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -128,6 +129,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
   const [clean, hide] = useState(false),
     [bg, background] = useState('forge'),
     [ready, enable] = useState(false);
+  const light = !inspect && lightEffects();
   const reduced = !inspect && matchMedia('(prefers-reduced-motion: reduce)').matches;
   complete.current = done;
   useLayoutEffect(() => {
@@ -157,7 +159,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
             ];
     let last,
       raf,
-      budget = 100,
+      budget = light ? 36 : 100,
       slow = 0,
       old = -1,
       dirty = true;
@@ -188,14 +190,14 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
       const dt = last === undefined ? 0 : now - last;
       last = now;
       if (!c.paused && !document.hidden) {
-        if (dt > 26 && ++slow > 6) budget = 48;
+        if (!light && dt > 26 && ++slow > 6) budget = 48;
         if (sceneArt && !sceneArt.image.complete && !reduced) {
           raf = requestAnimationFrame(tick);
           return;
         }
         // Keep sampling ambient effects while a player or the gallery holds the scene.
         // Only an explicit loop rewinds the entrance and its sound cues.
-        const idle = (dawn || inspect || hero || label) && !reduced && !c.loop;
+        const idle = (dawn || inspect || hero || label) && !light && !reduced && !c.loop;
         c.time = reduced
           ? duration
           : Math.min(idle ? Infinity : duration, c.time + Math.min(dt, 80) * c.speed);
@@ -205,8 +207,8 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
-        const interval = c.time >= duration && idle ? 40 : sceneArt ? 30 : 0;
-        if (!reduced && now - lastPaint >= interval) {
+        const interval = light || (c.time >= duration && idle) ? 40 : sceneArt ? 30 : 0;
+        if (!reduced && (now - lastPaint >= interval || (light && c.time === duration))) {
           render();
           lastPaint = now;
         }
@@ -226,6 +228,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
           } else if (dawn || inspect || hero || label) {
             c.paused = true;
             refresh();
+            if (light) return;
           } else {
             complete.current();
             return;

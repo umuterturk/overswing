@@ -1,3 +1,4 @@
+import {useLightEffects} from './visualEffects.js';
 import { opponentForLevel } from '../external/overswingEnemies.js';
 import { enemyArtUrl } from '../external/OverswingEnemy.jsx';
 import React, { useState, useEffect, useRef } from 'react';
@@ -51,7 +52,9 @@ export function Finger() {
 // Ballistic streaks in board coordinates. Each spark bounces off the lower rim.
 export function Weld({ boss = false, target = null, ability = false }) {
   const ref = useRef(null);
+  const light = useLightEffects();
   useEffect(() => {
+    if (light) return;
     if (reduced()) return;
     const c = ref.current,
       ctx = c.getContext('2d');
@@ -113,7 +116,8 @@ export function Weld({ boss = false, target = null, ability = false }) {
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [boss, target, ability]);
+  }, [boss, target, ability, light]);
+  if (light) return null;
   return <canvas aria-hidden="true" className="weld" width="780" height="1680" ref={ref} />;
 }
 

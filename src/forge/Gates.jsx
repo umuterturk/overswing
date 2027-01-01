@@ -1,3 +1,4 @@
+import {lightEffects} from './visualEffects.js';
 import GameIcon from './GameIcon.jsx';
 import React,{useEffect,useRef} from 'react';
 import {enemyArtUrl} from '../external/OverswingEnemy.jsx';
@@ -130,13 +131,14 @@ export function GatePassage({gate,level,sound,seal,onFinish}){
     const images=[doors[gate-1].art,halls,enemyArtUrl(level)].map(src=>{
       const image=new Image();image.src=src;return image;
     });
-    const particles=Array.from({length:80+gate*28},(_,i)=>({
+    const light=lightEffects();
+    const particles=Array.from({length:light?0:80+gate*28},(_,i)=>({
       origin:gate===3?(i%3-1)*140:0,dust:i%9===0,delay:Math.random()*190,
       vx:(Math.random()-.5)*1120,vy:Math.random()*800-695,
       life:i%9===0?1.65:.35+Math.random()*.68,width:1+Math.random()*4,
       color:sparks[i%3]
     }));
-    let frame,start,impact=false,rumble=false;
+    let frame,start,impact=false,rumble=false,lastPaint=-Infinity;
     const draw=now=>{
       if(start===undefined){
         if(!ready(images[0])){frame=requestAnimationFrame(draw);return;}
@@ -146,7 +148,10 @@ export function GatePassage({gate,level,sound,seal,onFinish}){
       if(t>=3020){finish.current();return;}
       if(t>=400&&!rumble){rumble=true;audio.current.play({type:'gateRumble',gate});}
       if(t>=1040&&!impact){impact=true;audio.current.play({type:'forgeHit'});}
-      paint(c,images,gate,t,particles,chapter);
+      if(!light || now-lastPaint>=40){
+        paint(c,images,gate,t,particles,chapter);
+        lastPaint=now;
+      }
       frame=requestAnimationFrame(draw);
     };
     frame=requestAnimationFrame(draw);

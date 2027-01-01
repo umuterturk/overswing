@@ -1,3 +1,4 @@
+import {useLightEffects} from './visualEffects.js';
 import {rites} from '../premium/recruitment.js';
 import {curseView} from '../external/overswingCurses.js';
 import {crossingCue} from '../external/overswingFeedback.js';
@@ -18,6 +19,7 @@ export function useBoardMotion(run, limit, source, sound, guarding) {
   const { engineState, challenge } = run.encounter;
   const { lastAction: action, deal } = engineState;
   const armed = !!run.wildShieldArmed;
+  const light = useLightEffects();
   const previous = useRef(null);
   const audio=useRef(sound);
   audio.current=sound;
@@ -27,7 +29,7 @@ export function useBoardMotion(run, limit, source, sound, guarding) {
   useLayoutEffect(()=>{
     const entering=guarding&&!ready.current;
     ready.current=guarding;
-    if(!entering||reduced())return;
+    if(!entering||light||reduced())return;
     const el=root.current;
     const portrait=el.querySelector('.loadout-details .hallPortrait');
     const bank=el.querySelector('.os8-bank');
@@ -48,7 +50,7 @@ export function useBoardMotion(run, limit, source, sound, guarding) {
     el.append(svg);
     const timer=setTimeout(()=>svg.remove(),960);
     return ()=>{clearTimeout(timer);svg.remove()};
-  },[guarding]);
+  },[guarding,light]);
   useLayoutEffect(() => {
     const old = previous.current;
     previous.current = { action, armed, deal, challenge, gate: run.encounterIndex };
@@ -59,16 +61,65 @@ export function useBoardMotion(run, limit, source, sound, guarding) {
     const hero = (challenge?.heroCount || 0) > (old.challenge?.heroCount || 0);
     if(hero)audio.current?.play({type:(rites[run.heroId]||rites.warden).sound});
     if(reduced()||a.type==='burn')return;
-    return playMotion(root.current, a, old.deal, deal, limit, hero&&run.heroId, source?.current);
-  }, [action, armed, deal, challenge, run.encounterIndex, limit, source]);
+    return playMotion(root.current, a, old.deal, deal, limit, hero&&run.heroId, source?.current, light);
+  }, [action, armed, deal, challenge, run.encounterIndex, limit, source, light]);
   return root;
 }
 
-function playMotion(board, a, before, deal, limit, hero, source) {
+// The needle carries the game state, including the boundary hit on a snap.
+// Keep this one transform and its sound timing even without the effects layer.
+function sweepNeedle(needle, a, before, deal, limit, crossing, discovery) {
+  const scale = !before.curse && limit < 10 ? 10 : limit;
+  const rot = (n) => 'rotate(' + (n * 78) / scale + 'deg)';
+  const end = deal.S;
+  const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
+  const peak = a.snap ? (a.to<0 ? edges.left : edges.right) : end;
+  const rebound = Math.sign(peak - a.from) * Math.min(0.55, Math.abs(peak - a.from) * 0.09);
+  let motion;
+  if (crossing) {
+    // Explicit half-tick keyframes leave a readable 100 ms at the centre
+    // even on a long throw. The glow and bell share that zero keyframe.
+    const {at: zero} = crossing;
+    const half = Math.sign(a.from) * .5;
+    const duration = discovery ? 590 : 470;
+    motion = needle.animate([
+      {transform: rot(a.from), easing: 'cubic-bezier(.32,.06,.55,.86)'},
+      {transform: rot(half), offset: (zero - 50) / duration},
+      {transform: rot(0), offset: zero / duration},
+      {transform: rot(-half), offset: (zero + 50) / duration, easing: 'ease-in-out'},
+      {transform: rot(end), offset: .65},
+      {transform: rot(end + rebound), offset: .76, easing: 'ease-out'},
+      {transform: rot(end - rebound * .22), offset: .89},
+      {transform: rot(end)},
+    ], duration);
+  } else {
+    motion = needle.animate([
+      { transform: rot(a.from) },
+      { transform: rot(peak), offset: 0.46 },
+      ...(discovery || a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
+      { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
+      { transform: rot(end - rebound * 0.22), offset: 0.87 },
+      { transform: rot(end) },
+    ], {duration: a.snap ? 670 : discovery ? 590 : 470, easing: 'ease-out'});
+  }
+  return {motion, peak, scale, end};
+}
+
+function playMotion(board, a, before, deal, limit, hero, source, light) {
+  if (!board.animate) return;
+  const isMove = a.type === 'flip' || a.type === 'steer';
+  if (!isMove && light) return;
+  const crossing = crossingCue(a);
+  const needle = board.querySelector('.needle');
+  const discovery = board.classList.contains('firstJackpot');
+  const sweep = isMove ? sweepNeedle(needle, a, before, deal, limit, crossing, discovery) : null;
+  const cancelSweep = () => sweep?.motion.cancel();
+  if (light) return cancelSweep;
+
   const bounds = board.getBoundingClientRect();
   const w = bounds.width,
     h = bounds.height;
-  if (!w || !h || !board.animate) return;
+  if (!w || !h) return cancelSweep;
   const find = (sel) => board.querySelector(sel);
   const center = (rect) =>
     rect && [rect.left - bounds.left + rect.width / 2, rect.top - bounds.top + rect.height / 2];
@@ -80,7 +131,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   const multiplier = at('.math > span:nth-child(2)');
   const payout = at('.math > span:last-child');
   const goal = at('.goal');
-  const animations = [],
+  const animations = sweep ? [sweep.motion] : [],
     effects = [];
   const animate = (el, frames, duration, delay = 0, easing = 'ease-out') => {
     if (el) animations.push(el.animate(frames, { duration, delay, easing }));
@@ -103,7 +154,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
   layer.width = Math.round(w * pixel);
   layer.height = Math.round(h * pixel);
   const ctx = layer.getContext('2d');
-  if (!ctx) return;
+  if (!ctx) return cancelSweep;
   ctx.scale(pixel, pixel);
   ctx.lineCap = 'round';
   function line(points, color, thickness) {
@@ -185,12 +236,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     sparks(target, color, absorb ? 350 : 260);
   }
 
-  const crossing = crossingCue(a);
-  const isMove = a.type === 'flip' || a.type === 'steer';
-  let crossingMotion;
   if (isMove) {
-    const needle = find('.needle');
-    const discovery = board.classList.contains('firstJackpot');
     if (discovery) {
       // Hold the pointer at impact, then send a pair of ripples across the dial.
       add(195, 590, t => {
@@ -209,29 +255,9 @@ function playMotion(board, a, before, deal, limit, hero, source) {
         }
       });
     }
-    const scale = !before.curse && limit < 10 ? 10 : limit;
-    const rot = (n) => 'rotate(' + (n * 78) / scale + 'deg)';
-    const end = deal.S;
-    const edges = curseView(before,{snapLimit:before.curse?.id==='scale'?limit-2:limit});
-    const peak = a.snap ? (a.to<0 ? edges.left : edges.right) : end;
-    const rebound = Math.sign(peak - a.from) * Math.min(0.55, Math.abs(peak - a.from) * 0.09);
+    const {peak, scale, end} = sweep;
     if (crossing) {
-      // Explicit half-tick keyframes leave a readable 100 ms at the centre
-      // even on a long throw. The glow and bell share that zero keyframe.
       const {at: zero, power} = crossing;
-      const half = Math.sign(a.from) * .5;
-      const duration = discovery ? 590 : 470;
-      crossingMotion = needle.animate([
-        {transform: rot(a.from), easing: 'cubic-bezier(.32,.06,.55,.86)'},
-        {transform: rot(half), offset: (zero - 50) / duration},
-        {transform: rot(0), offset: zero / duration},
-        {transform: rot(-half), offset: (zero + 50) / duration, easing: 'ease-in-out'},
-        {transform: rot(end), offset: .65},
-        {transform: rot(end + rebound), offset: .76, easing: 'ease-out'},
-        {transform: rot(end - rebound * .22), offset: .89},
-        {transform: rot(end)},
-      ], duration);
-      animations.push(crossingMotion);
       const flash = [
         {filter:'none'},
         {filter:'brightness('+(2.55+power)+') drop-shadow(0 0 9px #ffbf38)', offset:.25},
@@ -246,15 +272,6 @@ function playMotion(board, a, before, deal, limit, hero, source) {
       const radius = Number(flame.parentNode.dataset.radius);
       const tip = [hub[0], hub[1] - radius * .78 * meter.height / 666];
       sparks(tip, gold, zero, 18 + Math.round(power * 16), .16 + power * .1, .42);
-    } else {
-      animate(needle, [
-        { transform: rot(a.from) },
-        { transform: rot(peak), offset: 0.46 },
-        ...(discovery || a.resetFour || a.zeroBreak ? [{transform:rot(peak),offset:.60}] : []),
-        { transform: rot(a.snap ? -Math.sign(peak) * 0.85 + end : end + rebound), offset: 0.71 },
-        { transform: rot(end - rebound * 0.22), offset: 0.87 },
-        { transform: rot(end) },
-      ], a.snap ? 670 : discovery ? 590 : 470);
     }
     // Run the reflection underneath the value plaque, then light the pivot.
     const strength = Math.min(1, Math.abs(peak - a.from) / limit);
@@ -374,6 +391,21 @@ function playMotion(board, a, before, deal, limit, hero, source) {
           }
         });
       }
+    }
+    // Replay reactions on the existing portrait. Remounting the image on
+    // every pendulum change reset its loaded state and faded it in again.
+    if (a.snap && !a.shielded) {
+      animate(find('.watcher'), [
+        { scale: '1', filter: 'none' },
+        { scale: '1.5', filter: 'saturate(2)', offset: .35 },
+        { scale: '1', filter: 'none' },
+      ], 580, 0, 'ease');
+    } else if (a.swung) {
+      animate(find('.watcher'), [
+        { translate: '0 0', filter: 'none' },
+        { translate: '0 -18%', filter: 'brightness(2.5)', offset: .4 },
+        { translate: '0 0', filter: 'none' },
+      ], 600, 0, 'ease');
     }
     if (crossing || (a.snap && !a.shielded)) {
       const opponent = find('.watcher .oe-portrait') || find('.furnace');
@@ -596,7 +628,7 @@ function playMotion(board, a, before, deal, limit, hero, source) {
     const draw = (now) => {
       ctx.clearRect(0, 0, w, h);
       let active = false;
-      const elapsed = now - (crossingMotion?.startTime ?? start);
+      const elapsed = now - (crossing ? sweep.motion.startTime ?? start : start);
       for (const { delay, duration, paint } of effects) {
         const t = (elapsed - delay) / duration;
         if (t >= 1) continue;

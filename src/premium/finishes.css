@@ -19,7 +19,7 @@
 .finishFace {
   background:
     linear-gradient(125deg,transparent 23%,#ffffff70 24%,transparent 39%),
-    radial-gradient(ellipse,var(--fc-light) 20%,var(--fc-mid) 71%,var(--fc-deep));
+    var(--fc-mid) radial-gradient(ellipse,var(--fc-light) 20%,transparent 71%,var(--fc-deep));
 }
 :root:is([data-finish=frost],[data-finish=imperial],[data-finish=dawn]) :is(.board .paper,.os8-flip-flight .os8-flip-face,.os8-hand .os8-card):not(.royal,.unsafe,.good,.recovery,.pick,.os8-royal,.os8-selected,.os8-summon-face),
 .finishFace {

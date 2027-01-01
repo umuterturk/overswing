@@ -11,7 +11,7 @@
 }
 .burnCards button {
   position:relative;
-  background:linear-gradient(135deg,#fffce7,#ffe1a9);
+  background:#ffe1a9 linear-gradient(135deg,#fffce7,transparent);
   color:#241509;
   border:1px solid #ffe28b;
   border-radius:1.55cqw;

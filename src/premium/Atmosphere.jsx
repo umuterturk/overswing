@@ -1,3 +1,4 @@
+import {useLightEffects} from '../forge/visualEffects.js';
 import React, { useEffect, useRef } from 'react';
 import './atmosphere.css';
 
@@ -150,7 +151,9 @@ function paint(ctx, chapter, time, board) {
 
 export default function Atmosphere({ chapter, className = '', board = false }) {
   const ref = useRef(null);
+  const light = useLightEffects();
   useEffect(() => {
+    if (light) return;
     const canvas = ref.current;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -199,7 +202,8 @@ export default function Atmosphere({ chapter, className = '', board = false }) {
       document.removeEventListener('visibilitychange', sync);
       reduce.removeEventListener('change', sync);
     };
-  }, [chapter, board]);
+  }, [chapter, board, light]);
+  if (light) return null;
   return (
     <canvas
       ref={ref}

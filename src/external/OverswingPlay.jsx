@@ -1,3 +1,4 @@
+import {lightEffects} from '../forge/visualEffects.js';
 import TacticApproval from './TacticApproval.jsx';
 import {CardFace} from '../forge/CardFace.jsx';
 import {moveLabel, sayDirection} from '../forge/direction.js';
@@ -180,7 +181,7 @@ function SwingImpact({impact}){
     <div className="os8-impact-flash"/>
     <div className="os8-impact-shockwave"/>
     <div className="os8-impact-split"/>
-    {IMPACT_RAYS.map((vars,i)=><i className="os8-impact-spark" key={i} style={vars}/>)}
+    {!lightEffects()&&IMPACT_RAYS.map((vars,i)=><i className="os8-impact-spark" key={i} style={vars}/>)}
     <svg className="os8-impact-glyph" viewBox="0 0 48 48" shapeRendering="crispEdges"
       focusable="false" aria-hidden="true">
       {IMPACT_GLYPHS[impact.kind].flatMap((line,y)=>[...line].map((bit,x)=>
@@ -360,7 +361,7 @@ export default function OverswingPlay({s:currentState,restrictionPreview=false,c
       setFlight(null);
       const source=bankButtonRef.current,target=goldTargetRef.current;
       if(source&&target&&!reduced){
-        setCoinBurst({...bank, points:journey?.opening,
+        setCoinBurst({...bank, count:lightEffects()?0:bank.count, points:journey?.opening,
           style:bankBurstPoints(source.getBoundingClientRect(),target.getBoundingClientRect()),
           serial:++bankSerial.current});
       }else setCoinBurst(null);
@@ -412,7 +413,7 @@ export default function OverswingPlay({s:currentState,restrictionPreview=false,c
     setMultiplierBurst(bonus?{...bonus,serial:++bonusSerial.current}:null);
     const loss=potCrackForAction(action);
     const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    if(!loss||reduced){setPotCrack(null);return;}
+    if(!loss||lightEffects()||reduced){setPotCrack(null);return;}
     const area=(potSectionRef.current?.closest('.machine')?.querySelector('.math > span:first-child')
       ||potSectionRef.current)?.getBoundingClientRect();
     const centerX=area?Math.round(area.left+area.width/2):Math.round(window.innerWidth/2);

@@ -1,8 +1,23 @@
+import {useLightEffects,setLightEffects} from '../forge/visualEffects.js';
 import Insignia from '../forge/Insignia.jsx';
 import React,{useLayoutEffect,useId,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
 import './overswingSoundControls.css';
 
+function SettingsIcon(){
+  const metal=useId();
+  return <svg className="settingsCog" viewBox="0 0 32 32" aria-hidden="true">
+    <defs>
+      <linearGradient id={metal} x2="0.25" y2="1">
+        <stop stopColor="#ffefb3"/><stop offset=".44" stopColor="#ffbf54"/>
+        <stop offset=".7" stopColor="#ac541b"/><stop offset="1" stopColor="#ffe6a0"/>
+      </linearGradient>
+    </defs>
+    <path fill={'url(#'+metal+')'} stroke="#ffe1a3" strokeWidth=".65" fillRule="evenodd"
+      d="M13.6 2h4.8l.9 3.7 1.8.7 3.3-2 3.2 3.2-2 3.3.7 1.8 3.7.9v4.8l-3.7.9-.7 1.8 2 3.3-3.2 3.2-3.3-2-1.8.7-.9 3.7h-4.8l-.9-3.7-1.8-.7-3.3 2-3.2-3.2 2-3.3-.7-1.8L2 18.4v-4.8l3.7-.9.7-1.8-2-3.3 3.2-3.2 3.3 2 1.8-.7ZM16 10a6 6 0 1 0 0 12 6 6 0 1 0 0-12"/>
+    <circle cx="16" cy="16" r="8" fill="none" stroke="#753417" strokeWidth="1"/>
+  </svg>;
+}
 function MusicNoteIcon(){
   return <Insignia kind="music"/>;
 }
@@ -23,7 +38,20 @@ function VolumeRow({id,title,value,onChange}){
     <div className="os-audio-range-labels"><span>0 · OFF</span><span>100 · FULL</span></div>
   </div>;
 }
-// One compact settings button instead of separate Music and SFX toggles.
+function AnimationSetting(){
+  const light=useLightEffects();
+  const id=useId();
+  return <button className="os-animation-setting" type="button" role="switch"
+    aria-checked={light} aria-labelledby={id} aria-describedby={id+'-hint'}
+    onClick={()=>setLightEffects(!light)}>
+    <span>
+      <strong id={id}>REDUCE ANIMATIONS</strong>
+      <small id={id+'-hint'}>Fewer effects for smoother play on older phones.</small>
+    </span>
+    <span aria-hidden="true">{light?'ON':'OFF'}</span>
+  </button>;
+}
+
 // Portal keeps the modal above cards, coin flights, and all feedback layers.
 export default function OverswingSoundControls({sound,className=''}){
   const [open,setOpen]=useState(false);
@@ -36,7 +64,7 @@ export default function OverswingSoundControls({sound,className=''}){
     setSettingsOpen?.(true);
     closeButton.current?.focus();
     const keydown=event=>{
-      if(event.key==='Escape'){event.preventDefault();setOpen(false);return;}
+      if(event.key==='Escape'){event.preventDefault();close();return;}
       if(event.key!=='Tab'||!panel.current)return;
       const focusables=[...panel.current.querySelectorAll(
         'button:not(:disabled),select:not(:disabled),input:not(:disabled)')];
@@ -60,14 +88,13 @@ export default function OverswingSoundControls({sound,className=''}){
     <div className={'os-sound-controls '+className}>
       <button type="button" ref={trigger} className="os-audio-settings-trigger"
         aria-haspopup="dialog" aria-expanded={open}
-        aria-controls={dialogId} aria-label="Music and sound settings"
-        title="Music & sound settings"
+        aria-controls={dialogId} aria-label="Music, sound and animation settings"
+        title="Game settings"
         onClick={()=>{
           sound.unlock(); // direct gesture: resume saved music if enabled
           setOpen(true);
         }}>
-        <MusicNoteIcon/>
-        <span>AUDIO</span>
+        <SettingsIcon/>
       </button>
     </div>
     {open&&typeof document!=='undefined'&&createPortal(
@@ -77,15 +104,14 @@ export default function OverswingSoundControls({sound,className=''}){
           role="dialog" aria-modal="true" aria-labelledby={dialogId+'-title'}>
           <div className="os-audio-modal-title">
             <div>
-              <span className="os-audio-kicker">OVERSWING · SOUND SYSTEM</span>
-              <h2 id={dialogId+'-title'}>MUSIC &amp; SOUND</h2>
+              <span className="os-audio-kicker">OVERSWING</span>
+              <h2 id={dialogId+'-title'}>SETTINGS</h2>
             </div>
             <button type="button" ref={closeButton} className="os-audio-close"
-              onClick={close} aria-label="Close audio settings">×</button>
+              onClick={close} aria-label="Close settings">×</button>
           </div>
           <div className="os-audio-select-section">
             <p className="os-audio-current-track">SCORE · <strong>{sound.title}</strong></p>
-            <p className="os-audio-hint">The music follows each gate and the risk of your next flip.</p>
           </div>
           <VolumeRow id={musicId} title="MUSIC VOLUME"
             value={sound.musicVolume} onChange={sound.setMusicVolume}/>
@@ -99,6 +125,7 @@ export default function OverswingSoundControls({sound,className=''}){
             onClick={sound.restartAudio} aria-label="Restart music and sound">
             <MusicNoteIcon/> RESTART AUDIO
           </button>
+          <AnimationSetting/>
           <button className="os-audio-done" type="button" onClick={close}>
             BACK TO GAME
           </button>

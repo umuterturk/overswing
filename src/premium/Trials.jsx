@@ -1,3 +1,4 @@
+import {useLightEffects} from '../forge/visualEffects.js';
 import React, {useEffect, useId, useRef, useState} from 'react';
 import OverswingSoundControls from '../external/OverswingSoundControls.jsx';
 import {available} from '../studio/catalog.js';
@@ -80,7 +81,10 @@ function TrialMenu({profile, frontier, onPuzzle, onStart, onClose, sound}) {
     ? profile.dailyBest.score : null;
   const gates = profile.endlessGates;
   const {endless} = available(frontier);
-  useEffect(() => lightTrials(menu.current), [endless]);
+  const light = useLightEffects();
+  useEffect(() => {
+    if (!light) return lightTrials(menu.current);
+  }, [endless, light]);
 
   return <main className="forge hall trials" ref={menu}>
     <div className="hallTitle">

@@ -1,3 +1,4 @@
+import {lightEffects} from './visualEffects.js';
 import { reduced } from './Effects.jsx';
 import './cardBurn.css';
 
@@ -184,7 +185,7 @@ export function playCardBurn(element, onDone, burnDuration=duration) {
   const pixel = min(2, window.devicePixelRatio || 1);
   canvas.width = Math.round(rect.width * 3 * pixel);
   canvas.height = Math.round(rect.height * 3 * pixel);
-  const paint = !reduced() && incinerate(canvas, paper);
+  const paint = !lightEffects() && !reduced() && incinerate(canvas, paper);
   if (paint) layer.append(canvas);
 
   let frame, finished = false;

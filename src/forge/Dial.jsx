@@ -1,14 +1,60 @@
 import {SnapGhost} from './SnapGhost.jsx';
 import {BossRite} from './BossRite.jsx';
 import {nearEdge,fourReset} from '../external/overswingCurses.js';
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {Engraving,Weight} from './CurseArt.jsx';
 import { ResetTick } from './ResetTick.jsx';
 import { NeedleFire, Flame } from './NeedleFire.jsx';
 import { EnemyPortrait } from '../external/OverswingEnemy.jsx';
-import { ChapterScene } from '../premium/StoryInterlude.jsx';
+import chapters from '../premium/chapters.webp';
+import throne from './throne.webp';
 import { storyChapter } from '../premium/story.js';
 import {arrowPath} from './direction.js';
+
+const maps = import.meta.glob('../external/journey-art/*.webp', { eager: true, import: 'default' });
+
+// A failed CSS background stays blank for the whole encounter. Keep the map
+// visible during one retry, then retry only on reconnect or return to the app.
+function useBoardPainting(level) {
+  const chapter = storyChapter(level || 1).index;
+  const src = level === 30 ? throne : chapters;
+  const image = useRef(null);
+  const [failed, setFailed] = useState(null);
+  const missing = failed === src;
+  useEffect(() => {
+    if (!missing) return;
+    let attempt = 0;
+    function retry() {
+      const img = image.current;
+      if (document.hidden || !img?.complete || img.naturalWidth) return;
+      // WebKit can immediately replay the previous error for an unchanged URL.
+      // The offline worker ignores search parameters for cached artwork.
+      const url = new URL(src, document.baseURI);
+      url.searchParams.set('retry', String(++attempt));
+      img.src = url.href;
+    }
+    const timer = setTimeout(retry, 1500);
+    window.addEventListener('online', retry);
+    document.addEventListener('visibilitychange', retry);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('online', retry);
+      document.removeEventListener('visibilitychange', retry);
+    };
+  }, [missing, src]);
+  const map = maps['../external/journey-art/' + (chapter + 1) + '.webp'];
+  const king = level === 30 && !missing;
+  const painting = (
+    <div className="boardPainting" aria-hidden="true"
+      style={missing ? { '--map': 'url(' + map + ')' } : undefined}>
+      <img key={src} ref={image} src={src} alt="" draggable={false} hidden={missing}
+        className={king ? 'throne' : 'region'}
+        style={{ '--column': chapter % 3 + .5, '--row': Math.floor(chapter / 3) + .5 }}
+        onError={() => setFailed(src)} onLoad={() => setFailed(null)} />
+    </div>
+  );
+  return { king, painting };
+}
 
 const point = (angle, r) => [
   Math.sin((angle * Math.PI) / 180) * r,
@@ -17,7 +63,7 @@ const point = (angle, r) => [
 
 // The same arc drives the tick positions, the indicator and the steering preview.
 // The plate has a foreshortened vertical axis. Counter-scale the lettering.
-export function Dial({ level, position, limit, preview, swingPreview, ghost, guide, reaction, view={left:-limit,right:limit} }) {
+export function Dial({ level, position, limit, preview, swingPreview, ghost, guide, view={left:-limit,right:limit} }) {
   const cropped = !view.id && limit < 10;
   const scale = cropped ? 10 : limit;
   const angle = (n) => (n * 78) / scale;
@@ -28,16 +74,14 @@ export function Dial({ level, position, limit, preview, swingPreview, ghost, gui
   // Leave space for the limit and tax plates at either end of the dial.
   const badgeLift = Math.max(0, 116 - 212 * Math.cos(rotation * Math.PI / 180));
   const needle = useRef(null);
-  const king = level === 30;
+  const { king, painting } = useBoardPainting(level);
   return (
     <>
+      {painting}
       {!king && (
-        <>
-          <ChapterScene chapter={storyChapter(level || 1)} decorative />
-          <div key={position} className={'watcher ' + reaction} aria-hidden="true">
-            <EnemyPortrait level={level} alt="" />
-          </div>
-        </>
+        <div className="watcher" aria-hidden="true">
+          <EnemyPortrait level={level} alt="" />
+        </div>
       )}
       <svg className="dial" viewBox="0 114 900 666" preserveAspectRatio="none" aria-hidden="true">
         <defs>

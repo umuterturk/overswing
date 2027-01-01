@@ -26,9 +26,10 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 
 ## Play
 
-- **Audio** starts on your first tap and resumes on the next tap after you return from another app. Music and effects have separate volume controls. If a download stalls, open **Audio** and tap **Restart Audio** to retry without losing your game.
+- **Audio** starts on your first tap and resumes on the next tap after you return from another app. Music and effects have separate volume controls. If a download stalls, open **Settings** and tap **Restart Audio** to retry without losing your game.
+- **Reduce Animations** is in **Settings** (the gear on the title screen, map and board). Turn it on to stop background effects and particles on slower devices. The pendulum and card movements still show the result of each play. This preference is saved on the device independently of your campaign and volume settings.
 - **Campaign** has five chapters of six rivals each. Clear three gates per level. Revisit completed chapters through the book above the current rival.
-- **After a win**, the map marks your victory and fire travels along the pipe to the next rival. Tap to speed up the count or skip the transition. The scroll beside the sound control reopens **Run Summary** until you start another run or reload. Replays return to your current campaign position. You choose when to start the next level and pay any hero fee.
+- **After a win**, the map marks your victory and fire travels along the pipe to the next rival. Tap to speed up the count or skip the transition. The scroll beside the settings gear reopens **Run Summary** until you start another run or reload. Replays return to your current campaign position. You choose when to start the next level and pay any hero fee.
 - **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. On the map, **Continue Campaign** starts the next level directly. **Resume Campaign** returns to a paused run. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
 - **Story** begins after the first victory. Each win reveals one line. On clearing levels 1, 6, 12, 18, 24 and 30 for the first time, an illustrated scene follows the gold count. After the prologue, tap **Follow the Fire** to watch the ember travel from Linn’s oven to the map and light the pipe to Level 2. Tap during the transition to skip it. **Return Home** brings you back to the completed map after breakfast. The chapter book keeps the scenes and the journal. On a direct preview link, tap Replay to start the scene with sound using your saved settings. Previews leave campaign progress untouched.
 - **Heroes** unlock as the campaign advances. The Warden protects a hand slot, the Oracle scouts upcoming flips, and the Reaper rewards crossings from the edge.
@@ -48,6 +49,7 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 - `npm run verify` checks the release files and cache budget.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-burn.mjs` checks Burn at four phone sizes against a release served on port 4173.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
+- `CHROME_PATH=/path/to/chrome node scripts/verify-light-effects.mjs` checks live animation changes, reloading mid-hand, accessibility and unavailable storage.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-audio-unlock.mjs` measures music and effects after the first mobile tap, a focus change and a restart with stalled downloads. It also checks that a muted game stays silent.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-progression.mjs` checks the victory sequence, all six boss entrances, chapter changes, skipping, replay and manual starts.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-story-flow.mjs` checks story timing, touch targets, the score and sound effects, skipping, unlocks, offline playback and recovery after a reload.

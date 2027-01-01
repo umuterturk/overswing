@@ -1,3 +1,4 @@
+import {lightEffects} from './visualEffects.js';
 import {useLayoutEffect,useRef} from 'react';
 import {reduced} from './Effects.jsx';
 
@@ -51,7 +52,7 @@ export function useCardBreak(hand,action){
     document.body.append(layer);
     const animations=[];
     const play=(el,frames,options)=>animations.push(el.animate(frames,{fill:'both',...options}));
-    const still=reduced();
+    const still=lightEffects()||reduced();
     if(still){
       layer.append(face);
       play(face,[{opacity:1,filter:'brightness(1.6)'},{opacity:0}],{duration:180});
@@ -96,7 +97,15 @@ export function useCardBreak(hand,action){
   return id=>{
     const card=hand.current?.querySelector('[data-hand-card="'+id+'"]');
     if(!card?.animate)return;
-    const rect=card.getBoundingClientRect(),face=snapshot(card);
+    const rect=card.getBoundingClientRect();
+    // The light fade only needs a face and its stock, not a computed-style
+    // snapshot of every SVG descendant for seven independent shards.
+    const face=lightEffects()?card.cloneNode(true):snapshot(card);
+    if(lightEffects()){
+      face.removeAttribute('data-hand-card');
+      const css=getComputedStyle(card);
+      for(const key of ['background','border','borderRadius','padding'])face.style[key]=css[key];
+    }
     Object.assign(face.style,{position:'absolute',inset:'0',margin:0,width:'100%',height:'100%',
       minWidth:0,maxWidth:'none',transform:'none',pointerEvents:'none',boxSizing:'border-box'});
     const positions=new Map([...hand.current.querySelectorAll('[data-hand-card]')].map(el=>

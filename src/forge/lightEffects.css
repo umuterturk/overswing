@@ -1,0 +1,26 @@
+/* Only stop decorative loops. Card flights, instruction cues, timed reveals
+   and the permanent danger marks must still reach their normal end states. */
+[data-light-effects] .machine :is(.hubHeat, .hotChain, .goldDrop, .rift,
+  .scarVeins, .scarVeins path, .bloodPulse, .sockets, .breath, .ashBreath,
+  .danger .needle, .danger .needle > path:first-child),
+[data-light-effects] .os-gold-coin-shine::after,
+[data-light-effects] .machine .os8-actions button:enabled:not([data-arriving]),
+[data-light-effects] .machine .hallPortrait.warden::after,
+[data-light-effects] .oe-sprite.lit::before,
+[data-light-effects] .oe-sprite.lit::after,
+[data-light-effects] :is(.oe-intro-art, .bossPortrait) :is(.oe-sprite, .oe-paint),
+[data-light-effects] .trail :is(.hallNav button > *, .trailPlay),
+[data-light-effects] .trail .trailPlay::after,
+[data-light-effects] .trail .ocm-opponent-art::after,
+[data-light-effects] .cover :is(.guardianGaze, .chapelLight, .censerMist,
+  .sparkArc use, .ashDrift i, .altarCard, .play),
+[data-light-effects] .cover .play::after {
+  animation: none !important;
+}
+[data-light-effects] .machine .furnace .watcher .oe-sprite {
+  filter: none;
+}
+[data-light-effects] .os-audio-modal-backdrop {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}

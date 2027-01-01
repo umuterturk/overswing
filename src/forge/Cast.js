@@ -1,6 +1,8 @@
+import {lightEffects} from './visualEffects.js';
 // A short, board-local effect. Sample the path by elapsed time so the impact
 // stays synchronized with the DOM animation even when frames are dropped.
 export function cast(root, targets, impact, { drain = false, duration = 430, delay = 145, stagger = 0 } = {}) {
+  if (lightEffects()) return () => {};
   const box = root.getBoundingClientRect();
   const sprite = root.querySelector('.watcher .oe-sprite');
   const eye = sprite?.getBoundingClientRect();

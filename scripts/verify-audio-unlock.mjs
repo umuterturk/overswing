@@ -15,9 +15,11 @@ try {
   await check(browser,'?showcase=2&gate=1',0,50);
   await check(browser,'',0,0);
   await check(browser,'?showcase=3',25,0);
-  await check(browser,'?showcase=2&gate=1',25,50,'fetch');
+  // Use the same gate soundtrack after the first Burn lesson. On slower
+  // devices its dialog can intercept the restart tap. checkLesson covers it.
+  await check(browser,'?showcase=3&gate=2',25,50,'fetch');
   await check(browser,'',25,0,'startup');
-  await check(browser,'?showcase=2&gate=1',25,50,'decode');
+  await check(browser,'?showcase=3&gate=2',25,50,'decode');
   await checkLesson(browser);
 } finally {
   await browser?.close();

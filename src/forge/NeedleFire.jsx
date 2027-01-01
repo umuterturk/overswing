@@ -1,3 +1,4 @@
+import {useLightEffects} from './visualEffects.js';
 import React, { useLayoutEffect, useRef } from 'react';
 
 const { sin, cos, abs, min } = Math;
@@ -7,7 +8,9 @@ const defaultRadius = 306;
 // for reduced motion and browsers without a 2D context.
 export function NeedleFire({ needle, title = false }) {
   const surface = useRef(null);
+  const light = useLightEffects();
   useLayoutEffect(() => {
+    if (light) return;
     const canvas = surface.current;
     const ctx = canvas.getContext('2d');
     const pin = needle.current;
@@ -19,7 +22,9 @@ export function NeedleFire({ needle, title = false }) {
 
     function paint(now) {
       frame = requestAnimationFrame(paint);
-      if (title && now - last < 15) return;
+      // A queued frame can predate the synchronous paint on resume. Never
+      // age smoke backwards or divide the pin speed by a zero time step.
+      if (now <= last || (title && now - last < 15)) return;
       if (now - last < 30 && !sparks.length && !pin.getAnimations().length) return;
       // Read the actual eased angle, including the snap and rebound.
       const m = new DOMMatrixReadOnly(getComputedStyle(pin).transform);
@@ -141,8 +146,9 @@ export function NeedleFire({ needle, title = false }) {
       drawFlame(flame, 0, 0, 0);
       ctx.resetTransform();
     };
-  }, [needle, title]);
+  }, [needle, title, light]);
 
+  if (light) return null;
   return <canvas ref={surface} width="900" height="444" aria-hidden="true"
     style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', height: '66.6667%', pointerEvents: 'none' }} />;
 }

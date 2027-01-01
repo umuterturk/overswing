@@ -1,3 +1,4 @@
+import {lightEffects} from './visualEffects.js';
 import {cast} from './Cast.js';
 import keyArt from './rite-key.webp';
 import crownArt from './rite-crown.webp';
@@ -53,7 +54,7 @@ export function useBossRite(board, run, sound, covered) {
     };
     const delay = { four: 160, press: 160, bell: 320, hunger: 780, chains: 680, clock: 110 };
     timer = setTimeout(cue, short ? 0 : delay[id]);
-    if (reduced()) return () => clearTimeout(timer);
+    if (lightEffects() || reduced()) return () => clearTimeout(timer);
     const animations = [];
     const play = (selector, frames, delay, duration, fill = 'none') => {
       root.querySelectorAll(selector).forEach((el) =>

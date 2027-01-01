@@ -90,7 +90,7 @@
 .forge.cover .altarCard:disabled { filter:none; pointer-events:none; }
 .cover .titleStock {
   position:absolute; inset:0; padding:.8cqw; border-radius:inherit;
-  background:linear-gradient(130deg,#c18149,#ffedc7 22%,#ffe4b7 60%,#ffefca 85%,#b67035);
+  background:#ffe4b7 linear-gradient(130deg,#c18149,#ffedc7 22%,transparent 60%,#ffefca 85%,#b67035);
   box-shadow:inset 0 0 0 .38cqw #ffd589,inset 0 0 0 .66cqw #ae682e,
     inset .4cqw -.5cqw 1cqw #a2441440,0 1.2cqw 2cqw #140202c9,0 0 1.4cqw #ffac4548;
 }

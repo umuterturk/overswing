@@ -177,7 +177,7 @@ test('STEER source, retro SFX controls, Bank fountain and gate-clear timing are 
   const controls=read('OverswingSoundControls.jsx');
   const hook=read('useOverswingSound.js');
   assert.match(jsx,/OverswingSoundControls sound=\{sound\}/);
-  assert.match(controls,/aria-label="Music and sound settings"/);
+  assert.match(controls,/aria-label="Music, sound and animation settings"/);
   assert.match(controls,/role="dialog"/);
   assert.match(controls,/sound\.title/);
   assert.match(controls,/onChange=\{sound\.setMusicVolume\}/);

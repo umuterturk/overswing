@@ -64,13 +64,13 @@ function Coin() {
   return <GameIcon kind="gold" className="mint"/>;
 }
 
-export function Furnace({position, limit=10, guide=false, preview, swingPreview, ghost, reaction, level, view={left:-limit,right:limit}}) {
+export function Furnace({position, limit=10, guide=false, preview, swingPreview, ghost, level, view={left:-limit,right:limit}}) {
   return <div className={'furnace' + (nearEdge(view,position)?' danger':'')}
     role="img" aria-label={'Pendulum at ' + sayDirection(position) + '. Limits ' +
       sayDirection(view.left) + ' and ' + sayDirection(view.right) +
       '. Landing on zero resets multipliers.' + (view.id === 'four' ? ' Landing on either four also resets multipliers.' : '') +
       (swingPreview ? ' The red four crosses zero and lands ' + sayDirection(preview) + '.' : '')}>
-    <Dial {...{position,limit,guide,preview,swingPreview,ghost,reaction,level,view}}/>
+    <Dial {...{position,limit,guide,preview,swingPreview,ghost,level,view}}/>
     <Atmosphere chapter={storyChapter(level||1).index} board/>
   </div>;
 }
@@ -401,7 +401,6 @@ export function ForgeBoard({
           preview={ghost ? null : preview}
           swingPreview={swingPreview}
           level={level}
-          reaction={last?.snap && !last.shielded ? 'rage' : last?.swung ? 'hurt' : 'idle'}
           position={d.S}
           guide={crossing}
           limit={extent} view={view}

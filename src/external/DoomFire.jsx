@@ -1,3 +1,4 @@
+import {useLightEffects} from '../forge/visualEffects.js';
 import React,{useEffect,useRef} from 'react';
 import {createDoomFire,stepDoomFire,paintDoomFire} from './doomFire.js';
 
@@ -5,6 +6,7 @@ import {createDoomFire,stepDoomFire,paintDoomFire} from './doomFire.js';
 // 15 FPS maximum. Pauses offscreen, in background tabs, and for reduced motion.
 export default function DoomFire({className='',width=96,height=40}){
   const canvasRef=useRef(null);
+  const light=useLightEffects();
   useEffect(()=>{
     const canvas=canvasRef.current;
     const ctx=canvas?.getContext?.('2d',{alpha:true});
@@ -19,6 +21,7 @@ export default function DoomFire({className='',width=96,height=40}){
     // Warm up the fire field even on reduced-motion devices so it has a static sprite.
     for(let i=0;i<height;i++)stepDoomFire(state);
     paintDoomFire(state,image.data);ctx.putImageData(image,0,0);
+    if(light)return;
     function frame(time){
       raf=0;
       if(!visible||document.hidden||motion?.matches)return;
@@ -51,7 +54,7 @@ export default function DoomFire({className='',width=96,height=40}){
       if(motion?.removeEventListener)motion.removeEventListener('change',sync);
       else motion?.removeListener?.(sync);
     };
-  },[width,height]);
+  },[width,height,light]);
   return <canvas ref={canvasRef} className={'os8-doom-fire '+className}
     width={width} height={height} aria-hidden="true" role="presentation"/>;
 }

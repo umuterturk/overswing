@@ -1,3 +1,4 @@
+import {useLightEffects} from './visualEffects.js';
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { reduced } from './Effects.jsx';
 import GoldAmount from '../external/GoldCoin.jsx';
@@ -15,6 +16,7 @@ export function Score({
   format = false,
   countdown = false,
 }) {
+  const light = useLightEffects();
   const [display, setDisplay] = useState(value);
   const shown = useRef(value);
   const box = useRef(null);
@@ -26,7 +28,7 @@ export function Score({
       shown.current = n;
       setDisplay(n);
     };
-    if ((countdown ? value >= from : value <= from) || reduced() || !box.current.animate) {
+    if ((countdown ? value >= from : value <= from) || light || reduced() || !box.current.animate) {
       update(value);
       return;
     }
@@ -60,7 +62,7 @@ export function Score({
       cancelAnimationFrame(frame);
       glow.cancel();
     };
-  }, [value]);
+  }, [value, light]);
   return (
     <span ref={box} className={!gold && value > 999 ? 'long' : ''}>
       {children}

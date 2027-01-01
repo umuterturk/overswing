@@ -1,3 +1,4 @@
+import {lightEffects} from './visualEffects.js';
 import { cast } from './Cast.js';
 import React, { useLayoutEffect, useRef } from 'react';
 import { cardShards } from './CardBreak.jsx';
@@ -93,6 +94,10 @@ function breakSlot(fx, slot, at, boss) {
   slot.append(crack);
   play(crack.firstChild, [{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], at, 205);
   const impact = at + 205;
+  if (lightEffects()) {
+    play(slot, [{ opacity: 1 }, { opacity: 0 }], impact, 130, 'forwards');
+    return;
+  }
   cardShards.forEach(({ clipPath, dx, dy, turn }, i) => {
     const part = slot.cloneNode(true);
     part.style.clipPath = clipPath;

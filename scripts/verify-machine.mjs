@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import puppeteer from 'puppeteer-core';
 import { unlockedWilds } from '../src/external/overswingJourney.js';
+import { FINISHES } from '../src/premium/finishes.js';
 const base = process.argv[2] || 'http://127.0.0.1:4173/';
 const browser = await puppeteer.launch({
   executablePath: process.env.CHROME_PATH || '/usr/bin/chromium',
@@ -16,6 +17,28 @@ try {
   await page.goto(base);
   const saved = () => page.evaluate(() => JSON.stringify(Object.entries(localStorage).sort()));
   const initial = await saved();
+  // Reproduce the missing paper layer on the reported level. Every finish
+  // needs enough contrast for the SVG ink even when gradients aren't drawn.
+  await page.setViewport({width:354, height:604, deviceScaleFactor:2, isMobile:true, hasTouch:true});
+  await page.goto(base + '?showcase=3&gate=2');
+  await page.waitForSelector('.machine .fan .paper .cardFace');
+  await page.addStyleTag({content: '.machine .fan .paper { background-image:none !important }'});
+  for (const {id} of FINISHES) {
+    const contrast = await page.$$eval('.machine .fan .paper .cardFace', (faces, finish) => {
+      document.documentElement.dataset.finish = finish;
+      function luminance(color) {
+        const [r,g,b] = color.match(/\d+/g).map(n => n/255)
+          .map(c => c <= .04045 ? c/12.92 : ((c+.055)/1.055)**2.4);
+        return .2126*r + .7152*g + .0722*b;
+      }
+      return faces.map(face => {
+        const stock = getComputedStyle(face.parentElement).backgroundColor;
+        if (!stock.startsWith('rgb(')) return 0; // Transparent or translucent paper
+        return (luminance(stock)+.05)/(luminance(getComputedStyle(face).fill)+.05);
+      });
+    }, id);
+    assert.ok(contrast.length && Math.min(...contrast) >= 4.5, id + ' missing readable card stock');
+  }
   for (const [gate, width, height] of [
     [1, 320, 568],
     [2, 430, 932],
@@ -112,6 +135,9 @@ try {
     await page.setViewport({ width, height, isMobile: true, hasTouch: true });
     await page.goto(base + '?showcase=1&gate=1');
     await page.waitForSelector('.fan [data-hand-card]:enabled');
+    const watcher = await page.waitForSelector('.watcher .oe-sprite.lit img');
+    assert.equal(await watcher.evaluate(img => getComputedStyle(img.parentElement).opacity), '1',
+      'Loaded board portraits must be visible even before the next animation frame');
     await page.evaluate(() => {
       window.flights = [];
       new MutationObserver(records => {
@@ -169,6 +195,7 @@ try {
       }
     }
     await page.waitForSelector('.gate1.done[data-lesson=bank] .bank:enabled');
+    assert.ok(await watcher.evaluate(img => img.isConnected), 'Card plays remounted the rival');
     assert.equal(await page.$('.lessonPause[open]'),null);
     assert.match(await page.$eval('.furnace',el=>el.getAttribute('aria-label')), /Pendulum at 3 left/);
     assert.match(await page.$eval('.tiers .SWING',el=>el.textContent), /×3/);
@@ -176,6 +203,32 @@ try {
     await page.waitForSelector('.brokenGate');
     console.log('Opening sockets and card flights OK at ' + width);
   }
+  // Losing the shared chapter painting or the king's custom dial must not
+  // cost a level transition. Test the same board before and after reconnect.
+  await page.setBypassServiceWorker(true);
+  await page.setCacheEnabled(false);
+  await page.setRequestInterception(true);
+  let blocked;
+  const intercept = request => request.resourceType() === 'image' && blocked?.test(request.url())
+    ? request.abort() : request.continue();
+  page.on('request', intercept);
+  for (const [level, art] of [[3, /\/chapters[-.]/], [30, /\/throne[-.]/]]) {
+    blocked = art;
+    await page.goto(base + '?showcase=' + level + '&gate=2');
+    const painting = await page.waitForSelector('.boardPainting img[hidden]');
+    const failedUrl = await painting.evaluate(img => img.src);
+    await page.waitForSelector('.watcher .oe-sprite.lit img');
+    assert.match(await painting.evaluate(img => getComputedStyle(img.parentElement).backgroundImage), /url\(/);
+    blocked = null;
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForFunction(img => !img.hidden && img.naturalWidth > 0, {}, painting);
+    assert.notEqual(await painting.evaluate(img => img.src), failedUrl, 'WebKit caches failed image URLs');
+    assert.equal(await page.$$eval('.watcher', nodes => nodes.length), level === 30 ? 0 : 1);
+  }
+  page.off('request', intercept);
+  await page.setRequestInterception(false);
+  await page.setCacheEnabled(true);
+  await page.setBypassServiceWorker(false);
   // Switching motion settings mid-game must clear even the old off-centre flame.
   await page.goto(base + '?showcase=1&gate=3');
   const fire = '.furnace > canvas';

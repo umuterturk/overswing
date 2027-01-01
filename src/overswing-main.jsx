@@ -13,6 +13,8 @@ import './forge/motion.css';
 import './forge/outcomes.css';
 import './forge/interface.css';
 import {registerOverswingOffline} from './release/registerOffline.js';
+import {loadVisualEffects} from './forge/visualEffects.js';
+import './forge/lightEffects.css';
 
 // Dedicated portal/PWA entry. It intentionally does not load the Game Lab catalog.
 const GAME={slug:'overswing'};
@@ -43,6 +45,7 @@ function OverswingStandalone(){
     {preview?<StoryPreview level={preview} onContinue={closePreview}/>:<ExternalPlay game={GAME} fullView/>}
   </div>;
 }
+loadVisualEffects();
 createRoot(document.getElementById('root')).render(
   <React.StrictMode><OverswingStandalone/></React.StrictMode>
 );

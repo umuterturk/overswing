@@ -14,7 +14,6 @@
 .machine .flipPlate::before,
 .machine .flipPlate i,
 .machine .flipPlate::after,
-.machine[data-level='30'] .furnace,
 .machine .pile .backs,
 .machine.dealing .paper:after {
   --x: 0;
@@ -110,11 +109,36 @@
 .machine .furnace {
   background: #130b0a;
 }
-.machine[data-level='30'] .furnace {
-  --w: 898;
-  --h: 666;
-  --y: 114;
-  background: var(--plate);
+.boardPainting {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--map, none) center 30%/cover,
+    radial-gradient(ellipse at 50% 40%, #bc6b36, #421a11 50%, #10090c 87%);
+}
+/* Crop the square chapter tile in place, without a filtered, transformed
+   layer behind the moving portrait. Shade only the landscape. */
+.boardPainting .region {
+  --tile: max(102.5cqw, 102.5cqh);
+  position: absolute;
+  width: calc(3 * var(--tile));
+  height: calc(2 * var(--tile));
+  left: calc(50% - var(--column) * var(--tile));
+  top: calc(39% - var(--row) * var(--tile));
+}
+.boardPainting:has(.region)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #0002;
+}
+.boardPainting .throne {
+  position: absolute;
+  left: 0;
+  top: calc(-100% * 114 / 666);
+  width: calc(100% * 899 / 898);
+  height: calc(100% * 1750 / 666);
 }
 .machine .furnace .watcher {
   left: 18%;
@@ -133,11 +157,10 @@
   width: 100%;
   left: calc(50% - 0.5 * (var(--eye-x) + var(--right-x)));
   translate: 0 0;
+  /* On a slow first frame WebKit can hold the loaded portrait at opacity 0
+     until the fade gets a frame. Show the board portrait as soon as it loads. */
+  transition: none;
   filter: drop-shadow(0 0 2cqw #110502);
-}
-.machine .furnace .chapterScene > div {
-  top: 39%;
-  filter: brightness(0.87);
 }
 .machine .furnace .dial {
   font-family: var(--slab);
@@ -832,7 +855,8 @@
   filter: drop-shadow(0 0 19px #ff2d00);
 }
 
-/* The same ivory stock is used on the board and in the animation portal. */
+/* Keep ink readable even if a mobile browser drops the gradient layer.
+   The solid stock shows through the tint on both the board and live flights. */
 .machine.board :is(.pile,.fan) .paper,
 .os8-flip-flight .os8-flip-face,
 .os8-full .os8-card:has(.cardFace) {
@@ -841,7 +865,8 @@
   justify-content: center;
   padding: 0;
   gap: 0;
-  background: linear-gradient(145deg, #fffaf0, #fff2d9 63%, #f4dfbb);
+  color-scheme: only light;
+  background: #fff2d9 linear-gradient(145deg, #fffaf0, transparent 63%, #f4dfbb);
   border: 1px solid var(--fc-edge, #bb8546);
   border-radius: 9% / 6.5%;
   box-shadow: inset 0 0 0 1px #fffc, 0 2px 4px #10060788;

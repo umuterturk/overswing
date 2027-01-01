@@ -1,3 +1,4 @@
+import {useLightEffects} from '../forge/visualEffects.js';
 import React,{useEffect,useRef} from 'react';
 
 // Both paintings use the same 948 × 970 camera. Keep the light pass and
@@ -127,7 +128,9 @@ function sunrise(ctx,t){
 
 export default function BakeryEffects({dawn}){
   const ref=useRef(null);
+  const light = useLightEffects();
   useEffect(()=>{
+    if (light) return;
     const ctx=ref.current.getContext('2d');
     if(!ctx)return;
     ctx.setTransform(.5,0,0,.5,0,0);
@@ -157,7 +160,8 @@ export default function BakeryEffects({dawn}){
       document.removeEventListener('visibilitychange',sync);
       reduce.removeEventListener('change',sync);
     };
-  },[dawn]);
+  },[dawn, light]);
+  if (light) return null;
   return <canvas ref={ref} className="bakeryEffects" width="474" height="485" aria-hidden="true"
     style={{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}}/>;
 }

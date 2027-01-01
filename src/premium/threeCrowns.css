@@ -69,7 +69,7 @@
 .crownHand { gap:1.15cqw; padding:0 2cqw; }
 .crownBoard .crownHand button {
   flex:1; max-width:16.6cqw; height:min(90%,23.5cqw);
-  background:radial-gradient(ellipse at center,#fffbdd,#f6e2bd 78%,#e0ba8b);
+  background:#f6e2bd radial-gradient(ellipse at center,#fffbdd,transparent 78%,#e0ba8b);
   border:1px solid #c5894b;
   box-shadow:0 .65cqw #a36644,0 1cqw 2cqw #0009;
   text-shadow:none;

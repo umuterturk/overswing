@@ -105,9 +105,13 @@ export default function useOverswingSound(temporary=false){
     // iOS may restore a page through pageshow/focus without a reliable
     // visibilitychange, and may require a fresh gesture after interruption.
     const recoverOnGesture=event=>{
-      if(document.hidden||!(musicRef.current>0||sfxRef.current>0))return;
+      if(!event.isTrusted||document.hidden||!(musicRef.current>0||sfxRef.current>0))return;
+      // Touch and pen may only grant user activation on release. Don't
+      // start a blocked context on press when the browser tells us this.
+      if((event.type==='touchstart'||event.type==='pointerdown')&&
+         navigator.userActivation?.isActive===false)return;
       if(audioRef.current)audioRef.current?.unlock();
-      else if(event.isTrusted)unlock();
+      else unlock();
     };
     document.addEventListener('visibilitychange',visibility);
     window.addEventListener('pagehide',pause);
@@ -115,7 +119,9 @@ export default function useOverswingSound(temporary=false){
     window.addEventListener('pageshow',recover);
     window.addEventListener('focus',recover);
     document.addEventListener('pointerdown',recoverOnGesture,true);
+    document.addEventListener('pointerup',recoverOnGesture,true);
     document.addEventListener('touchstart',recoverOnGesture,{capture:true,passive:true});
+    document.addEventListener('touchend',recoverOnGesture,{capture:true,passive:true});
     document.addEventListener('keydown',recoverOnGesture,true);
     return ()=>{
       document.removeEventListener('visibilitychange',visibility);
@@ -124,7 +130,9 @@ export default function useOverswingSound(temporary=false){
       window.removeEventListener('pageshow',recover);
       window.removeEventListener('focus',recover);
       document.removeEventListener('pointerdown',recoverOnGesture,true);
+      document.removeEventListener('pointerup',recoverOnGesture,true);
       document.removeEventListener('touchstart',recoverOnGesture,true);
+      document.removeEventListener('touchend',recoverOnGesture,true);
       document.removeEventListener('keydown',recoverOnGesture,true);
       audioRef.current?.dispose();
       audioRef.current=null;

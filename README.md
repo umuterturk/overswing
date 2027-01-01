@@ -47,6 +47,7 @@ Use Node.js 22. Run `npm ci`, then `npm run dev`.
 - `npm run verify` checks the release files and cache budget.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-burn.mjs` checks Burn at four phone sizes against a release served on port 4173.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
+- `CHROME_PATH=/path/to/chrome node scripts/verify-audio-unlock.mjs` checks music, sound effects and mute on the first mobile tap after a fresh load.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-progression.mjs` checks the victory sequence, all six boss entrances, chapter changes, skipping, replay and manual starts.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-story-flow.mjs` checks story timing, touch targets, the score and sound effects, skipping, unlocks, offline playback and recovery after a reload.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-trials.mjs` checks Trials on three phone sizes, including touch input, records, animation and reduced motion.

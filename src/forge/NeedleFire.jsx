@@ -7,6 +7,10 @@ const defaultRadius = 306;
 // for reduced motion and browsers without a 2D context.
 export function NeedleFire({ needle, title = false }) {
   const surface = useRef(null);
+  // BoardMotion starts (or cancels) Web Animations during a React commit.
+  // Check on the next frame, after parent layout effects have also run.
+  const changed = useRef(true);
+  useLayoutEffect(() => { changed.current = true; });
   useLayoutEffect(() => {
     const canvas = surface.current;
     const ctx = canvas.getContext('2d');
@@ -14,16 +18,27 @@ export function NeedleFire({ needle, title = false }) {
     if (!ctx || !pin) return;
     const flame = pin.querySelector('.liveFlame');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    let frame, last, angle, draft, carry, lastSweep, flare;
+    let frame, last, angle, draft, carry, lastSweep, flare, moving, restingTransform;
     const sparks = [], smoke = [];
 
     function paint(now) {
       frame = requestAnimationFrame(paint);
-      if (title && now - last < 15) return;
-      if (now - last < 30 && !sparks.length && !pin.getAnimations().length) return;
-      // Read the actual eased angle, including the snap and rebound.
-      const m = new DOMMatrixReadOnly(getComputedStyle(pin).transform);
-      const a = Math.atan2(m.b, m.a);
+      // An initial rAF timestamp can precede the synchronous restart paint.
+      if (now <= last || (title && now - last < 15)) return;
+      if (!title && (changed.current || moving)) {
+        moving = pin.getAnimations().length > 0;
+        changed.current = false;
+      }
+      if (now - last < 30 && !sparks.length && !moving) return;
+      // Follow the actual eased angle through snaps and rebounds. At rest the
+      // pin is static, but reading its computed matrix would flush SVG layout
+      // every time the flame flickers. Title swings update the inline rotation.
+      let a = angle;
+      if (moving || pin.style.transform !== restingTransform) {
+        const m = new DOMMatrixReadOnly(getComputedStyle(pin).transform);
+        a = Math.atan2(m.b, m.a);
+        restingTransform = moving ? undefined : pin.style.transform;
+      }
       const dt = min(.05, (now - last) / 1000);
       const delta = !last || now - last > 150 ? 0 : a - angle;
       last = now;
@@ -128,6 +143,9 @@ export function NeedleFire({ needle, title = false }) {
       sparks.length = smoke.length = 0;
       lastSweep = -Infinity;
       angle = carry = draft = last = flare = 0;
+      changed.current = true;
+      moving = false;
+      restingTransform = undefined;
       paint(performance.now());
 
     }

@@ -7,7 +7,7 @@
   position: absolute;
   inset: 25% -5% auto;
   height: 54%;
-  background: url(./butcher.webp) center/100% 100%;
+  background: center/100% 100%;
   transform-origin: bottom;
   animation: breathe 4s ease-in-out infinite;
 }
@@ -30,7 +30,6 @@
   left: 40%;
   width: 20%;
   height: 18%;
-  background: url(./butcher.webp) 62% 14%/275% auto;
   mask-image: radial-gradient(ellipse, #000 42%, transparent 72%);
 }
 .watcher.rage {
@@ -117,17 +116,6 @@
 .board.choosing :is(.bank, .os8-bank):disabled {
   filter: brightness(1.17);
   box-shadow: 0 0 3cqw #ffb619;
-}
-.forge .metal.bank,
-.campaign .os8-actions .os8-bank {
-  background: linear-gradient(120deg, #ffba1c4f, #70300373), url(./atlas.webp);
-  background-repeat: repeat;
-  background-size:
-    100% 100%,
-    1700% 1670%;
-  background-position:
-    center,
-    59% 95.1%;
 }
 .board footer.solo {
   justify-content: center;

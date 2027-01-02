@@ -3,8 +3,6 @@ import url from './last-flame.webp';
 
 // All coordinates are in the approved 941 × 1672 illustration. Keep the
 // lettering separate from the moving camera and the interactive Skip target.
-const plate = new Image();
-plate.src = url;
 export const ignitionCues = [
   [0.08, 'gateRumble'],
   [1.4, 'forgeHit'],
@@ -40,7 +38,7 @@ function glow(ctx, x, y, w, h, color, alpha) {
   ctx.restore();
 }
 
-function furnace(ctx, t, light) {
+function furnace(ctx, t, light, plate) {
   const coal = ease(0.6, 1.4, t);
   const rise = ease(1.4, 2.4, t);
   const pulse = light
@@ -127,9 +125,8 @@ function embers(ctx, t, count) {
 
 // Remove the dark backing from the two text strips once, so the
 // responsive spacing never leaves a visible seam between them.
-let lettering;
-function readLettering() {
-  lettering = document.createElement('canvas');
+function readLettering(plate) {
+  const lettering = document.createElement('canvas');
   lettering.width = 941;
   lettering.height = 286;
   const layer = lettering.getContext('2d');
@@ -139,39 +136,47 @@ function readLettering() {
     pixels.data[i + 3] = 255 * ease(28, 83, pixels.data[i + 1]);
   }
   layer.putImageData(pixels, 0, 0);
+  return lettering;
 }
 
-export function drawIgnition(root, ctx, t, options, budget) {
-  if (!ctx || !plate.complete || !plate.naturalWidth) return;
-  if (!lettering) readLettering();
-  const canvas = ctx.canvas;
-  const height = Math.round((941 * canvas.clientHeight) / canvas.clientWidth) || 1672;
-  if (canvas.height !== height) canvas.height = height;
-  ctx.fillStyle = '#090206';
-  ctx.fillRect(0, 0, 941, height);
-  const scale = height / 1672;
-  ctx.save();
-  ctx.scale(scale, scale);
-  ctx.translate((941 / scale - 941) / 2, 0);
-  furnace(ctx, t, options.light);
-  const count = options.sparks ? Math.floor(budget * 0.68) : 0;
-  embers(ctx, t, count);
-  const fade = ctx.createLinearGradient(0, 1040, 0, 1124);
-  fade.addColorStop(0, 'rgba(9,2,6,0)');
-  fade.addColorStop(1, '#090206');
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 1040, 941, 100);
-  ctx.restore();
+// The gallery owns this plate and its lettering only while the scene is open.
+export function createIgnition() {
+  const plate = new Image();
+  plate.src = url;
+  let lettering;
+  function draw(root, ctx, t, options, budget) {
+    if (!ctx || !plate.complete || !plate.naturalWidth) return;
+    lettering ??= readLettering(plate);
+    const canvas = ctx.canvas;
+    const height = Math.round((941 * canvas.clientHeight) / canvas.clientWidth) || 1672;
+    if (canvas.height !== height) canvas.height = height;
+    ctx.fillStyle = '#090206';
+    ctx.fillRect(0, 0, 941, height);
+    const scale = height / 1672;
+    ctx.save();
+    ctx.scale(scale, scale);
+    ctx.translate((941 / scale - 941) / 2, 0);
+    furnace(ctx, t, options.light, plate);
+    const count = options.sparks ? Math.floor(budget * 0.68) : 0;
+    embers(ctx, t, count);
+    const fade = ctx.createLinearGradient(0, 1040, 0, 1124);
+    fade.addColorStop(0, 'rgba(9,2,6,0)');
+    fade.addColorStop(1, '#090206');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 1040, 941, 100);
+    ctx.restore();
 
-  // Preserve the exact custom lettering at every phone aspect ratio.
-  ctx.save();
-  ctx.globalCompositeOperation = 'lighten';
-  const title = ease(3.2, 3.8, t);
-  ctx.globalAlpha = title;
-  ctx.drawImage(lettering, 0, 0, 941, 186, 0, 1125 * scale + 18 * (1 - title), 941, 186);
-  ctx.globalAlpha = ease(3.8, 4.5, t);
-  ctx.drawImage(lettering, 0, 186, 941, 100, 0, 1311 * scale, 941, 100);
-  ctx.restore();
-  root.dataset.sparks = count;
-  root.dataset.frame = t.toFixed(2);
+    // Preserve the exact custom lettering at every phone aspect ratio.
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighten';
+    const title = ease(3.2, 3.8, t);
+    ctx.globalAlpha = title;
+    ctx.drawImage(lettering, 0, 0, 941, 186, 0, 1125 * scale + 18 * (1 - title), 941, 186);
+    ctx.globalAlpha = ease(3.8, 4.5, t);
+    ctx.drawImage(lettering, 0, 186, 941, 100, 0, 1311 * scale, 941, 100);
+    ctx.restore();
+    root.dataset.sparks = count;
+    root.dataset.frame = t.toFixed(2);
+  }
+  return { image: plate, draw };
 }

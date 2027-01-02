@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {existsSync,readdirSync,readFileSync,statSync} from 'node:fs';
 import {join,resolve,relative} from 'node:path';
@@ -33,10 +34,29 @@ for(const path of files.filter(path=>path.endsWith('.css'))){
 const bytes=files.reduce((sum,f)=>sum+statSync(f).size,0);
 assert.ok(files.length<=1500,`Too many release files: ${files.length}`);
 assert.ok(bytes<=250*1024*1024,`Total package over 250 MiB: ${bytes}`);
-const cachedPaths=JSON.parse(sw.match(/const PRECACHE=(\[[^;]+\]);/)[1]);
+const precache=JSON.parse(sw.match(/const PRECACHE=(\{[^;]+\});/)[1]);
+const cachedPaths=Object.keys(precache);
+const shipped=files.map(f=>'./'+relative(out,f).replaceAll('\\','/'))
+  .filter(p=>p!=='./sw.js'&&!p.endsWith('.map')&&!p.startsWith('./reports/'));
+assert.deepEqual(cachedPaths.sort(),shipped.sort(),'Cache must contain every shipped game asset');
+for (const path of cachedPaths) {
+  const digest=createHash('sha256').update(readFileSync(join(out,path))).digest('base64');
+  assert.equal(precache[path],digest,'Stale offline asset '+path);
+}
 const precachedBytes=cachedPaths.reduce((sum,p)=>sum+statSync(join(out,p.slice(2))).size,0);
 assert.ok(precachedBytes<=50*1024*1024,`Offline initial cache exceeds 50 MiB: ${precachedBytes}`);
 if(mode==='standalone'){
+  assert.equal(manifest.scope,'./');
+  assert.equal(manifest.id,'./');
+  for (const size of ['192x192','512x512']) {
+    const icon=manifest.icons.find(item=>item.sizes===size);
+    assert.ok(icon && precache[icon.src],'Missing install icon '+size);
+  }
+  const images=cachedPaths.filter(p=>/\.(webp|png|svg)$/.test(p))
+    .reduce((sum,p)=>sum+statSync(join(out,p)).size,0);
+  console.log('Artwork: '+(images/1048576).toFixed(2)+' MiB across the full game.');
+  assert.ok(images<=17*1024*1024,'Check release for oversized or superseded artwork');
+  assert.ok(precachedBytes<=26*1024*1024,'Offline game exceeds 26 MiB');
   assert.equal(existsSync(join(out,'overswing.html')),false);
   assert.equal(existsSync(join(out,'reports')),false);
   assert.equal(existsSync(join(out,'manifest.webmanifest')),false);

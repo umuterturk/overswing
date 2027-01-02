@@ -13,7 +13,7 @@ test('Settings replace two toggles with 0-100 volume controls and scene score',(
     'legacy audio API remains compatible');
   assert.deepEqual(MUSIC_VOLUMES,[0,.80,3.20]);
   const controls=read('OverswingSoundControls.jsx');
-  assert.match(controls,/Music and sound settings/);
+  assert.match(controls,/Game settings/);
   assert.match(controls,/SCORE ·/);
   assert.match(controls,/MUSIC VOLUME/);
   assert.match(controls,/SOUND EFFECTS/);

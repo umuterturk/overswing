@@ -14,7 +14,6 @@ try {
   page.setDefaultTimeout(5500);
   page.on('pageerror', (e) => errors.push(e.message));
   await page.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
-  await page.goto(base);
   const runKey = 'card-game-lab.overswing.journey.v1';
   const load = async (mode, heroId = 'warden') => {
     const fixture = simulate(
@@ -29,7 +28,7 @@ try {
     );
     const deal = fixture.run.encounter.engineState.deal;
     if (mode === 'gate') deal.deck.splice(deal.pos, 2, 2, 24);
-    await page.evaluate(
+    const seed = await page.evaluateOnNewDocument(
       ({ run, progress }, key) => {
         localStorage.setItem(key, JSON.stringify(run));
         localStorage.setItem(
@@ -41,6 +40,7 @@ try {
       runKey,
     );
     await page.goto(base);
+    await page.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await page.waitForSelector('.machine');
     assert.equal(await page.$('.boardMotion'), null, 'No replay on load');
   };
@@ -58,8 +58,43 @@ try {
     console.log(name, 'OK');
   };
   await load('gate', 'oracle');
+  // The fire should keep drawing while idle without reading the computed
+  // matrix on each frame. During a swing its rotation must follow the live pin.
+  await page.evaluate(() => {
+    const pin = document.querySelector('.dial .needle');
+    const ctx = document.querySelector('.furnace > canvas').getContext('2d');
+    const rotate = ctx.rotate;
+    const style = window.getComputedStyle;
+    const probe = window.fireProbe = { reads: 0, frames: 0, error: 0 };
+    window.getComputedStyle = function (el, ...args) {
+      if (el === pin) probe.reads++;
+      return style.call(window, el, ...args);
+    };
+    ctx.rotate = function (angle) {
+      probe.frames++;
+      if (probe.checkMotion) {
+        const matrix = new DOMMatrixReadOnly(style.call(window, pin).transform);
+        probe.error = Math.max(probe.error, Math.abs(angle - Math.atan2(matrix.b, matrix.a)));
+      }
+      return rotate.call(this, angle);
+    };
+    probe.stop = () => {
+      window.getComputedStyle = style;
+      delete ctx.rotate;
+    };
+  });
+  await page.waitForFunction(() => window.fireProbe.frames >= 6);
+  assert.equal(await page.evaluate(() => {
+    window.fireProbe.checkMotion = true;
+    return window.fireProbe.reads;
+  }), 0, 'Idle fire should reuse the resting angle');
   await tap('.os8-flip');
   await check('flip');
+  await page.waitForFunction(() => window.fireProbe.reads > 0);
+  assert.ok(await page.evaluate(() => {
+    window.fireProbe.stop();
+    return window.fireProbe.error < .001;
+  }), 'Smoke and sparks must stay on the pin');
   await tap('.os8-flip');
   await check('jackpot', 745);
   assert.equal(await page.$eval('.loadout-details small', (e) => e.textContent), '1 / 2');

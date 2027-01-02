@@ -13,6 +13,19 @@ const errors = [];
 try {
   const p = await browser.newPage();
   await p.evaluateOnNewDocument(() => {
+    // Count only socket measurements. Timing thresholds are noisy on CI,
+    // but reading offset dimensions per particle always forces extra layouts.
+    window.socketReads = 0;
+    for (const name of ['offsetWidth', 'offsetHeight']) {
+      const descriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, name);
+      Object.defineProperty(HTMLElement.prototype, name, {
+        ...descriptor,
+        get() {
+          if (this.classList.contains('ironSocket')) window.socketReads++;
+          return descriptor.get.call(this);
+        },
+      });
+    }
     new MutationObserver(() => {
       if (document.querySelector('.tollReset')) window.sawReset = true;
     }).observe(document, { childList: true, subtree: true });
@@ -23,6 +36,16 @@ try {
   const has = async (s) => !!(await p.$(s));
   const content = (s) => p.$eval(s, (e) => e.textContent);
   const state = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k)).encounter.engineState, key);
+  async function checkSparks(lost) {
+    const { count, reads, origins } = await p.evaluate(() => {
+      const sparks = [...document.querySelectorAll('.slotSpark')];
+      const origins = sparks.map(el => el.style.left + '/' + el.style.top);
+      return { count: sparks.length, reads: window.socketReads, origins: new Set(origins).size };
+    });
+    assert.equal(count, 12 * lost);
+    assert.equal(origins, lost);
+    assert.ok(reads <= 2 * lost, 'Measure each broken slot at most once per dimension');
+  }
   async function load(level, mode = 'gate', options = {}) {
     const { run, progress } = simulate(
       { level, gate: options.gate || 3, royals: ['J', 'Q', 'K'], relics: options.relics || [] },
@@ -30,7 +53,9 @@ try {
     );
     if (options.retry) run.gateLosses[0] = 1;
     options.edit?.(run.encounter.engineState.deal);
-    await p.evaluate(
+    // Seed the incoming page before React reads its save. The outgoing page
+    // can still be committing progress while the next scenario is prepared.
+    const seed = await p.evaluateOnNewDocument(
       ({ key, run, progress }) => {
         localStorage.setItem(key, JSON.stringify(run));
         localStorage.setItem('card-game-lab.overswing.journey-profile.v1', JSON.stringify(progress));
@@ -38,6 +63,7 @@ try {
       { key, run, progress },
     );
     await p.goto(base, { waitUntil: 'domcontentloaded' });
+    await p.removeScriptToEvaluateOnNewDocument(seed.identifier);
     await p.waitForSelector('.machine[data-level="' + level + '"]');
     assert.deepEqual(errors, []);
   }
@@ -46,9 +72,9 @@ try {
     [320, 568],
   ]) {
     await p.setViewport({ width, height, isMobile: true, hasTouch: true });
-    await p.goto(base);
     await load(6, 'gate', { gate: 1 });
     await p.waitForSelector('.slotStage[data-loss="2"]');
+    await checkSparks(2);
     await p.waitForSelector('.slotStage', { hidden: true });
     assert.equal((await p.$$('.fan .paper')).length, 6);
     await load(6, 'gate', { gate: 1, retry: true });
@@ -96,6 +122,7 @@ try {
     await p.tap('.os8-bank');
     await p.waitForSelector('.cardBurn');
     await p.waitForSelector('.slotStage[data-loss="1"]');
+    await checkSparks(1);
     assert.match(await content('.taxSplit'), / − 7 = /);
     const after = await state();
     assert.equal(after.deal.handCap, 7);

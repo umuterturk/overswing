@@ -5,7 +5,7 @@ import FullscreenFit from './external/FullscreenFit.jsx';
 import {StoryInterlude} from './premium/StoryInterlude.jsx';
 import {storyPreview} from './premium/story.js';
 import useOverswingSound from './external/useOverswingSound.js';
-import './fonts.js';
+import './fonts.css';
 import './styles.css';
 import './release/standalone.css';
 import './forge/machine.css';

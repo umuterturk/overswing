@@ -26,7 +26,7 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 
 ## Play
 
-- **Audio** starts on your first tap and resumes on the next tap after you return from another app. Music and effects have separate volume controls. If a download stalls, open **Audio** and tap **Restart Audio** to retry without losing your game.
+- **Audio** starts on your first tap and resumes on the next tap after you return from another app. Music and effects have separate volume controls. If a download stalls, open **Settings** and tap **Restart Audio** to retry without losing your game.
 - **Campaign** has five chapters of six rivals each. Clear three gates per level. Revisit completed chapters through the book above the current rival.
 - **After a win**, the map marks your victory and fire travels along the pipe to the next rival. Tap to speed up the count or skip the transition. The scroll beside the sound control reopens **Run Summary** until you start another run or reload. Replays return to your current campaign position. You choose when to start the next level and pay any hero fee.
 - **Boss cards** open when you tap a portrait or a cleared level on the map. Read the story, start the fight, or close the card to keep browsing. On the map, **Continue Campaign** starts the next level directly. **Resume Campaign** returns to a paused run. Add `&boss=1` to any `?showcase=N` link for a preview with a temporary save.
@@ -37,15 +37,25 @@ All DEV and reveal links use a temporary save. See [Developer Studio](#developer
 - **Codex** records relics and twelve named sets. Its Cards tab offers permanent cosmetic finishes, including First Dawn for clearing level 30.
 - **Trials** use a separate purse and inventory. Three Crowns gives you up to three moves and one Bank. In Daily Trial everyone plays the same three gates as the Warden, with a new deal at midnight UTC. Endless carries your build across waves and lets you swap one relic at six slots. Records are local to the browser.
 
-The game runs in portrait mode and works offline after the first complete load and service worker installation. Your saves and unlocks stay in this browser. Clearing site data removes them. There are no ads or real-money transactions.
+## Install and play offline
+
+Open the game online and tap the gear. You can play while the browser saves about 25 MiB of game files, including all 30 levels, Trials, story scenes and sound. Wait for **Ready to play offline** before disconnecting. A home screen icon is optional.
+
+- **Android and desktop** — Tap **Install** in Settings when offered, or use the browser’s install menu.
+- **iPhone and iPad** — In Safari, tap **Share → Add to Home Screen**. Launch the installed app online once and check its own offline status.
+- **Interrupted download** — Reconnect or tap **Retry** in Settings. Completed files are reused. Check available storage if the download still fails.
+- **Update ready** — Close all open Overswing windows and tabs, then reopen the game. Updates wait for the current game to close.
+
+Saves and unlocks are local to the browser or installed app. They can be separate and do not sync between devices. Clearing site data removes them. There are no ads or real-money transactions.
 
 ## Development
 
 Use Node.js 22. Run `npm ci`, then `npm run dev`.
 
 - `npm test` runs the automated game tests.
-- `npm run build` bundles the game and creates the offline cache.
-- `npm run verify` checks the release files and cache budget.
+- `npm run build` bundles the game and generates the service worker from the exact release files. Use the production build on localhost or HTTPS for offline tests. The development server skips registration.
+- `npm run verify` checks the install manifest, every cached file and its digest, and the artwork and package sizes.
+- `CHROME_PATH=/path/to/chrome npm run verify:offline` exercises interrupted downloads, offline play after shutting down the server, saved progress, audio, missing-file recovery and updates at the GitHub Pages subpath.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-burn.mjs` checks Burn at four phone sizes against a release served on port 4173.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-mobile.mjs` serves the build locally and checks touch flows, offline reload and progress at three phone sizes.
 - `CHROME_PATH=/path/to/chrome node scripts/verify-audio-unlock.mjs` measures music and effects after the first mobile tap, a focus change and a restart with stalled downloads. It also checks that a muted game stays silent.

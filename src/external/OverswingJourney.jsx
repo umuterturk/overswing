@@ -322,6 +322,10 @@ function Campaign({fullView,debug,simulation,reset}){
         return first ? {...result,pendingStoryRun:run.runId} : result;
       });
     }
+    // Prepare once per victory, including a saved story on reload. Persisting
+    // pendingStoryRun must not recreate the paintings and full-size pipe buffers.
+    if(run?.phase==='won'&&run.mode==='campaign'&&!reduced()&&(freshWin.current||pendingStory))
+      return prepareReturnRoute(run.levelNumber);
   },[run?.phase,run?.runId]);
   const remember=id=>setProgress(p=>({...p,seenScenes:[...new Set([...(p.seenScenes||[]),id])]}));
   const show=(id,after,options={})=>{
@@ -480,10 +484,6 @@ function Campaign({fullView,debug,simulation,reset}){
     setProgress(p=>({...p,lastTrialDay:today}));
   },[view,access.daily,today]);
   const complete=progress.clearedChapterIds.includes('the_last_flame');
-  useEffect(()=>{
-    if(run?.phase==='won'&&!challenge&&!reduced()&&(freshWin.current||pendingStory))
-      return prepareReturnRoute(run.levelNumber);
-  },[run?.phase,run?.runId,pendingStory]);
 
   const collection=frontier>=12?'styles':frontier>=9?'sets':frontier>=7?'market':
     access.codex&&progress.discoveredRelicIds.length?'codex':null;

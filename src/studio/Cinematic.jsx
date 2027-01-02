@@ -10,7 +10,7 @@ import { CHAPTERS } from '../premium/story.js';
 import { builds } from '../premium/codex.js';
 import { catalog } from './catalog.js';
 import { ease, draw } from './motion.js';
-import { drawIgnition, ignitionCues } from './ignition.js';
+import { createIgnition, ignitionCues } from './ignition.js';
 import { createDawn } from './dawn.js';
 import { createCrown, crownCues } from './crown.js';
 import { brand } from './brand.js';
@@ -134,13 +134,11 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
     const el = root.current,
       ctx = el.querySelector('canvas').getContext('2d');
     const duration = s.seconds * 1000;
-    const sceneArt = dawn
-      ? createDawn()
-      : crown
-        ? createCrown()
-        : painting
-          ? createReveal(s)
-          : null;
+    let sceneArt;
+    if (ignition) sceneArt = createIgnition();
+    else if (dawn) sceneArt = createDawn();
+    else if (crown) sceneArt = createCrown();
+    else if (painting) sceneArt = createReveal(s);
     const cues = crown
       ? crownCues.map(([seconds, type]) => [seconds / s.seconds, type])
       : dawn
@@ -163,7 +161,6 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
       dirty = true;
     const render = () => {
       if (sceneArt) sceneArt.draw(el, ctx, c.time / 1000, c, budget);
-      else if (ignition) drawIgnition(el, ctx, c.time / 1000, c, budget);
       else frame(el, ctx, s, c.time / duration, c, budget);
       if (slider.current) slider.current.value = Math.min(c.time, duration);
       if (stamp.current)
@@ -176,7 +173,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
       render();
     };
     c.paint = render;
-    if (reduced) c.time = sceneArt || s.group === 'Relics' ? duration : duration * 0.77;
+    if (reduced) c.time = (sceneArt && !ignition) || s.group === 'Relics' ? duration : duration * 0.77;
     const resize = sceneArt ? new ResizeObserver(render) : null;
     resize?.observe(el);
     if (sceneArt) sceneArt.image.onload = render;
@@ -205,7 +202,7 @@ export function Cinematic({ id, done, sound, inspect = false, label, profile, hi
               sound.play({ type, gate: 3, id });
           }
         old = c.time;
-        const interval = c.time >= duration && idle ? 40 : sceneArt ? 30 : 0;
+        const interval = c.time >= duration && idle ? 40 : sceneArt && !ignition ? 30 : 0;
         if (!reduced && now - lastPaint >= interval) {
           render();
           lastPaint = now;

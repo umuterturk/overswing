@@ -17,6 +17,15 @@ const settled='.trail:not([inert]) .trailPlay';
 // Record the intermediate states even on a heavily loaded CI worker.
 function observe(){
   const phases=window.phases=[];
+  // Count the full-size buffers created during route preparation, including
+  // allocations discarded before the first frame by a second save render.
+  const surfaces=window.routeSurfaces=[];
+  window.ImageData=class extends ImageData{
+    constructor(...args){
+      super(...args);
+      surfaces.push([this.width,this.height]);
+    }
+  };
   const seen=new Set();
   const record=(name,selector,read=()=>true)=>{
     if(seen.has(name))return;
@@ -53,7 +62,8 @@ try{
     const [width,height]=phones[index%phones.length];
     await page.setViewport({width,height,isMobile:true,hasTouch:true,deviceScaleFactor:2});
     await win(next-1);
-    if(next===7||next===25)await tap('.storyNext');
+    const chapterChange=next===7||next===25;
+    if(chapterChange)await tap('.storyNext');
     await wait(settled);
     const stages=await phases();
     assert.deepEqual(stages.map(([key])=>key),['win','map','stamp','arrival','settled']);
@@ -62,6 +72,13 @@ try{
     const opponent=opponentForLevel(next);
     assert.equal(await page.$eval(active+' .rivalName',el=>el.textContent),opponent.name);
     await page.$eval(active+' img',async el=>el.decode());
+    await page.$eval('.worldArt',el=>el.decode());
+    const buffers=await page.$eval('.copperPipe',el=>window.routeSurfaces.filter(
+      ([width,height])=>width===el.width&&height===el.height).length);
+    assert.equal(buffers,chapterChange?2:1,'Prepare one pipe per terrain');
+    assert.equal(await page.evaluate(()=>performance.getEntriesByType('resource').some(
+      entry=>entry.initiatorType==='img'&&entry.name.includes('/last-flame-'))),false,
+      'The gallery ignition illustration should be loaded only by its scene');
     assert.match(await page.$eval(settled,el=>el.textContent),new RegExp('CONTINUE CAMPAIGN\\s*LEVEL '+next+'\\b'));
     assert.equal(await page.$('.conquestMark,.rivalWake,.homecoming,.departing'),null);
     assert.ok(await page.$$eval('.trailHead .runDetails,.trailHead .os-audio-settings-trigger,.trailPlay',buttons=>

@@ -73,7 +73,7 @@ test('settings identify the adaptive score and retain independent controls',()=>
   const ui=read('OverswingSoundControls.jsx'),hook=read('useOverswingSound.js');
   assert.match(ui,/sound\.title/);
   assert.doesNotMatch(ui,/RANDOM EACH GATE/);
-  assert.match(ui,/aria-label="Music and sound settings"/);
+  assert.match(ui,/aria-label="Game settings"/);
   assert.match(ui,/aria-haspopup="dialog"/);
   assert.match(ui,/aria-modal="true"/);
   assert.match(ui,/createPortal\(/);

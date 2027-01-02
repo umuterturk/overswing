@@ -85,6 +85,10 @@ function timeline(root, sound) {
 function breakSlot(fx, slot, at, boss) {
   const { play } = fx;
   slot.classList.add(boss ? 'bloodSlot' : 'goldSlot');
+  // Read the socket before inserting the fragments. Measuring between spark
+  // writes would force the browser to lay out the board twice per spark.
+  const sparkLeft = 'calc(' + slot.style.left + ' + ' + slot.offsetWidth / 2 + 'px)';
+  const sparkTop = 'calc(' + slot.style.top + ' + ' + slot.offsetHeight * 0.46 + 'px)';
   const crack = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   crack.setAttribute('viewBox', '0 0 100 100');
   crack.setAttribute('preserveAspectRatio', 'none');
@@ -121,9 +125,9 @@ function breakSlot(fx, slot, at, boss) {
   for (let i = 0; i < 12; i++) {
     const ember = document.createElement('i');
     ember.className = 'slotSpark';
+    ember.style.left = sparkLeft;
+    ember.style.top = sparkTop;
     slot.parentElement.append(ember);
-    ember.style.left = 'calc(' + slot.style.left + ' + ' + slot.offsetWidth / 2 + 'px)';
-    ember.style.top = 'calc(' + slot.style.top + ' + ' + slot.offsetHeight * 0.46 + 'px)';
     const angle = i * 2.4,
       r = 24 + i * 4;
     play(
@@ -161,7 +165,8 @@ function changeHand(root, fx, from, to, action, sealed, oldHand = [], start = 0)
   const fan = root.querySelector('.fan'),
     cards = [...fan.children];
   const box = fx.layer.getBoundingClientRect(),
-    first = cards[0].getBoundingClientRect();
+    bounds = cards.map(el => el.getBoundingClientRect()),
+    first = bounds[0];
   const style = getComputedStyle(fan),
     gap = parseFloat(style.columnGap) || 0;
   const total = fan.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
@@ -195,7 +200,7 @@ function changeHand(root, fx, from, to, action, sealed, oldHand = [], start = 0)
   if (start) fx.delay(strike,start);
   else strike();
   cards.forEach((el, i) => {
-    const r = el.getBoundingClientRect();
+    const r = bounds[i];
     const original = oldHand.indexOf(Number(el.dataset.handCard));
     const old = i >= to ? i + from - to : i;
     const before = original < 0 ? old : original;
@@ -368,12 +373,14 @@ export function useRestrictions(board, run, rules, covered, sound) {
     }
     if (flip && d.curse?.id === 'bell' && d.bellCount === 0) {
       // First the previous bonuses expire, then this card earns its own factor.
-      for (const span of root.querySelectorAll('.tiers .FLIP span,.tiers .JACKPOT span')) {
+      const b = fx.layer.getBoundingClientRect();
+      const spans = [...root.querySelectorAll('.tiers .FLIP span,.tiers .JACKPOT span')];
+      const bounds = spans.map(span => span.getBoundingClientRect());
+      for (const [i, span] of spans.entries()) {
         const reset = document.createElement('span');
         reset.className = 'tollReset';
         reset.textContent = '×1';
-        const r = span.getBoundingClientRect(),
-          b = fx.layer.getBoundingClientRect();
+        const r = bounds[i];
         Object.assign(reset.style, {
           left: r.left - b.left + r.width / 2 + 'px',
           top: r.top - b.top + r.height / 2 + 'px',

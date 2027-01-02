@@ -97,7 +97,8 @@ async function check(browser,width,height){
       }
     }
     await visible(handCard(3));
-    await visible('.gate1 .fan [data-hand-card="23"]:disabled');
+    // The live opening lets the player choose either four.
+    await visible(handCard(23));
     assert.equal((await save(RUN)).encounter.effectiveTarget,22);
     await tap(handCard(3));
     await tap('.gate1[data-lesson=swing] .lessonPause[open] button[aria-disabled=false]');

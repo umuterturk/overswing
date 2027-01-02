@@ -94,7 +94,6 @@
   font-size: 7.5cqw;
   line-height: 0.84;
   letter-spacing: 0.15cqw;
-  background: url(./atlas.webp) center top/100% 1296%;
 }
 .board header .nameplate {
   background: linear-gradient(110deg, #200409, #34070f, #21050b);
@@ -168,7 +167,6 @@
   position: relative;
   width: 100%;
   height: 100%;
-  background: url(./atlas.webp) 0 17.9%/100% 278.667%;
   container-type: size;
   overflow: hidden;
 }
@@ -199,7 +197,6 @@
   width: 8%;
   height: 12.7%;
   border-radius: 50%;
-  background: url(./atlas.webp) 49.9% 44.1% /1250% 2200%;
 }
 .math {
   display: flex;
@@ -315,7 +312,6 @@
   display: block;
   width: 8cqw;
   height: 8cqw;
-  background: url(./atlas.webp) 10.95% 95.2%/900% 1550%;
 }
 .holding {
   display: grid;
@@ -505,9 +501,6 @@
   width: 12cqw;
   height: 12cqw;
 }
-.gate1:not(.guidedSlots) .backs:not(.flip *) {
-  background: url(./atlas.webp) 10.95% 95.2%/900% 1550%;
-}
 .result {
   display: flex;
   flex-direction: column;
@@ -515,9 +508,6 @@
   align-items: center;
   gap: 4cqw;
   font-size: 6cqw;
-  background:
-    linear-gradient(#18020ccb, #200307ed),
-    url(./cover.webp) center/cover;
 }
 .result strong {
   font: 400 12cqw/1 Forge;
@@ -638,7 +628,6 @@
 }
 /* The flip face has a fixed inscription. BANK and all gameplay values are live. */
 .forge .metal.flip {
-  background: url(./atlas.webp) 4.15% 98.25%/207.7% 785%;
   border: 0;
   box-shadow: none;
   border-radius: 2cqw;
@@ -691,7 +680,6 @@
   pointer-events: none;
   opacity: 0.22;
   mix-blend-mode: overlay;
-  background: url(./atlas.webp) 39% 33%/1200% 1400%;
   z-index: -1;
 }
 .furnace:after {
